@@ -42,7 +42,7 @@ function shotLen(h,i){const s=h.shots[i];if(!s||!s.at||s.pen)return null;const n
 /* Último golpe sin «Bola en green»: se estima con la distancia a bandera desde donde pegaste, el primer putt y hacia dónde quedó (largo, corto, lado) */
 function shotLenX(h,i){const L=shotLen(h,i);if(L!=null)return{m:L,est:false};const s=h.shots[i];
   if(!s||!s.at||s.pen||i!==h.shots.length-1||h.gAt||s.b==null)return null;const p=h.putts[0];if(typeof p!=='number')return null;
-  const c={N:1,S:-1,NE:.7071,NW:.7071,SE:-.7071,SW:-.7071,E:0,W:0}[s.miss];const m=c==null?s.b:Math.sqrt(Math.max(0,s.b*s.b+p*p+2*s.b*p*c));return{m,est:true}}
+  const c={N:1,S:-1,NE:.7071,NW:.7071,SE:-.7071,SW:-.7071,E:0,W:0}[s.miss];const m=c==null?s.b:Math.sqrt(Math.max(0,s.b*s.b+p*p+2*s.b*p*c));return{m,est:true,err:c==null?p:1}}
 function placeShot(r,n,ll,acc){const h=ensureHole(r,n),i=shotTarget(h);if(i===h.shots.length)h.shots.push({});const s=h.shots[i];
   s.at=[+ll[0].toFixed(6),+ll[1].toFixed(6)];if(acc!=null)s.acc=Math.round(acc);else delete s.acc;
   const d=gpsDist(r,n,s.at);if(d){if(d.f!=null)s.e=Math.max(0,Math.round(d.f));s.b=Math.max(0,Math.round(d.p!=null?d.p:d.c));s.showD=true}
