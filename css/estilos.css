@@ -244,3 +244,10 @@ body.noscroll{overflow:hidden}
 .mk{display:grid!important;place-items:center;border-radius:50%;font:700 13px var(--head);color:#13201a;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .mk-c{background:#fff;color:#0f5a3e;border-color:#0f5a3e}.mk-f{background:#f2c200}.mk-b{background:#ff7468}.mk-x{background:#fff;font-size:18px}
 .mk-me{background:#2b7bff;width:18px!important;height:18px!important;margin:-9px 0 0 -9px!important}
+#mapDist:empty{display:none}#mapDist .gpsd{display:flex}
+.mwrap{position:relative;flex:1;display:flex;min-height:200px}.mwrap #lmap{flex:1}
+.mfol{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:500;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.mt{background:rgba(15,25,20,.82)!important;color:#fff!important;border:0!important;border-radius:8px!important;font:700 15px var(--head)!important;padding:2px 7px!important;box-shadow:none!important}.mt::before{display:none!important}
+.mk-pin{background:none!important;border:0!important}
+.link.inl{display:inline;min-height:0;padding:0 0 0 6px;font-size:14px}
+.mfol[hidden]{display:none}

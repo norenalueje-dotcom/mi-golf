@@ -16,8 +16,9 @@ const myLL=()=>GPS.pos?[GPS.pos.lat,GPS.pos.lon]:null;
 function gpsDist(r,n){const g=greenPts(r,n),me=myLL();if(!g||!g.c||!me)return null;
   const c=hav(me,g.c),dm=gDims(n),half=dm?dm.d/2:null;
   const f=g.f?hav(me,g.f):half!=null?c-half:null,b=g.b?hav(me,g.b):half!=null?c+half:null;
-  const h=r.holes[n],pd=h&&h.pin&&h.pin.d;let p=null;if(pd!=null&&f!=null){p=f+pd;if(b!=null)p=Math.min(p,b)}
+  const h=r.holes[n],pd=h&&h.pin&&h.pin.d,pl=pinLL(r,n);let p=null;if(pl)p=hav(me,pl);else if(pd!=null&&f!=null){p=f+pd;if(b!=null)p=Math.min(p,b)}
   return{c,f,b,p,est:!(g.f&&g.b)}}
+const distBoxes=(d,g,old)=>`<span class="gpsd${old?' old':''}" aria-live="off"><span class="gd"><small>Entrada${!g.f?'≈':''}</small><b>${m0(d.f)}</b></span><span class="gd c"><small>Centro</small><b>${m0(d.c)}</b></span><span class="gd"><small>Fondo${!g.b?'≈':''}</small><b>${m0(d.b)}</b></span>${d.p!=null?`<span class="gd p"><small>Bandera≈</small><b>${m0(d.p)}</b></span>`:''}</span>`;
 const m0=x=>x==null?'–':String(Math.max(0,Math.round(x)));
 
 function gpsInner(r,n){
@@ -29,10 +30,10 @@ function gpsInner(r,n){
   const d=gpsDist(r,n);
   if(!d)return `<span class="gpsmsg">${esc(GPS.err||'Buscando tu posición…')}</span><button class="gpsbtn" data-a="mapOpen">Mapa</button>`;
   const acc=GPS.pos.acc,old=Date.now()-GPS.pos.t>30000,weak=acc>25;
-  return `<span class="gpsd${old?' old':''}" aria-live="off"><span class="gd"><small>Entrada${d.est&&!g.f?'≈':''}</small><b>${m0(d.f)}</b></span><span class="gd c"><small>Centro</small><b>${m0(d.c)}</b></span><span class="gd"><small>Fondo${d.est&&!g.b?'≈':''}</small><b>${m0(d.b)}</b></span>${d.p!=null?`<span class="gd p"><small>Bandera≈</small><b>${m0(d.p)}</b></span>`:''}</span>
+  return distBoxes(d,g,old)+`
    <button class="gpsbtn" data-a="mapOpen" aria-label="Abrir el mapa. Precisión del GPS ${Math.round(acc)} metros"><small class="${weak?'weak':''}">±${Math.round(acc)} m</small>Mapa</button>`}
 function gpsStrip(r,n){return `<div class="gpsb" id="gpsb">${gpsInner(r,n)}</div>`}
-function gpsPaint(){if(typeof PTR!=='undefined'&&PTR){clearTimeout(GPS.t);GPS.t=setTimeout(gpsPaint,300);return}const el=document.getElementById('gpsb'),r=S.playId&&S.rounds[S.playId];if(el&&r){const v=gpsInner(r,S.hole);if(el.innerHTML!==v)el.innerHTML=v}if(MAP.open)mapPaint()}
+function gpsPaint(){if(typeof PTR!=='undefined'&&PTR){clearTimeout(GPS.t);GPS.t=setTimeout(gpsPaint,300);return}const el=document.getElementById('gpsb'),r=S.playId&&S.rounds[S.playId];if(el&&r){const v=gpsInner(r,S.hole);if(el.innerHTML!==v)el.innerHTML=v}if(MAP.open){mapPaint();mapFollowTick()}}
 function gpsTick(now){clearTimeout(GPS.t);const w=800-(Date.now()-GPS.last);if(now||w<=0){GPS.last=Date.now();gpsPaint()}else GPS.t=setTimeout(()=>{GPS.last=Date.now();gpsPaint()},w)}
 
 function gpsWatch(){if(GPS.id!=null)return;if(!navigator.geolocation){GPS.err='Este navegador no da la ubicación';return}
@@ -44,32 +45,58 @@ function gpsUnwatch(){if(GPS.id!=null&&navigator.geolocation)navigator.geolocati
 function gpsAfter(){const need=GPS.on&&document.visibilityState==='visible'&&(MAP.open||!!document.getElementById('gpsb'));if(need)gpsWatch();else gpsUnwatch()}
 document.addEventListener('visibilitychange',gpsAfter);
 
+/* ---------- posición estimada de la bandera ---------- */
+/* Eje del green: de la entrada al fondo si están marcados; si no, en la línea desde donde estás al centro.
+   La bandera se coloca a sus metros desde la entrada y, si está a un lado, a sus metros del borde. */
+const toXY=(o,p)=>[(p[1]-o[1])*111320*Math.cos(o[0]*Math.PI/180),(p[0]-o[0])*111320];
+const fromXY=(o,x,y)=>[o[0]+y/111320,o[1]+x/(111320*Math.cos(o[0]*Math.PI/180))];
+function pinLL(r,n){const g=greenPts(r,n),h=r.holes[n],pin=h&&h.pin;if(!g||!g.c||!pin||pin.d==null)return null;
+  const dm=gDims(n),me=myLL();let ax,start,depth;
+  if(g.f&&g.b){const v=toXY(g.f,g.b),L=Math.hypot(v[0],v[1]);if(L<3)return null;ax=[v[0]/L,v[1]/L];start=g.f;depth=L}
+  else{const from=g.f||me;if(!from)return null;const v=toXY(from,g.c),L=Math.hypot(v[0],v[1]);if(L<5)return null;ax=[v[0]/L,v[1]/L];
+    depth=dm?dm.d:null;if(g.f)start=g.f;else if(depth!=null)start=fromXY(g.c,-ax[0]*depth/2,-ax[1]*depth/2);else return null}
+  const along=depth!=null?Math.min(pin.d,depth):pin.d;let x=ax[0]*along,y=ax[1]*along;
+  if((pin.s==='I'||pin.s==='D')&&dm){const off=Math.max(0,dm.w/2-(pin.l!=null?pin.l:dm.w/4)),sg=pin.s==='I'?1:-1;x+=-ax[1]*off*sg;y+=ax[0]*off*sg}
+  return fromXY(start,x,y)}
+
 /* ---------- mapa satélite ---------- */
-const MAP={open:false,n:1,mode:'medir',m:null,lay:null,meas:null};
+const MAP={open:false,n:1,mode:'medir',m:null,lay:null,meas:null,follow:true,lastFit:null,wake:null};
 function loadLeaflet(){if(window.L)return Promise.resolve();if(loadLeaflet.p)return loadLeaflet.p;
   return loadLeaflet.p=new Promise((ok,ko)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=LEAF+'leaflet.css';l.integrity='sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H';l.crossOrigin='anonymous';document.head.appendChild(l);
     const s=document.createElement('script');s.src=LEAF+'leaflet.js';s.integrity='sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH';s.crossOrigin='anonymous';s.onload=()=>ok();s.onerror=()=>{loadLeaflet.p=null;s.remove();ko(new Error('leaflet'))};document.head.appendChild(s)})}
 function mapEl(){let ov=document.getElementById('mapov');if(ov)return ov;ov=document.createElement('div');ov.id='mapov';ov.className='mapov';ov.hidden=true;
   ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Mapa del hoyo');
   ov.innerHTML=`<div class="mbar"><button class="btn sm" data-a="mapHole" data-v="-1" aria-label="Hoyo anterior">‹</button><b id="mapTitle"></b><button class="btn sm" data-a="mapHole" data-v="1" aria-label="Hoyo siguiente">›</button><button class="btn sm pri" data-a="mapClose">Cerrar</button></div>
-   <div class="seg mseg" id="mapSeg"></div><div id="lmap"><p class="hint">Cargando el mapa…</p></div><div class="minfo" id="mapInfo"></div>`;
+   <div id="mapDist"></div><div class="mwrap"><div id="lmap"><p class="hint">Cargando el mapa…</p></div><button class="btn sm mfol" id="mapFol" data-a="mapFollow" hidden>Centrar en mí</button></div>
+   <div class="seg mseg" id="mapSeg"></div><div class="minfo" id="mapInfo"></div>`;
   document.body.appendChild(ov);return ov}
+/* Mantener la pantalla encendida con el mapa abierto (si el navegador lo permite) */
+async function wakeOn(){try{if(navigator.wakeLock&&!MAP.wake){MAP.wake=await navigator.wakeLock.request('screen');MAP.wake.addEventListener('release',()=>{MAP.wake=null})}}catch(e){}}
+function wakeOff(){try{if(MAP.wake)MAP.wake.release()}catch(e){}MAP.wake=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&MAP.open)wakeOn()});
 async function mapOpen(){const r=S.playId&&S.rounds[S.playId];if(!r)return;if(!courseOf(r)){toast('No encuentro el campo de esta vuelta');return}
-  MAP.open=true;MAP.n=S.hole;const g=greenPts(r,MAP.n);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;
-  const ov=mapEl();ov.hidden=false;document.body.classList.add('noscroll');mapPaint();gpsAfter();
+  MAP.open=true;MAP.n=S.hole;const g=greenPts(r,MAP.n);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;MAP.follow=true;MAP.lastFit=null;
+  const ov=mapEl();ov.hidden=false;document.body.classList.add('noscroll');mapPaint();gpsAfter();wakeOn();
   try{await loadLeaflet()}catch(e){document.getElementById('lmap').innerHTML='<p class="hint">No se ha podido cargar el mapa. Revisa la conexión y vuelve a abrirlo.</p>';return}
   if(!MAP.open)return;
   if(!MAP.m){const box=document.getElementById('lmap');box.innerHTML='';
     MAP.m=L.map(box,{zoomControl:false,attributionControl:true,maxZoom:21});L.control.zoom({position:'bottomright'}).addTo(MAP.m);
     L.tileLayer(ESRI,{maxNativeZoom:19,maxZoom:21,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'}).addTo(MAP.m);
-    MAP.lay=L.layerGroup().addTo(MAP.m);MAP.m.on('click',e=>mapTap([e.latlng.lat,e.latlng.lng]))}
-  setTimeout(()=>{if(MAP.m){MAP.m.invalidateSize();mapCenter(true)}},30)}
-function mapClose(){MAP.open=false;const ov=document.getElementById('mapov');if(ov)ov.hidden=true;document.body.classList.remove('noscroll');gpsAfter();softRender()}
+    MAP.lay=L.layerGroup().addTo(MAP.m);MAP.m.on('click',e=>mapTap([e.latlng.lat,e.latlng.lng]));
+    MAP.m.on('dragstart',()=>{MAP.follow=false;mapFolBtn()})}
+  setTimeout(()=>{if(MAP.m){MAP.m.invalidateSize();mapCenter(true);mapPaint()}},30)}
+function mapClose(){MAP.open=false;wakeOff();const ov=document.getElementById('mapov');if(ov)ov.hidden=true;document.body.classList.remove('noscroll');gpsAfter();softRender()}
+function mapFolBtn(){const b=document.getElementById('mapFol');if(b)b.hidden=MAP.follow||!myLL()}
+/* Encuadre: tú y el green del hoyo (si estás cerca); si no, el green */
 function mapCenter(first){const r=S.rounds[S.playId];if(!r||!MAP.m)return;const g=greenPts(r,MAP.n)||{},me=myLL();
-  if(g.c){const pts=[g.c,g.f,g.b].filter(Boolean);if(me&&hav(me,g.c)<600)pts.push(me);if(pts.length>1)MAP.m.fitBounds(pts,{padding:[50,50],maxZoom:19});else MAP.m.setView(g.c,18);return}
+  if(g.c){const pts=[g.c,g.f,g.b].filter(Boolean);const near=me&&hav(me,g.c)<650;if(near)pts.push(me);MAP.lastFit=near?me:null;
+    if(pts.length>1)MAP.m.fitBounds(pts,{padding:[40,40],maxZoom:19,animate:!first});else MAP.m.setView(g.c,18,{animate:!first});return}
   if(me&&first){MAP.m.setView(me,17);return}
   const prev=r.list.map(k=>greenPts(r,k)).filter(x=>x&&x.c).pop();
   if(first||!prev)MAP.m.setView(prev?prev.c:(HOME[r.courseId]||me||[40.4,-3.7]),prev||HOME[r.courseId]?17:(me?17:6))}
+/* Al moverte, el mapa te sigue (salvo que lo hayas movido con el dedo) */
+function mapFollowTick(){if(!MAP.open||!MAP.m||!MAP.follow||MAP.mode!=='medir')return;const me=myLL();if(!me)return;
+  if(!MAP.lastFit||hav(me,MAP.lastFit)>8)mapCenter(false)}
 function mapTap(ll){const r=S.rounds[S.playId];if(!r)return;
   if(MAP.mode==='medir'){MAP.meas=ll;mapPaint();return}
   setGreenPt(r,MAP.n,MAP.mode,ll);
@@ -79,22 +106,31 @@ function setGreenPt(r,n,k,ll){const c=courseOf(r);if(!c)return;c.gps=c.gps&&type
   if(ll)g[k]=[+ll[0].toFixed(6),+ll[1].toFixed(6)];else delete g[k];if(!Object.keys(g).length)delete c.gps[n];
   c.updatedAt=Date.now();c._dirty=true;queueSave('courses',c.id,300)}
 function mapPaint(){const r=S.rounds[S.playId];if(!r||!MAP.open)return;const n=MAP.n,g=greenPts(r,n)||{},me=myLL();
-  const t=document.getElementById('mapTitle');if(t)t.textContent='Hoyo '+n+' · Par '+((r.info[n-1]||{}).par||4);
-  const sg=document.getElementById('mapSeg');if(sg)sg.innerHTML=[['medir','Medir'],['c','Centro'],['f','Entrada'],['b','Fondo']].map(([v,l])=>`<button data-a="mapMode" data-v="${v}" aria-pressed="${MAP.mode===v}">${l}${v!=='medir'&&g[v]?' ✓':''}</button>`).join('');
+  const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.innerHTML!==v)e.innerHTML=v};
+  set('mapTitle','Hoyo '+n+' · Par '+((r.info[n-1]||{}).par||4));
+  const d=g.c?gpsDist(r,n):null;
+  set('mapDist',d?distBoxes(d,g,Date.now()-GPS.pos.t>30000):'');
+  set('mapSeg',[['medir','Medir'],['c','Centro'],['f','Entrada'],['b','Fondo']].map(([v,l])=>`<button data-a="mapMode" data-v="${v}" aria-pressed="${MAP.mode===v}">${l}${v!=='medir'&&g[v]?' ✓':''}</button>`).join(''));
   let info='';
   if(MAP.mode==='medir'){
     if(MAP.meas){const toC=g.c?hav(MAP.meas,g.c):null,fromMe=me?hav(me,MAP.meas):null;
-      info=`<p>${fromMe!=null?`Desde ti hasta ahí: <b>${m0(fromMe)} m</b>`:'Activa el GPS para medir desde donde estás'}${toC!=null?` · De ahí al centro: <b>${m0(toC)} m</b>`:''}</p>`}
-    else info=`<p>${g.c?'Toca en el mapa un punto (una calle, un búnker…) para ver cuánto hay hasta él y de él al green.':'Este green no está marcado. Elige «Centro» y tócalo en el mapa.'}</p>`}
+      info=`<p>${fromMe!=null?`Hasta el punto: <b>${m0(fromMe)} m</b>`:''}${fromMe!=null&&toC!=null?' · ':''}${toC!=null?`Del punto al centro: <b>${m0(toC)} m</b>`:''} <button class="link inl" data-a="mapMeasOff">Quitar</button></p>`}
+    else info=`<p class="hint">${g.c?'Toca un punto del mapa (una calle, un búnker…) para ver cuánto hay hasta él y de él al green.':'Este green no está marcado: elige «Centro» y tócalo en el mapa.'}</p>`}
   else info=`<p>Toca en el mapa ${MAP.mode==='c'?'el <b>centro</b>':MAP.mode==='f'?'la <b>entrada</b> (el borde delantero)':'el <b>fondo</b> (el borde de atrás)'} del green del hoyo ${n}. Amplía con dos dedos para afinar.</p>
     <div class="mrow">${me?`<button class="btn sm" data-a="mapHere">Usar mi posición${GPS.pos?' (±'+Math.round(GPS.pos.acc)+' m)':''}</button>`:''}${g[MAP.mode]?`<button class="btn sm danger" data-a="mapClear">Borrar ${GPS_K[MAP.mode].toLowerCase()}</button>`:''}</div>`;
-  info+=`<div class="mrow">${GPS.on?`<span class="hint">${me?`GPS ±${Math.round(GPS.pos.acc)} m`:esc(GPS.err==='denied'?'Sin permiso de ubicación':GPS.err||'Buscando tu posición…')}</span><button class="btn sm" data-a="gpsOff">Apagar GPS</button>`:`<button class="btn sm" data-a="gpsOn">Activar GPS</button>`}</div>`;
-  const mi=document.getElementById('mapInfo');if(mi&&mi.innerHTML!==info)mi.innerHTML=info;
+  info+=`<div class="mrow">${GPS.on?`<span class="hint">${me?`GPS ±${Math.round(GPS.pos.acc)} m`:esc(GPS.err==='denied'?'Sin permiso de ubicación':GPS.err||'Buscando tu posición…')}</span><button class="btn sm" data-a="gpsOff">Apagar GPS</button>`:`<button class="btn sm pri" data-a="gpsOn">Activar GPS</button>`}</div>`;
+  set('mapInfo',info);mapFolBtn();
   if(!MAP.lay||!window.L)return;MAP.lay.clearLayers();
-  const dot=(ll,cls,txt)=>L.marker(ll,{icon:L.divIcon({className:'mk '+cls,html:txt,iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,keyboard:false}).addTo(MAP.lay);
+  const dot=(ll,cls,txt,sz=26)=>L.marker(ll,{icon:L.divIcon({className:'mk '+cls,html:txt,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]}),interactive:false,keyboard:false}).addTo(MAP.lay);
+  const line=(pts,lab,cls)=>{const pl=L.polyline(pts,{color:'#fff',weight:3,opacity:.9,dashArray:cls==='solid'?null:'6 6',interactive:false}).addTo(MAP.lay);if(lab)pl.bindTooltip(lab,{permanent:true,direction:'center',className:'mt'});return pl};
   if(g.f)dot(g.f,'mk-f','E');if(g.b)dot(g.b,'mk-b','F');if(g.c)dot(g.c,'mk-c','C');
-  if(me){L.circle(me,{radius:GPS.pos.acc,weight:1,color:'#2b7bff',fillOpacity:.12,interactive:false}).addTo(MAP.lay);dot(me,'mk-me','')}
-  if(MAP.mode==='medir'&&MAP.meas){const line=[me,MAP.meas,g.c].filter(Boolean);if(line.length>1)L.polyline(line,{color:'#fff',weight:3,dashArray:'6 6',interactive:false}).addTo(MAP.lay);dot(MAP.meas,'mk-x','+')}}
+  const pl=pinLL(r,n);if(pl)L.marker(pl,{icon:L.divIcon({className:'mk-pin',html:'<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><line x1="3" y1="31" x2="3" y2="2" stroke="#fff" stroke-width="2.5"/><path d="M3 2L22 8L3 14Z" fill="#e0302a" stroke="#fff" stroke-width="1"/></svg>',iconSize:[24,32],iconAnchor:[3,31]}),interactive:false,keyboard:false}).addTo(MAP.lay);
+  if(me){L.circle(me,{radius:GPS.pos.acc,weight:1,color:'#2b7bff',fillOpacity:.12,interactive:false}).addTo(MAP.lay);
+    if(MAP.mode==='medir'&&g.c&&hav(me,g.c)<650){if(MAP.meas){line([me,MAP.meas],m0(hav(me,MAP.meas))+' m');if(g.c)line([MAP.meas,g.c],m0(hav(MAP.meas,g.c))+' m')}
+      else line([me,pl||g.c],m0(hav(me,pl||g.c))+' m'+(pl?' 🚩':''),'solid')}
+    dot(me,'mk-me','',18)}
+  else if(MAP.mode==='medir'&&MAP.meas&&g.c)line([MAP.meas,g.c],m0(hav(MAP.meas,g.c))+' m');
+  if(MAP.mode==='medir'&&MAP.meas)dot(MAP.meas,'mk-x','+')}
 
 function gpsAct(a,d){const r=S.playId&&S.rounds[S.playId];
   switch(a){
@@ -103,7 +139,11 @@ function gpsAct(a,d){const r=S.playId&&S.rounds[S.playId];
   case 'gpsHelp':GPS.help=!GPS.help;gpsTick(true);return;
   case 'mapOpen':mapOpen();return;case 'mapClose':mapClose();return;
   case 'mapMode':MAP.mode=d.v;MAP.meas=null;mapPaint();return;
-  case 'mapHole':{if(!r)return;const i=r.list.indexOf(MAP.n)+Number(d.v);if(i<0||i>=r.list.length)return;MAP.n=r.list[i];const g=greenPts(r,MAP.n);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;mapPaint();mapCenter(false);return}
+  case 'mapMeasOff':MAP.meas=null;mapPaint();return;
+  case 'mapFollow':MAP.follow=true;MAP.lastFit=null;mapCenter(false);mapFolBtn();return;
+  /* Cambiar de hoyo en el mapa también cambia el hoyo de la vuelta */
+  case 'mapHole':{if(!r)return;const i=r.list.indexOf(MAP.n)+Number(d.v);if(i<0||i>=r.list.length)return;MAP.n=r.list[i];S.hole=MAP.n;S.guideFull=0;S.pinsView=false;
+    const g=greenPts(r,MAP.n);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;MAP.follow=true;MAP.lastFit=null;render();mapPaint();mapCenter(false);return}
   case 'mapHere':{const me=myLL();if(!r||!me)return;mapTap(me);return}
   case 'mapClear':if(!r)return;setGreenPt(r,MAP.n,MAP.mode,null);toast(GPS_K[MAP.mode]+' borrado');mapPaint();return}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;if(/^(gps|map)/.test(a))gpsAct(a,b.dataset)});
