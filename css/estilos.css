@@ -221,3 +221,6 @@ nav button[aria-current=page]{background:var(--soft);color:var(--g)}
 #toast[hidden]{display:none}
 /* acceso */
 .login{max-width:420px;margin:8vh auto 0;display:grid;gap:14px}.login .in{font-size:18px}.login .err{color:var(--flag);font-weight:600}
+
+input[type=date].in{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+input[type=date].in::-webkit-date-and-time-value{text-align:left}

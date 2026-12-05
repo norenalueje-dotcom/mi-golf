@@ -9,7 +9,8 @@ function normHole(h){if(!h||typeof h!=='object')h={};
   h.putts=Array.isArray(h.putts)?h.putts.filter(p=>p==='TI'||typeof p==='number'):[];
   if(typeof h.score!=='number')h.score=null;if(typeof h.obj!=='number')delete h.obj;if(typeof h.plan!=='string')delete h.plan;return h}
 function normRound(r){if(!r||!Array.isArray(r.list)||!Array.isArray(r.info))return null;
-  r.holes=r.holes&&typeof r.holes==='object'?r.holes:{};for(const k in r.holes)r.holes[k]=normHole(r.holes[k]);return r}
+  r.holes=r.holes&&typeof r.holes==='object'?r.holes:{};for(const k in r.holes)r.holes[k]=normHole(r.holes[k]);if(typeof r.name!=='string'||!r.name.trim())delete r.name;return r}
+const rName=r=>r.name||r.course;
 const hasDist=s=>s.e!=null||s.es!=null||s.b!=null||s.bs!=null;
 const hasData=s=>!!(s.club||s.miss||hasDist(s)||s.pen||s.bunker);
 const pens=h=>h.shots.reduce((a,s)=>a+(s.pen?1:0),0);

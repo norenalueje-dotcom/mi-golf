@@ -15,7 +15,7 @@ function vHoja(){const H=S.hoja,rs=roundList();
   const r=S.rounds[H.round]||rs[0];H.round=r.id;const t=roundTot(r);
   const par=r.list.reduce((a,n)=>a+((r.info[n-1]||{}).par||0),0);
   const foot=`<tfoot><tr><th>Total</th><td colspan="8">Par ${par}</td><td></td><td>${t.putts}</td><td>${t.on?r.list.filter(n=>holePlayed(r.holes[n])&&r.holes[n].obj!=null).reduce((a,n)=>a+r.holes[n].obj,0):''}</td><td>${t.n?t.score:''}</td><td>${t.pts??''}</td></tr></tfoot>`;
-  return head+`<section class="card"><label class="fld"><span>Vuelta</span><select data-c="hoja.round">${rs.map(x=>`<option value="${esc(x.id)}" ${x.id===r.id?'selected':''}>${esc(fdate(x.date)+' · '+x.course+(x.type==='competicion'?' · Comp.':''))}</option>`).join('')}</select></label>
+  return head+`<section class="card"><label class="fld"><span>Vuelta</span><select data-c="hoja.round">${rs.map(x=>`<option value="${esc(x.id)}" ${x.id===r.id?'selected':''}>${esc(fdate(x.date)+' · '+rName(x)+(x.type==='competicion'?' · Comp.':''))}</option>`).join('')}</select></label>
   <p class="lbl">${esc(r.tee)} · ${t.n} hoyos · <b>${t.n?t.score:'–'}</b> (${esc(fmtPar(t.vs))}) · ${t.putts} putts${r.hj!=null?` · HJ ${esc(fmtHj(r.hj))} · <b>${t.pts??0} pts</b>`:''}</p>${t.on?`<p class="lbl">Objetivo cumplido en <b>${t.ok} de ${t.on}</b> hoyos · <b class="${t.od<=0?'pos':'neg'}">${t.od===0?'justo en tu objetivo':(t.od>0?'+':'')+t.od+' golpes respecto al objetivo'}</b></p>`:''}${(r.done||r.type!=='competicion')?roundSGLine(r):''}
   ${sheetTable(r.list.map(n=>({lab:String(n),sub:'Par '+((r.info[n-1]||{}).par||''),r,n})),'Hoyo',foot)}
   <div class="row"><button class="btn" data-a="open" data-id="${esc(r.id)}">Editar esta vuelta</button></div></section>`;

@@ -172,6 +172,9 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='cq'){S.nr.q=t.
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='cardImg'){const f=[...t.files];t.value='';readCard(f);return}
   if(t.id==='pinImg'){const f=[...t.files];t.value='';readPins(f);return}
+  if(t.dataset.rf){const r=S.rounds[S.playId];if(!r)return;const k=t.dataset.rf,v=t.value.trim();
+    if(k==='date'){if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){toast('Elige una fecha');render();return}r.date=v}else{if(v)r.name=v.slice(0,60);else delete r.name}
+    touch(r);render();toast(k==='date'?'Fecha cambiada':'Nombre guardado');return}
   if(t.id==='impJson'){const f=t.files[0];t.value='';if(f)importJson(f);return}
   if(t.id==='profHi'){const v=parseHi(t.value);if(t.value.trim()&&v==null){toast('Escribe el hándicap con números, por ejemplo 8,4');return}S.prof.hi=v;S.nr.hi='';S.bagAt=Date.now();queueSave('settings','main',60);toast('Hándicap guardado');return}
   const c=t.dataset.c;if(c){const[o,k]=c.split('.');S[o][k]=t.value;render();return}

@@ -59,7 +59,7 @@ function vStart(){
   <section class="card"><h2>Vueltas</h2>${rs.length?`<ul class="rl">${rs.map(roundItem).join('')}</ul>`:'<p class="mut">Aún no hay vueltas apuntadas.</p>'}</section>`;
 }
 function roundItem(r){const t=roundTot(r);
-  return `<li><button class="ri" data-a="open" data-id="${esc(r.id)}"><span class="ri-d">${esc(fdate(r.date))}</span><span class="ri-c"><b>${esc(r.course)}</b><small>${esc(r.tee||'')} · ${r.type==='competicion'?'Competición':'Entreno'}${r.done?'':' · en curso'}</small></span><span class="ri-s">${t.n?`<b>${t.score}</b><small>${esc(fmtPar(t.vs))} · ${t.n} h</small>`:'<small>sin hoyos</small>'}</span></button><button class="x" data-a="askDel" data-id="${esc(r.id)}" aria-label="Borrar vuelta">×</button></li>`}
+  return `<li><button class="ri" data-a="open" data-id="${esc(r.id)}"><span class="ri-d">${esc(fdate(r.date))}</span><span class="ri-c"><b>${esc(rName(r))}</b><small>${r.name?esc(r.course)+' · ':''}${esc(r.tee||'')} · ${r.type==='competicion'?'Competición':'Entreno'}${r.done?'':' · en curso'}</small></span><span class="ri-s">${t.n?`<b>${t.score}</b><small>${esc(fmtPar(t.vs))} · ${t.n} h</small>`:'<small>sin hoyos</small>'}</span></button><button class="x" data-a="askDel" data-id="${esc(r.id)}" aria-label="Borrar vuelta">×</button></li>`}
 
 function holeChip(r,k){const h=r.holes[k];const s=holePlayed(h)?score(h):null;const p=(r.info[k-1]||{par:4}).par;
   return `<button class="hc ${k===S.hole?'on':''}" data-a="go" data-n="${k}" aria-label="Hoyo ${k}"><span>${k}</span><i class="sc ${s!=null?scCls(s-p):''}">${s??''}</i></button>`}
@@ -70,7 +70,7 @@ function vHole(r){
   if(!r.list.includes(S.hole))S.hole=r.list[0];
   const n=S.hole,info=r.info[n-1]||{par:4},h=ensureHole(r,n),comp=r.type==='competicion',idx=r.list.indexOf(n),prev=r.list[idx-1],next=r.list[idx+1],sm=strokesMap(r),st=sm?sm[n]:null;
   return `<header class="hh">
-   <div class="hh-top"><button class="btn ghost sm" data-a="leave">‹ Vueltas</button><div class="hh-meta"><b>${esc(r.course)}</b><small>${esc(fdate(r.date))} · ${esc(r.tee)}${r.hj!=null?' · HJ '+esc(fmtHj(r.hj)):''}${comp?' · <span class="tag comp">Competición</span>':''}</small></div><button class="btn sm" data-a="pins">Plan</button></div>
+   <div class="hh-top"><button class="btn ghost sm" data-a="leave">‹ Vueltas</button><div class="hh-meta"><b>${esc(rName(r))}</b><small>${esc(fdate(r.date))} · ${r.name?esc(r.course)+' · ':''}${esc(r.tee)}${r.hj!=null?' · HJ '+esc(fmtHj(r.hj)):''}${comp?' · <span class="tag comp">Competición</span>':''}</small></div><button class="btn sm" data-a="pins">Plan</button></div>
    <div class="holes">${r.list.map(k=>holeChip(r,k)).join('')}</div>
    ${syncLine()}</header>
   <div class="hb"><button class="hb-g" data-a="pins" aria-label="Abrir el plan: banderas y objetivos"><svg id="hbGreen" class="green" viewBox="0 -6 120 154" aria-hidden="true">${greenSvg(h.pin,true)}</svg><small id="hbPin">${esc(pinTxt(h.pin)||'sin bandera')}</small></button>
@@ -180,7 +180,10 @@ function vPlanObj(r){const sm=strokesMap(r);const hist=roundList().filter(x=>x.i
       <div class="onote"><input class="in left" data-pn="${n}" value="${esc(h.plan||'')}" placeholder="Plan (opcional)" maxlength="120" aria-label="Plan del hoyo ${n}">${avg!=null?`<small>Tu media aquí: ${dec(avg)}</small>`:''}</div></div>`}).join('')}</div></section>
   <div class="hnav"><button class="btn pri" data-a="pinsBack">Listo</button></div>`}
 function vPins(r){const P=S.pinMsg||{};const set=r.list.filter(n=>r.holes[n]&&r.holes[n].pin&&r.holes[n].pin.d!=null).length;const pt=S.planTab||'pins';
-  const head=`<header class="hd"><button class="btn ghost sm" data-a="pinsBack">‹ Hoyo ${S.hole}</button><h1>Plan de la vuelta</h1><p class="lbl">${esc(r.course)} · ${esc(fdate(r.date))} · ${set} banderas · ${r.list.filter(n=>(r.holes[n]||{}).obj!=null).length} objetivos</p></header>
+  const head=`<header class="hd"><button class="btn ghost sm" data-a="pinsBack">‹ Hoyo ${S.hole}</button><h1>Plan de la vuelta</h1><p class="lbl">${esc(r.course)} · ${set} banderas · ${r.list.filter(n=>(r.holes[n]||{}).obj!=null).length} objetivos</p></header>
+  <section class="card"><h2>Datos de la vuelta</h2><div class="two"><label class="fld"><span>Fecha</span><input class="in left" type="date" data-rf="date" value="${esc(r.date||'')}"></label>
+   <label class="fld"><span>Nombre (opcional)</span><input class="in left" data-rf="name" maxlength="60" value="${esc(r.name||'')}" placeholder="p. ej. Copa de Navidad"></label></div>
+   <p class="hint">El nombre sale en la lista de vueltas, en la hoja y arriba en cada hoyo. Si lo dejas vacío, sale el campo.</p></section>
   <div class="seg wide">${seg('planTab',[['pins','Banderas'],['obj','Objetivos']],pt)}</div>`;
   if(pt==='obj')return head+vPlanObj(r);
   return head+`
