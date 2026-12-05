@@ -92,7 +92,7 @@ function csvHoles(rs){const rows=[['vuelta','fecha','campo','barras','tipo','hoy
   return rows}
 function downloadFile(name,data,type){const b=new Blob([data],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Descargado: '+name)}
 async function exportData(kind){const rs=roundList().slice().reverse();let name,data;
-  if(kind==='json'){name=`golf-copia-${todayIso()}.json`;data=JSON.stringify({app:'mi-golf',version:1,exported:new Date().toISOString(),courses:Object.values(S.courses).map(clean),rounds:Object.values(S.rounds).map(clean),bag:S.bag})}
+  if(kind==='json'){name=`golf-copia-${todayIso()}.json`;data=JSON.stringify({app:'mi-golf',version:1,exported:new Date().toISOString(),courses:Object.values(S.courses).map(clean),rounds:Object.values(S.rounds).map(clean),bag:S.bag,prof:S.prof})}
   else{const rows=kind==='golpes'?csvShots(rs):csvHoles(rs);if(rows.length<2){toast('Aún no hay datos que exportar');return}name=`golf-${kind}-${todayIso()}.csv`;data='﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')}
   if(!HAS_AI){downloadFile(name,data,kind==='json'?'application/json':'text/csv;charset=utf-8');return}
   const dl=await use('downloads');
@@ -103,6 +103,7 @@ async function importJson(file){try{const d=JSON.parse(await file.text());if(!d|
     let o=clone(x);if(col==='rounds'){o=normRound(o);if(!o)continue}else if(!o.name)continue;
     const loc=S[col][o.id];if(loc&&(loc.updatedAt||0)>=(o.updatedAt||0))continue;o._dirty=true;S[col][o.id]=o;queueSave(col,o.id,150+n*120);n++}
   if(Array.isArray(d.bag)&&d.bag.length){S.bag=d.bag.map(String).slice(0,24);S.bagAt=Date.now();queueSave('settings','main',100)}
+  if(d.prof&&typeof d.prof==='object'){S.prof=Object.assign({hi:null,sex:'F',pct:100},S.prof,d.prof);S.bagAt=Date.now();queueSave('settings','main',100)}
   toast(n?`Restaurados ${n} campos y vueltas`:'No había nada nuevo que restaurar');render()}catch(e){toast('Ese archivo no es una copia de esta app')}}
 
 function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.hole):null,i=d.i!=null?+d.i:null,s=h&&i!=null?h.shots[i]:null;
