@@ -131,6 +131,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'wd':h.wind.dir=h.wind.dir===d.v?'':d.v;touch(r);break;
   case 'club':if(!s)return;s.club=s.club===d.v?'':d.v;touch(r);break;
   case 'miss':if(!s)return;s.miss=s.miss===d.v?'':d.v;touch(r);break;
+  case 'gdir':if(!s)return;s.gdir=s.gdir===d.v?'':d.v;if(!s.gdir)delete s.gdir;touch(r);break;
   case 'lie':if(!s)return;s.lie=s.lie===d.v?'':d.v;touch(r);break;
   case 'bunk':if(!s)return;s.bunker=!s.bunker;touch(r);break;
   case 'pen':if(!s)return;if(s.pen&&(s.penT||'')===d.v){s.pen=0;delete s.penT}else{s.pen=1;s.penT=d.v}touch(r);break;
