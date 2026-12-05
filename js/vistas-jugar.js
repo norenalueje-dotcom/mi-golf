@@ -19,7 +19,7 @@ function render(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';return}
   app.innerHTML=html;
   modal.hidden=!S.confirm;
   modal.innerHTML=S.confirm?`<div class="mbox" role="dialog" aria-modal="true"><p>${esc(S.confirm.t)}</p><div class="hnav"><button class="btn" data-a="no">Cancelar</button><button class="btn danger" data-a="yes">${esc(S.confirm.ok||'Borrar')}</button></div></div>`:'';
-  if(Math.abs(window.scrollY-keepY)>1)window.scrollTo(0,keepY);centerChip();
+  if(Math.abs(window.scrollY-keepY)>1)window.scrollTo(0,keepY);centerChip();if(typeof gpsAfter==='function')gpsAfter();
 }
 function centerChip(){const strip=app.querySelector('.holes'),on=strip&&strip.querySelector('.hc.on');if(!on)return;const a=strip.getBoundingClientRect(),b=on.getBoundingClientRect();strip.scrollLeft+=(b.left+b.width/2)-(a.left+a.width/2)}
 
@@ -77,7 +77,7 @@ function vHole(r){
    <div class="hb-t"><p class="hb-1"><b class="hn">Hoyo ${n}</b> Par <b>${esc(info.par)}</b>${info.m?` · ${esc(info.m)} m`:''}${info.hcp?` · Hcp ${esc(info.hcp)}`:''}</p>
     <p class="hb-2">${h.obj!=null?`Objetivo <b class="ob">${esc(h.obj)}</b>`:'<span class="mut">Sin objetivo</span>'}${st>0?` · <span class="rec">recibes ${st}</span>`:st<0?` · <span class="rec">das ${-st}</span>`:''}${windTxt(h.wind)?` · viento ${esc(windTxt(h.wind))}`:''}</p>
     ${h.plan?`<p class="hb-3">${esc(h.plan)}</p>`:''}</div>
-   <div class="hb-r" id="tot">${totBar(roundTot(r))}</div></div>
+   <div class="hb-r" id="tot">${totBar(roundTot(r))}</div>${gpsStrip(r,n)}</div>
   ${guideCard(r,n)}
   ${cardPinWind(h)}
   ${h.shots.map((s,i)=>cardShot(s,i,info,comp,h)).join('')}
