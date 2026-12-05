@@ -140,6 +140,16 @@ const GolfStore = {
     if (!data || !data.ok) throw { code: 'invalid_argument', message: (data && data.error) || 'Error' };
     return data.res;
   },
+  // Mi golf en directo: tu vuelta visible para quien tenga el enlace (código secreto)
+  live: {
+    async put(code, data) {
+      const s = await GolfStore.auth.session(); if (!s) throw { code: 'invalid_argument', message: 'Sin sesión' };
+      const { error } = await sb.from('migolf_live').upsert({ code, user_id: s.user.id, data, updated_at: new Date().toISOString() }, { onConflict: 'code' });
+      if (error) throw mapErr(error);
+    },
+    async del(code) { const { error } = await sb.from('migolf_live').delete().eq('code', code); if (error) throw mapErr(error); },
+    async get(code) { const { data, error } = await sb.rpc('migolf_live_get', { p_code: code }); if (error) throw mapErr(error); return data; }
+  },
   // Fotos privadas (guías de campo): enlaces temporales de 7 días
   async signedUrls(bucket, paths) {
     const { data, error } = await sb.storage.from(bucket).createSignedUrls(paths, 7 * 24 * 3600);

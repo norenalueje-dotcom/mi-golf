@@ -26,7 +26,7 @@ async function flush(col,id,retried){const k=col+'/'+id,q=Q[k];if(q.busy){q.agai
     if(c==='unavailable'&&!retried){q.busy=false;setTimeout(()=>flush(col,id,true),1500+Math.random()*1500);return}
     setSync(c==='invalid_argument'?'solo lectura':c==='quota_exceeded'?'lleno':'sin conexión')}
   q.busy=false;if(q.again){q.again=false;flush(col,id)}}
-function touch(r){r.updatedAt=Date.now();r._dirty=true;queueSave('rounds',r.id)}
+function touch(r){r.updatedAt=Date.now();r._dirty=true;queueSave('rounds',r.id);if(typeof liveSoon==='function')liveSoon(r)}
 async function remove(col,id){delete S[col][id];cacheSoon();if(!db)return;DEL.add(id);LS.set('golf:del',[...DEL]);
   try{await db.doc(col+'/'+id).delete();DEL.delete(id);LS.set('golf:del',[...DEL])}catch(e){}}
 function mergeDoc(col,c){const id=c.doc.id,store=S[col];

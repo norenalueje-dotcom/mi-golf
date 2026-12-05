@@ -57,12 +57,12 @@ function gpsPaint(){if(typeof PTR!=='undefined'&&PTR){clearTimeout(GPS.t);GPS.t=
 function gpsTick(now){clearTimeout(GPS.t);const w=800-(Date.now()-GPS.last);if(now||w<=0){GPS.last=Date.now();gpsPaint()}else GPS.t=setTimeout(()=>{GPS.last=Date.now();gpsPaint()},w)}
 
 function gpsWatch(){if(GPS.id!=null)return;if(!navigator.geolocation){GPS.err='Este navegador no da la ubicación';return}
-  GPS.id=navigator.geolocation.watchPosition(p=>{GPS.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,t:Date.now()};GPS.err='';gpsTick()},
+  GPS.id=navigator.geolocation.watchPosition(p=>{GPS.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,t:Date.now()};GPS.err='';gpsTick();if(typeof liveTick==='function')liveTick()},
     e=>{if(e.code===1){GPS.err='denied';gpsUnwatch()}else if(!GPS.pos)GPS.err=e.code===3?'Buscando señal…':'No se puede leer la ubicación';gpsTick(true)},
     {enableHighAccuracy:true,maximumAge:2000,timeout:20000})}
 function gpsUnwatch(){if(GPS.id!=null&&navigator.geolocation)navigator.geolocation.clearWatch(GPS.id);GPS.id=null}
 /* Solo se escucha el GPS con la pantalla del hoyo o el mapa a la vista, para no gastar batería */
-function gpsAfter(){const need=GPS.on&&document.visibilityState==='visible'&&(MAP.open||!!document.getElementById('gpsb'));if(need)gpsWatch();else gpsUnwatch()}
+function gpsAfter(){if(typeof liveTick==='function')liveTick();const need=GPS.on&&document.visibilityState==='visible'&&(MAP.open||!!document.getElementById('gpsb'));if(need)gpsWatch();else gpsUnwatch()}
 document.addEventListener('visibilitychange',gpsAfter);
 
 /* ---------- posición estimada de la bandera ---------- */
@@ -126,7 +126,7 @@ const canRot=()=>MAP.m&&typeof MAP.m.setBearing==='function';
 function setDir(b,anim){if(!canRot())return;const cur=MAP.m.getBearing(),want=(360-b)%360;let df=Math.abs(((want-cur)%360+540)%360-180);if(df<4)return;MAP.m.setBearing(want)}
 function frame(pts,anim){const sz=MAP.m.getSize(),lat=pts[0][0];let best=19;
   if(pts.length>1){let D=0;for(const a of pts)for(const b of pts)D=Math.max(D,hav(a,b));const mpp=Math.max(D,30)/Math.max(120,sz.y-110);best=Math.min(19,Math.log2(156543.03392*Math.cos(lat*Math.PI/180)/mpp))}
-  const c=[pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length];MAP.m.setView(c,best,{animate:!!anim})}
+  const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]),c=[(Math.min(...la)+Math.max(...la))/2,(Math.min(...lo)+Math.max(...lo))/2];MAP.m.setView(c,best,{animate:!!anim})}
 function mapCenter(first){const r=S.rounds[S.playId];if(!r||!MAP.m)return;const n=MAP.n,g=greenPts(r,n)||{},me=myLL();
   if(g.c){const dir=holeDir(r,n),gp=[g.c,g.f,g.b].filter(Boolean);
     if(dir&&dir.keep){if(MAP.dirN!==n){setDir(dir.base?dir.base.b:0);MAP.dirN=n}MAP.lastFit=me;frame(gp.concat(me?[me]:[]),!first);return}
