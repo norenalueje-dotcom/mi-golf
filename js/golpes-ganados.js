@@ -55,7 +55,7 @@ const BUCK_G=[[0,5,'0–5 m'],[5,10,'5–10 m'],[10,15,'10–15 m'],[15,20,'15�
 function analyze(rs,ctx){
   const z=()=>({drive:0,app:0,atg:0,putt:0});
   const A={rounds:rs.length,holes:0,vs:0,sg:z(),sgH:0,sgTot:0,sgTotH:0,shotsN:0,shotsOk:0,full:[],per:[],res:{bi:0,pa:0,bo:0,db:0},par:{3:[0,0],4:[0,0],5:[0,0]},
-    kill:{db:0,p5:0,three:0,chips:0,b150:0},shots:[],
+    kill:{db:0,p5:0,three:0,chips:0,b150:0},shots:[],real:{},
     drv:{n:0,fw:0,inplay:0,big:0,l:0,r:0,pen:0,clubs:{}},
     app:{gN:0,gY:0,n:0,in3:0,in10:0,buck:BUCK_S.map(()=>({n:0,g:0,sg:0,sgN:0,prox:[]})),m:{},clubs:{},clubD:{}},
     atg:{ud:0,udN:0,ss:0,ssN:0,lie:{},buck:BUCK_G.map(()=>({n:0,sg:0,sgN:0,prox:[]}))},
@@ -67,13 +67,14 @@ function analyze(rs,ctx){
       if(d>=2)A.kill.db++;if(par===5&&d>=1)A.kill.p5++;
       const np=h.putts.length;if(np>=3){A.kill.three++;A.pt.three++}A.pt.n+=np;
       const sh=h.shots.filter(hasData),last=sh[sh.length-1],gir=np>0&&sh.length+pens(h)<=par-2&&!(last&&last.miss&&last.miss!=='O');A.app.gN++;if(gir)A.app.gY++;
+      if(typeof shotLen==='function')h.shots.forEach((x,i)=>{if(!x.club)return;const L=shotLen(h,i);if(L==null||L<5)return;(A.real[x.club]||(A.real[x.club]={dist:[]})).dist.push(L)});
       const H=holeSG(h,info,ctx);if(H.total!=null){A.sgTot+=H.total;A.sgTotH++;rTot+=H.total;rTotH++}
       let atgN=0,firstATG=-1,stroke=0;
       H.seq.forEach((x,k)=>{stroke+=1+x.pen;A.shotsN++;if(x.sg!=null){A.shotsOk++;A.sg[x.cat]+=x.sg;rs_[x.cat]+=x.sg}
         if(!x.putt&&x.sg!=null)A.shots.push({x,r,n,par});
         if(x.cat==='drive'&&x.i===0){const t=x.s;if(t.miss){A.drv.n++;const big=x.pen||(x.next&&x.next.lie==='recovery');if(t.miss==='O')A.drv.fw++;else if(t.miss.includes('W'))A.drv.l++;else if(t.miss.includes('E'))A.drv.r++;if(!big)A.drv.inplay++;else A.drv.big++}
           if(t.club){const C=A.drv.clubs[t.club]||(A.drv.clubs[t.club]={n:0,fw:0,sg:0,sgN:0,m:{},dist:[]});C.n++;if(t.miss==='O')C.fw++;if(t.miss)C.m[t.miss]=(C.m[t.miss]||0)+1;if(x.sg!=null){C.sg+=x.sg;C.sgN++}
-            if(x.d!=null&&x.next&&x.next.d!=null&&!x.pen){const dd=x.d-x.next.d;if(dd>40)C.dist.push(dd)}}}
+            {const g=typeof shotLen==='function'?shotLen(h,0):null;if(g!=null&&g>40)C.dist.push(g);else if(x.d!=null&&x.next&&x.next.d!=null&&!x.pen){const dd=x.d-x.next.d;if(dd>40)C.dist.push(dd)}}}}
         if(x.cat==='app'){A.app.n++;const onG=x.endLie==='green'||x.endLie==='holed';if(onG&&x.endD<=3)A.app.in3++;if(onG&&x.endD<=10)A.app.in10++;
           if(x.d!=null){const b=A.app.buck[bucket(BUCK_S,x.d)];b.n++;if(onG)b.g++;if(x.sg!=null){b.sg+=x.sg;b.sgN++}if(x.endD!=null)b.prox.push(x.endD)}
           if(x.s.miss&&x.s.miss!=='O')A.app.m[x.s.miss]=(A.app.m[x.s.miss]||0)+1;if(x.s.miss==='O')A.app.m.O=(A.app.m.O||0)+1;
@@ -156,7 +157,8 @@ function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base),all=roundList
      <section class="card"><h2>Según la distancia de salida</h2><div class="scroll"><table class="st"><thead><tr><th>Metros</th><th>Golpes</th><th>Green</th><th>GG / golpe</th><th>Cercanía</th></tr></thead><tbody>${BUCK_S.map((b,i)=>{const B=P.buck[i];return B.n?`<tr><td>${b[2]}</td><td>${B.n}</td><td>${pct(B.g,B.n)}</td><td class="${sgCls(B.sgN?B.sg/B.sgN:null)}">${B.sgN?sg2(B.sg/B.sgN):'–'}</td><td>${B.prox.length?dec(median(B.prox))+' m':'–'}</td></tr>`:''}).join('')}</tbody></table></div><p class="hint">Cercanía: mediana de la distancia a bandera donde queda la bola.</p></section>
      <section class="card"><h2>Dónde fallas</h2><div class="bigrose">${miniRose(P.m)}</div><p class="hint">Centro: green. Arriba: largo. Cada casilla, % de tus approach.</p></section>
      <section class="card"><h2>Por palo</h2>${cl.length?`<div class="scroll"><table class="st"><thead><tr><th>Palo</th><th>Golpes</th><th>Green</th><th>GG / golpe</th><th>Fallos</th></tr></thead><tbody>${cl.map(c=>{const C=P.clubs[c];return `<tr><td><b>${esc(c)}</b></td><td>${C.n}</td><td>${pct(C.g,C.n)}</td><td class="${sgCls(C.sgN?C.sg/C.sgN:null)}">${C.sgN?sg2(C.sg/C.sgN):'–'}</td><td>${miniRose(C.m)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="hint">Apunta palo y distancia.</p>'}</section>
-     <section class="card"><h2>Distancias por palo</h2><p class="lbl">Distancia a bandera de los golpes que acabaron en green (sin slope).</p>${distBars(P.clubs,ord)}</section>`}
+     <section class="card"><h2>Distancias por palo</h2><p class="lbl">Distancia a bandera de los golpes que acabaron en green (sin slope).</p>${distBars(P.clubs,ord)}</section>
+     <section class="card"><h2>Distancia real por palo (GPS)</h2><p class="lbl">Metros entre donde pegaste y donde quedó la bola, en los golpes marcados con «aquí». Sin golpes con penalidad.</p>${Object.keys(A.real).length?distBars(A.real,ord):'<p class="hint">Marca cada golpe con el botón «aquí» en la barra del hoyo y aquí verás cuánto haces con cada palo.</p>'}</section>`}
   else if(tab==='atg'){const G=A.atg;
     body=`<section class="card"><div class="shot-h"><h2>Juego corto</h2><b class="big ${sgCls(A.sg.atg)}">${f18(A.sg.atg)}</b></div><p class="lbl">Golpes ganados por 18 hoyos desde ${ATG_M} m o menos fuera del green</p>
       ${row('Up & down',frac(G.ud,G.udN))}${row('Desde bunker',frac(G.ss,G.ssN))}</section>

@@ -14,10 +14,10 @@ const courseOf=r=>r&&S.courses[r.courseId]||null;
 function greenPts(r,n){const c=courseOf(r);return c&&c.gps&&c.gps[n]||null}
 const myLL=()=>GPS.pos?[GPS.pos.lat,GPS.pos.lon]:null;
 /* Distancias desde donde estás. Sin entrada/fondo marcados, se estiman con la profundidad del green de tu libro. */
-function gpsDist(r,n){const g=greenPts(r,n),me=myLL();if(!g||!g.c||!me)return null;
+function gpsDist(r,n,at){const g=greenPts(r,n),me=at||myLL();if(!g||!g.c||!me)return null;
   const c=hav(me,g.c),dm=gDims(n),half=dm?dm.d/2:null;
   const f=g.f?hav(me,g.f):half!=null?c-half:null,b=g.b?hav(me,g.b):half!=null?c+half:null;
-  const h=r.holes[n],pd=h&&h.pin&&h.pin.d,pl=pinLL(r,n);let p=null;if(pl)p=hav(me,pl);else if(pd!=null&&f!=null){p=f+pd;if(b!=null)p=Math.min(p,b)}
+  const h=r.holes[n],pd=h&&h.pin&&h.pin.d,pl=pinLL(r,n,me);let p=null;if(pl)p=hav(me,pl);else if(pd!=null&&f!=null){p=f+pd;if(b!=null)p=Math.min(p,b)}
   return{c,f,b,p,est:!(g.f&&g.b)}}
 const distBoxes=(d,g,old)=>`<span class="gpsd${old?' old':''}" aria-live="off"><span class="gd"><small>Entrada${!g.f?'≈':''}</small><b>${m0(d.f)}</b></span><span class="gd c"><small>Centro</small><b>${m0(d.c)}</b></span><span class="gd"><small>Fondo${!g.b?'≈':''}</small><b>${m0(d.b)}</b></span>${d.p!=null?`<span class="gd p"><small>Bandera≈</small><b>${m0(d.p)}</b></span>`:''}</span>`;
 const m0=x=>x==null?'–':String(Math.max(0,Math.round(x)));
@@ -32,8 +32,23 @@ function gpsInner(r,n){
   if(!d)return `<span class="gpsmsg">${esc(GPS.err||'Buscando tu posición…')}</span><button class="gpsbtn" data-a="mapOpen">Mapa</button>`;
   const acc=GPS.pos.acc,old=Date.now()-GPS.pos.t>30000,weak=acc>25;
   return distBoxes(d,g,old)+`
-   <button class="gpsbtn" data-a="mapOpen" aria-label="Abrir el mapa. Precisión del GPS ${Math.round(acc)} metros"><small class="${weak?'weak':''}">±${Math.round(acc)} m</small>Mapa</button>`}
+   <button class="gpsbtn" data-a="mapOpen" aria-label="Abrir el mapa. Precisión del GPS ${Math.round(acc)} metros"><small class="${weak?'weak':''}">±${Math.round(acc)} m</small>Mapa</button>${shotRow(r,n,d)}`}
 function gpsStrip(r,n){return `<div class="gpsb" id="gpsb">${gpsInner(r,n)}</div>`}
+/* ---------- golpes con GPS ---------- */
+/* El golpe al que se le pone la ubicación: el último si aún no tiene ni ubicación ni resultado; si no, uno nuevo */
+function shotTarget(h){const L=h.shots[h.shots.length-1];return L&&!L.at&&!L.miss&&!L.pen?h.shots.length-1:h.shots.length}
+/* Metros que recorrió el golpe i: de su ubicación a la del siguiente (o a la bola en green). Sin dato si hubo penalidad. */
+function shotLen(h,i){const s=h.shots[i];if(!s||!s.at||s.pen)return null;const nx=h.shots[i+1];const to=nx?nx.at:h.gAt;return to?hav(s.at,to):null}
+function placeShot(r,n,ll,acc){const h=ensureHole(r,n),i=shotTarget(h);if(i===h.shots.length)h.shots.push({});const s=h.shots[i];
+  s.at=[+ll[0].toFixed(6),+ll[1].toFixed(6)];if(acc!=null)s.acc=Math.round(acc);else delete s.acc;
+  const d=gpsDist(r,n,s.at);if(d){if(d.f!=null)s.e=Math.max(0,Math.round(d.f));s.b=Math.max(0,Math.round(d.p!=null?d.p:d.c));s.showD=true}
+  touch(r);const prev=i>0?shotLen(h,i-1):null;
+  toast(`${i===0?'Salida':'Golpe '+(i+1)}${d?': '+m0(d.p!=null?d.p:d.c)+' m a bandera':''}${prev!=null?' · el anterior recorrió '+m0(prev)+' m':''}`);return i}
+function placeGreen(r,n,ll){const h=ensureHole(r,n);h.gAt=[+ll[0].toFixed(6),+ll[1].toFixed(6)];touch(r);const k=h.shots.length-1,len=shotLen(h,k);
+  toast('Bola en green'+(len!=null?' · el golpe recorrió '+m0(len)+' m':''))}
+function shotRow(r,n,d){const h=r.holes[n]||{shots:[]},i=shotTarget(h),near=d&&d.c<45;
+  return `<div class="gpsrow"><button class="gpsbtn pri wide" data-a="gpsShot">📍 ${i===0?'Salida':'Golpe '+(i+1)} aquí</button>${near?'<button class="gpsbtn" data-a="gpsGreen">Bola en green</button>':''}</div>`}
+
 function gpsPaint(){if(typeof PTR!=='undefined'&&PTR){clearTimeout(GPS.t);GPS.t=setTimeout(gpsPaint,300);return}const el=document.getElementById('gpsb'),r=S.playId&&S.rounds[S.playId];if(el&&r){const v=gpsInner(r,S.hole);if(el.innerHTML!==v)el.innerHTML=v}if(MAP.open){mapPaint();mapFollowTick()}}
 function gpsTick(now){clearTimeout(GPS.t);const w=800-(Date.now()-GPS.last);if(now||w<=0){GPS.last=Date.now();gpsPaint()}else GPS.t=setTimeout(()=>{GPS.last=Date.now();gpsPaint()},w)}
 
@@ -51,8 +66,8 @@ document.addEventListener('visibilitychange',gpsAfter);
    La bandera se coloca a sus metros desde la entrada y, si está a un lado, a sus metros del borde. */
 const toXY=(o,p)=>[(p[1]-o[1])*111320*Math.cos(o[0]*Math.PI/180),(p[0]-o[0])*111320];
 const fromXY=(o,x,y)=>[o[0]+y/111320,o[1]+x/(111320*Math.cos(o[0]*Math.PI/180))];
-function pinLL(r,n){const g=greenPts(r,n),h=r.holes[n],pin=h&&h.pin;if(!g||!g.c||!pin||pin.d==null)return null;
-  const dm=gDims(n),me=myLL();let ax,start,depth;
+function pinLL(r,n,at){const g=greenPts(r,n),h=r.holes[n],pin=h&&h.pin;if(!g||!g.c||!pin||pin.d==null)return null;
+  const dm=gDims(n);let me=at||myLL();if(!me||hav(me,g.c)<25)me=teeOf(r,n)||me;let ax,start,depth;
   if(g.f&&g.b){const v=toXY(g.f,g.b),L=Math.hypot(v[0],v[1]);if(L<3)return null;ax=[v[0]/L,v[1]/L];start=g.f;depth=L}
   else{const from=g.f||me;if(!from)return null;const v=toXY(from,g.c),L=Math.hypot(v[0],v[1]);if(L<5)return null;ax=[v[0]/L,v[1]/L];
     depth=dm?dm.d:null;if(g.f)start=g.f;else if(depth!=null)start=fromXY(g.c,-ax[0]*depth/2,-ax[1]*depth/2);else return null}
@@ -133,12 +148,12 @@ function mapPaint(){const r=S.rounds[S.playId];if(!r||!MAP.open)return;const n=M
   const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.innerHTML!==v)e.innerHTML=v};
   set('mapTitle','Hoyo '+n+' · Par '+((r.info[n-1]||{}).par||4));
   const d=g.c?gpsDist(r,n):null;
-  set('mapDist',d?distBoxes(d,g,Date.now()-GPS.pos.t>30000):'');
+  set('mapDist',d?distBoxes(d,g,Date.now()-GPS.pos.t>30000)+(n===S.hole?shotRow(r,n,d):''):'');
   set('mapSeg',[['medir','Medir'],['t','Salida'],['c','Centro'],['f','Entrada'],['b','Fondo']].map(([v,l])=>`<button data-a="mapMode" data-v="${v}" aria-pressed="${MAP.mode===v}">${l}${v!=='medir'&&g[v]?' ✓':''}</button>`).join(''));
   let info='';
   if(MAP.mode==='medir'){
     if(MAP.meas){const toC=g.c?hav(MAP.meas,g.c):null,fromMe=me?hav(me,MAP.meas):null;
-      info=`<p>${fromMe!=null?`Hasta el punto: <b>${m0(fromMe)} m</b>`:''}${fromMe!=null&&toC!=null?' · ':''}${toC!=null?`Del punto al centro: <b>${m0(toC)} m</b>`:''} <button class="link inl" data-a="mapMeasOff">Quitar</button></p>`}
+      info=`<p>${fromMe!=null?`Hasta el punto: <b>${m0(fromMe)} m</b>`:''}${fromMe!=null&&toC!=null?' · ':''}${toC!=null?`Del punto al centro: <b>${m0(toC)} m</b>`:''} <button class="link inl" data-a="mapMeasOff">Quitar</button></p><div class="mrow"><button class="btn sm" data-a="mapShotHere">Poner aquí ${(()=>{const hh=r.holes[n]||{shots:[]},k=shotTarget(hh);return k===0?'la salida':'el golpe '+(k+1)})()}</button></div>`}
     else info=`<p class="hint">${g.c?'Toca un punto del mapa (una calle, un búnker…) para ver cuánto hay hasta él y de él al green.':'Este green no está marcado: elige «Centro» y tócalo en el mapa.'}</p>`}
   else info=`<p>Toca en el mapa ${MAP.mode==='t'?'la <b>salida</b> (tus barras)':MAP.mode==='c'?'el <b>centro</b>':MAP.mode==='f'?'la <b>entrada</b> (el borde delantero)':'el <b>fondo</b> (el borde de atrás)'} ${MAP.mode==='t'?'':'del green '}del hoyo ${n}. Amplía con dos dedos para afinar.</p>
     <div class="mrow">${me?`<button class="btn sm" data-a="mapHere">Usar mi posición${GPS.pos?' (±'+Math.round(GPS.pos.acc)+' m)':''}</button>`:''}${g[MAP.mode]?`<button class="btn sm danger" data-a="mapClear">Borrar ${GPS_K[MAP.mode].toLowerCase()}</button>`:''}</div>`;
@@ -146,7 +161,7 @@ function mapPaint(){const r=S.rounds[S.playId];if(!r||!MAP.open)return;const n=M
   set('mapInfo',info);mapFolBtn();
   if(!MAP.lay||!window.L)return;MAP.lay.clearLayers();
   const dot=(ll,cls,txt,sz=26)=>L.marker(ll,{icon:L.divIcon({className:'mk '+cls,html:txt,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]}),interactive:false,keyboard:false}).addTo(MAP.lay);
-  const line=(pts,lab,cls)=>{const pl=L.polyline(pts,{color:'#fff',weight:3,opacity:.9,dashArray:cls==='solid'?null:'6 6',interactive:false}).addTo(MAP.lay);if(lab)pl.bindTooltip(lab,{permanent:true,direction:'center',className:'mt'});return pl};
+  const line=(pts,lab,cls)=>{const pl=L.polyline(pts,{color:cls==='shot'?'#ffd23f':'#fff',weight:3,opacity:.9,dashArray:cls==='solid'||cls==='shot'?null:'6 6',interactive:false}).addTo(MAP.lay);if(lab)pl.bindTooltip(lab,{permanent:true,direction:'center',className:'mt'});return pl};
   {const t=teeOf(r,n);if(t)dot(t,'mk-t'+(g.t?'':' def'),'S')}if(g.f)dot(g.f,'mk-f','E');if(g.b)dot(g.b,'mk-b','F');if(g.c)dot(g.c,'mk-c','C');
   const pl=pinLL(r,n);if(pl)L.marker(pl,{icon:L.divIcon({className:'mk-pin',html:'<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><line x1="3" y1="31" x2="3" y2="2" stroke="#fff" stroke-width="2.5"/><path d="M3 2L22 8L3 14Z" fill="#e0302a" stroke="#fff" stroke-width="1"/></svg>',iconSize:[24,32],iconAnchor:[3,31]}),interactive:false,keyboard:false}).addTo(MAP.lay);
   if(me){L.circle(me,{radius:GPS.pos.acc,weight:1,color:'#2b7bff',fillOpacity:.12,interactive:false}).addTo(MAP.lay);
@@ -154,13 +169,20 @@ function mapPaint(){const r=S.rounds[S.playId];if(!r||!MAP.open)return;const n=M
       else line([me,pl||g.c],m0(hav(me,pl||g.c))+' m'+(pl?' 🚩':''),'solid')}
     dot(me,'mk-me','',18)}
   else if(MAP.mode==='medir'&&MAP.meas&&g.c)line([MAP.meas,g.c],m0(hav(MAP.meas,g.c))+' m');
-  if(MAP.mode==='medir'&&MAP.meas)dot(MAP.meas,'mk-x','+')}
+  if(MAP.mode==='medir'&&MAP.meas)dot(MAP.meas,'mk-x','+');
+  /* Golpes de este hoyo con ubicación: puntos numerados y la distancia de cada uno */
+  const hh=r.holes[n];if(hh){const pts=hh.shots.map((x,i)=>x.at?{ll:x.at,i}:null).filter(Boolean);
+    pts.forEach((p,k)=>{const nx=hh.shots[p.i+1],to=nx&&nx.at?nx.at:(!nx&&hh.gAt?hh.gAt:null);if(to){const L=shotLen(hh,p.i);line([p.ll,to],L!=null?m0(L)+' m':null,'shot')}dot(p.ll,'mk-s',String(p.i+1),20)});
+    if(hh.gAt)dot(hh.gAt,'mk-s g','●',16)}}
 
 function gpsAct(a,d){const r=S.playId&&S.rounds[S.playId];
   switch(a){
   case 'gpsOn':GPS.on=true;GPS.err='';GPS.help=false;LS.set('golf:gps',1);gpsUnwatch();gpsAfter();gpsTick(true);return;
   case 'gpsOff':GPS.on=false;GPS.pos=null;GPS.err='';LS.set('golf:gps',0);gpsUnwatch();gpsTick(true);return;
   case 'gpsHelp':GPS.help=!GPS.help;gpsTick(true);return;
+  case 'gpsShot':{if(!r||!GPS.pos)return;const n=S.hole,i=placeShot(r,n,myLL(),GPS.pos.acc);render();gpsTick(true);if(MAP.open)mapPaint();else requestAnimationFrame(()=>{const c=app.querySelectorAll('.shot')[i];if(c)c.scrollIntoView({behavior:'smooth',block:'start'})});return}
+  case 'gpsGreen':if(!r||!GPS.pos)return;placeGreen(r,S.hole,myLL());render();gpsTick(true);if(MAP.open)mapPaint();return;
+  case 'mapShotHere':if(!r||!MAP.meas)return;placeShot(r,MAP.n,MAP.meas,null);MAP.meas=null;render();mapPaint();return;
   case 'mapOpen':mapOpen();return;case 'mapClose':mapClose();return;
   case 'mapMode':MAP.mode=d.v;MAP.meas=null;mapPaint();return;
   case 'mapMeasOff':MAP.meas=null;mapPaint();return;

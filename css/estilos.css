@@ -253,3 +253,7 @@ body.noscroll{overflow:hidden}
 .mfol[hidden]{display:none}
 .mk-t{background:#2b7bff;color:#fff}
 .mk-t.def{opacity:.75}
+.gpsrow{flex-basis:100%;display:flex;gap:8px}.gpsbtn.wide{flex:1;font-size:15px}
+.mk-s{background:#ffd23f;color:#13201a;font-size:12px}.mk-s.g{background:#fff;color:#0f5a3e;font-size:10px}
+.shot-gps{font-size:13px;color:var(--g);font-weight:600;margin:-4px 0 0}
+#mapDist{display:grid;gap:6px}#mapDist .gpsrow{display:flex}
