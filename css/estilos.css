@@ -252,3 +252,4 @@ body.noscroll{overflow:hidden}
 .link.inl{display:inline;min-height:0;padding:0 0 0 6px;font-size:14px}
 .mfol[hidden]{display:none}
 .mk-t{background:#2b7bff;color:#fff}
+.mk-t.def{opacity:.75}

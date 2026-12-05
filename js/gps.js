@@ -92,12 +92,16 @@ function mapFolBtn(){const b=document.getElementById('mapFol');if(b)b.hidden=MAP
 /* Rumbo de un punto a otro (grados desde el norte, en sentido horario) */
 function brg(a,b){const t=Math.PI/180,y=Math.sin((b[1]-a[1])*t)*Math.cos(b[0]*t),x=Math.cos(a[0]*t)*Math.sin(b[0]*t)-Math.sin(a[0]*t)*Math.cos(b[0]*t)*Math.cos((b[1]-a[1])*t);return(Math.atan2(y,x)/t+360)%360}
 /* Hacia dónde se juega el hoyo: desde donde estás (en el campo), desde la salida marcada o desde el green anterior si cuadra con el largo del hoyo */
+/* Salida: la que marques en el mapa o, si no, la que viene de serie en la guía del campo */
+function teeOf(r,n){const g=greenPts(r,n),G=guideOf(r);return g&&g.t||G&&G.t&&G.t[n]||null}
+/* Hacia dónde se juega el hoyo. Base: de la salida al green (o desde el green anterior si cuadra con el largo del hoyo).
+   En el campo, en cuanto estás por delante de la salida, se orienta desde donde estás. */
 function holeDir(r,n){const g=greenPts(r,n)||{},me=myLL();if(!g.c)return null;
-  if(me){const d=hav(me,g.c);if(d>30&&d<650)return{from:me,b:brg(me,g.c),live:true};if(d<=30)return{keep:true}}
-  if(g.t)return{from:g.t,b:brg(g.t,g.c)};
-  const k=r.list.indexOf(n),pk=n-1,pg=greenPts(r,pk),len=(r.info[n-1]||{}).m;
-  if(pg&&pg.c&&len){const d=hav(pg.c,g.c);if(d>len*.6&&d<len*1.35)return{from:pg.c,b:brg(pg.c,g.c),guess:true}}
-  return null}
+  let base=null;const t=teeOf(r,n);
+  if(t)base={from:t,b:brg(t,g.c)};
+  else{const pg=greenPts(r,n-1),len=(r.info[n-1]||{}).m;if(pg&&pg.c&&len){const d=hav(pg.c,g.c);if(d>len*.6&&d<len*1.35)base={from:pg.c,b:brg(pg.c,g.c)}}}
+  if(me){const d=hav(me,g.c);if(d<=30)return{keep:true,base};const lim=Math.min(650,base?hav(base.from,g.c)+40:650);if(d<lim)return{from:me,b:brg(me,g.c),live:true}}
+  return base}
 const canRot=()=>MAP.m&&typeof MAP.m.setBearing==='function';
 /* Leaflet-rotate: el rumbo del mapa gira la vista; para que la línea hacia el green quede vertical hay que girar al contrario */
 function setDir(b,anim){if(!canRot())return;const cur=MAP.m.getBearing(),want=(360-b)%360;let df=Math.abs(((want-cur)%360+540)%360-180);if(df<4)return;MAP.m.setBearing(want)}
@@ -106,9 +110,9 @@ function frame(pts,anim){const sz=MAP.m.getSize(),lat=pts[0][0];let best=19;
   const c=[pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length];MAP.m.setView(c,best,{animate:!!anim})}
 function mapCenter(first){const r=S.rounds[S.playId];if(!r||!MAP.m)return;const n=MAP.n,g=greenPts(r,n)||{},me=myLL();
   if(g.c){const dir=holeDir(r,n),gp=[g.c,g.f,g.b].filter(Boolean);
-    if(dir&&dir.keep){MAP.lastFit=me;frame(gp.concat(me?[me]:[]),!first);return}
-    setDir(dir?dir.b:0,!first);
-    if(dir){MAP.lastFit=dir.live?me:null;frame(gp.concat([dir.from]),!first)}else{MAP.lastFit=null;frame(gp.length>1?gp:[g.c],!first);if(gp.length===1)MAP.m.setZoom(17.5,{animate:false})}
+    if(dir&&dir.keep){if(MAP.dirN!==n){setDir(dir.base?dir.base.b:0);MAP.dirN=n}MAP.lastFit=me;frame(gp.concat(me?[me]:[]),!first);return}
+    setDir(dir?dir.b:0,!first);MAP.dirN=n;
+    if(dir){MAP.lastFit=me||null;frame(gp.concat([dir.from]),!first)}else{MAP.lastFit=null;frame(gp.length>1?gp:[g.c],!first);if(gp.length===1)MAP.m.setZoom(17.5,{animate:false})}
     return}
   setDir(0);
   if(me&&first){MAP.m.setView(me,17);return}
@@ -143,7 +147,7 @@ function mapPaint(){const r=S.rounds[S.playId];if(!r||!MAP.open)return;const n=M
   if(!MAP.lay||!window.L)return;MAP.lay.clearLayers();
   const dot=(ll,cls,txt,sz=26)=>L.marker(ll,{icon:L.divIcon({className:'mk '+cls,html:txt,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]}),interactive:false,keyboard:false}).addTo(MAP.lay);
   const line=(pts,lab,cls)=>{const pl=L.polyline(pts,{color:'#fff',weight:3,opacity:.9,dashArray:cls==='solid'?null:'6 6',interactive:false}).addTo(MAP.lay);if(lab)pl.bindTooltip(lab,{permanent:true,direction:'center',className:'mt'});return pl};
-  if(g.t)dot(g.t,'mk-t','S');if(g.f)dot(g.f,'mk-f','E');if(g.b)dot(g.b,'mk-b','F');if(g.c)dot(g.c,'mk-c','C');
+  {const t=teeOf(r,n);if(t)dot(t,'mk-t'+(g.t?'':' def'),'S')}if(g.f)dot(g.f,'mk-f','E');if(g.b)dot(g.b,'mk-b','F');if(g.c)dot(g.c,'mk-c','C');
   const pl=pinLL(r,n);if(pl)L.marker(pl,{icon:L.divIcon({className:'mk-pin',html:'<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><line x1="3" y1="31" x2="3" y2="2" stroke="#fff" stroke-width="2.5"/><path d="M3 2L22 8L3 14Z" fill="#e0302a" stroke="#fff" stroke-width="1"/></svg>',iconSize:[24,32],iconAnchor:[3,31]}),interactive:false,keyboard:false}).addTo(MAP.lay);
   if(me){L.circle(me,{radius:GPS.pos.acc,weight:1,color:'#2b7bff',fillOpacity:.12,interactive:false}).addTo(MAP.lay);
     if(MAP.mode==='medir'&&g.c&&hav(me,g.c)<650){if(MAP.meas){line([me,MAP.meas],m0(hav(me,MAP.meas))+' m');if(g.c)line([MAP.meas,g.c],m0(hav(MAP.meas,g.c))+' m')}
