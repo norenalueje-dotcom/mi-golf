@@ -133,6 +133,13 @@ const GolfStore = {
       remove: (col, id) => sb.rpc('sabados_del', { p_pin: GolfStore.pin.get(), p_col: col, p_id: id })
     });
   },
+  // Hándicap desde el buscador público de la RFEG (función rfeg-handicap de Supabase)
+  async rfegHandicaps(licencias) {
+    const { data, error } = await sb.functions.invoke('rfeg-handicap', { body: { pin: GolfStore.pin.get(), licencias } });
+    if (error) { let msg = error.message; try { const b = await error.context.json(); if (b && b.error) msg = b.error; } catch (e) {} throw { code: 'unavailable', message: msg }; }
+    if (!data || !data.ok) throw { code: 'invalid_argument', message: (data && data.error) || 'Error' };
+    return data.res;
+  },
   // Fotos privadas (guías de campo): enlaces temporales de 7 días
   async signedUrls(bucket, paths) {
     const { data, error } = await sb.storage.from(bucket).createSignedUrls(paths, 7 * 24 * 3600);
