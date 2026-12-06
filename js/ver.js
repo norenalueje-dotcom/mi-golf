@@ -62,7 +62,8 @@ function drawMap(){const D=V.D,n=V.sel,H=D.holes[n],box=$('vmapc');if(!window.L|
   if(g.t)dot(g.t,'mk-t def','S');if(g.f)dot(g.f,'mk-f','E');if(g.b)dot(g.b,'mk-b','F');dot(g.c,'mk-c','C');
   if(H.pinLL)L.marker(H.pinLL,{icon:L.divIcon({className:'mk-pin',html:'<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><line x1="3" y1="31" x2="3" y2="2" stroke="#fff" stroke-width="2.5"/><path d="M3 2L22 8L3 14Z" fill="#e0302a" stroke="#fff" stroke-width="1"/></svg>',iconSize:[24,32],iconAnchor:[3,31]}),interactive:false,keyboard:false}).addTo(lay);
   H.shots.forEach((s,i)=>{if(!s.at)return;const nx=H.shots[i+1];let to=nx&&nx.at?nx.at:(!nx?(H.gAt||(H.putts.length?(H.pinLL||g.c):null)):null);
-    if(to)line([s.at,to],s.len!=null?(s.est?'≈':'')+s.len+' m':null,'#ffd23f',!nx&&!H.gAt);dot(s.at,'mk-s',String(i+1),20)});
+    const lab=[s.club,s.len!=null?(s.est?'≈':'')+s.len+' m':''].filter(Boolean).join(' · ');
+    if(to)line([s.at,to],lab||null,'#ffd23f',!nx&&!H.gAt);const m=dot(s.at,'mk-s',String(i+1),20);if(!to&&s.club)m.bindTooltip(esc(s.club),{permanent:true,direction:'right',offset:[12,0],className:'mt'})});
   if(pos){L.circle(pos.ll,{radius:pos.acc||8,weight:1,color:'#2b7bff',fillOpacity:.15,interactive:false}).addTo(lay);dot(pos.ll,'mk-me','',18)}
   /* Orientación: de la salida (o el primer golpe) hacia el green, siempre hacia arriba */
   const from=g.t||(shots[0]&&shots[0].at)||null,pts=[g.c,g.f,g.b,from,H.pinLL,...shots.map(s=>s.at),pos&&hav(pos.ll,g.c)<700?pos.ll:null].filter(Boolean);

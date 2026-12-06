@@ -277,3 +277,6 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .vt{display:grid;line-height:1.25}.vt small{color:var(--mut);font-size:14px}.vm{font:700 17px var(--head);white-space:nowrap}
 .sc.big{width:38px;height:36px;font-size:22px}.shot-h h2 small{font-family:var(--body);font-weight:500}
 .vfoot{text-align:center}
+.tblw{overflow-x:auto;margin:0 -4px}.sgtab{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.sgtab th,.sgtab td{padding:6px 2px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}.sgtab thead th{font:600 12px var(--body);color:var(--mut)}
+.sgtab tfoot th,.sgtab tfoot td{border-top:2px solid var(--ink);border-bottom:0}.sgtab td small{color:var(--mut)}.sgtab .sc{width:28px;height:26px;font-size:15px}

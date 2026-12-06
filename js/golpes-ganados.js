@@ -47,7 +47,7 @@ function buildRef(){const rs=roundList().filter(r=>!(r.type==='competicion'&&!r.
 function sgCtx(base){if(base==='tour')return{k:1};if(base==='fem')return{k:K_FEM};return{k:K_FEM,ref:buildRef()}}
 const CATS=[['drive','Salida'],['app','Approach'],['atg','Juego corto'],['putt','Putt']];
 
-function statRounds(){const st=S.st;let rs=roundList().filter(r=>!(r.type==='competicion'&&!r.done));
+function statRounds(){const st=S.st;if(st.round&&st.round!=='all'&&S.rounds[st.round])return[S.rounds[st.round]];let rs=roundList().filter(r=>!(r.type==='competicion'&&!r.done));
   if(st.type!=='all')rs=rs.filter(r=>r.type===st.type);if(st.course!=='all')rs=rs.filter(r=>r.courseId===st.course);
   return st.n==='all'?rs:rs.slice(0,+st.n)}
 const BUCK_S=[[0,100,'< 100'],[100,150,'100–150'],[150,200,'150–200'],[200,1e9,'200+']];
@@ -106,6 +106,16 @@ function trendSvg(per){const pts=per.slice().reverse();if(pts.length<2)return '<
    <div class="key">${ser.map(s=>{const l=s.v.filter(v=>v!=null).pop();return `<span><i style="background:${s.c}"></i>${s.l} ${l!=null?sgn(l):''}</span>`}).join('')}</div>`}
 const sgCls=v=>v==null?'':v>=0?'pos':'neg';
 const sg2=v=>v==null||!Number.isFinite(v)?'–':(v>0?'+':'')+v.toFixed(2).replace('.',',');
+/* Una vuelta: golpes ganados hoyo a hoyo y por tipo de golpe */
+function holeTable(r,ctx){const rows=[];const t={drive:0,app:0,atg:0,putt:0,tot:0};
+  for(const n of r.list){const h=r.holes[n];if(!h||!holePlayed(h))continue;const info=r.info[n-1]||{par:4},H=holeSG(h,info,ctx),c={drive:0,app:0,atg:0,putt:0};let miss=0;
+    H.seq.forEach(x=>{if(x.sg==null){miss++;return}c[x.cat]+=x.sg});CATS.forEach(([k])=>t[k]+=c[k]);if(H.total!=null)t.tot+=H.total;
+    rows.push(`<tr><th>${n}</th><td>${info.par}</td><td><i class="sc ${scCls(score(h)-info.par)}">${score(h)}</i></td>${CATS.map(([k])=>`<td class="${sgCls(c[k])}">${Math.abs(c[k])<.005?'·':sg2(c[k])}</td>`).join('')}<td class="${sgCls(H.total)}"><b>${H.total==null?'–':sg2(H.total)}</b>${miss?'<small>*</small>':''}</td></tr>`)}
+  if(!rows.length)return '';
+  return `<section class="card"><h2>Hoyo a hoyo</h2><p class="lbl">Golpes ganados (+) o perdidos (−) en cada hoyo, por tipo de golpe.</p>
+   <div class="tblw"><table class="sgtab"><thead><tr><th>H</th><th>Par</th><th>Res.</th><th>Salida</th><th>Appr.</th><th>Corto</th><th>Putt</th><th>Total</th></tr></thead><tbody>${rows.join('')}</tbody>
+   <tfoot><tr><th colspan="3">Vuelta</th>${CATS.map(([k])=>`<td class="${sgCls(t[k])}"><b>${sg2(t[k])}</b></td>`).join('')}<td class="${sgCls(t.tot)}"><b>${sg2(t.tot)}</b></td></tr></tfoot></table></div>
+   <p class="hint">* Algún golpe sin distancia apuntada: ese hoyo no se reparte del todo entre los tipos de golpe.</p></section>`}
 function shotCard(o,good){const x=o.x,s=x.s||{},end=x.endLie==='holed'?'Embocada':x.pen?((PEN_T[s.penT]||'Penalidad')+' (+1)'):LIE_L[x.endLie]||'';
   return `<div class="sh ${good?'g':'b'}"><p><b class="${sgCls(x.sg)}">${sg2(x.sg)}</b> ${esc(s.club||'–')} · ${r0(x.d)} m</p><p>${esc(LIE_L[x.lie])} → ${esc(end)}${x.endLie!=='holed'&&x.endD!=null?` <small>${r0(x.endD)} m</small>`:''}</p><small>Hoyo ${o.n} · ${esc(o.r.course)} · ${esc(fdate(o.r.date))}</small></div>`}
 const row=(l,v)=>`<div class="kv"><span>${l}</span><b>${v}</b></div>`;
@@ -114,14 +124,15 @@ function distBars(map,order){const ks=Object.keys(map).filter(k=>map[k].dist.len
   const all=ks.flatMap(k=>map[k].dist),mx=Math.max(...all),mn=Math.min(...all)*0.85;const P=v=>((v-mn)/(mx-mn||1)*100).toFixed(1);
   return `<div class="dbars">${ks.map(k=>{const d=map[k].dist,a=quant(d,.25),b=quant(d,.75),m=median(d);return `<div class="dbar"><span>${esc(k)}</span><span class="dt"><i style="left:${P(a)}%;width:${Math.max(2,P(b)-P(a))}%"></i><em style="left:${P(m)}%"></em></span><b>${r0(m)}</b></div>`}).join('')}</div>`}
 
-function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base),all=roundList(),rs=statRounds(),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
+function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base),all=roundList(),rs=statRounds(),one=!!(st.round&&st.round!=='all'&&S.rounds[st.round]),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
   const cids=[...new Set(all.map(r=>r.courseId))];const cname=id=>(S.courses[id]&&S.courses[id].name)||(all.find(r=>r.courseId===id)||{}).course||'Campo';
   const tab=st.tab||'res';
   const head=`<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>
   <div class="stabs"><div class="seg">${seg('stTab',[['res','Resumen'],['drv','Salida'],['app','Approach'],['atg','Juego corto'],['putt','Putt']],tab)}</div></div>
   <section class="card filt"><div class="fld"><span>Comparar con</span><div class="seg wide">${seg('stBase',BASES,base)}</div></div><div class="seg">${seg('stN',[['5','Últimas 5'],['10','10'],['20','20'],['all','Todas']],st.n)}</div><div class="seg">${seg('stType',[['all','Todas'],['entreno','Entreno'],['competicion','Competición']],st.type)}</div>
   <select data-c="st.course" aria-label="Campo"><option value="all">Todos los campos</option>${cids.map(id=>`<option value="${esc(id)}" ${id===st.course?'selected':''}>${esc(cname(id))}</option>`).join('')}</select>
-  <p class="lbl">${rs.length} vueltas · ${A.holes} hoyos · golpes ganados en ${A.shotsOk} de ${A.shotsN} golpes</p></section>
+  <select data-c="st.round" aria-label="Vuelta"><option value="all">Todas las vueltas del filtro</option>${all.map(r=>`<option value="${esc(r.id)}" ${r.id===st.round?'selected':''}>${esc(fdate(r.date)+' · '+(r.name||r.course))}${r.done?'':' (en curso)'}</option>`).join('')}</select>
+  <p class="lbl">${one?'Solo esta vuelta':rs.length+' vueltas'} · ${A.holes} hoyos · golpes ganados en ${A.shotsOk} de ${A.shotsN} golpes</p></section>
   ${live?'<p class="note">Hay una vuelta de competición en curso: no entra en estos números hasta que la termines.</p>':''}`;
   if(!A.holes)return head+'<section class="card"><p class="mut">No hay hoyos con este filtro todavía.</p></section>';
   const p18=x=>x/A.holes*18,f18=v=>sgn(p18(v));
@@ -135,8 +146,9 @@ function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base),all=roundList
     body=`<section class="card sgc"><div class="sgh"><div><p class="eyb">Golpes ganados</p><p class="lbl">${A.rounds} vueltas · por 18 hoyos · ${BASE_L[base]}</p></div><div class="sgt"><b class="${sgCls(tot)}">${sgn(tot)}</b><small>total</small></div></div>
       <div class="sgq">${CATS.map(([c,l],i)=>`<div class="q q${i}"><small>${l}</small><b class="${sgCls(A.sg[c])}">${f18(A.sg[c])}</b></div>`).join('')}<div class="rad">${radarSvg(A,p18)}</div></div>
       <p class="hint">${base==='me'?`0 es tu nivel habitual (media de tus ${ctx.ref.rounds} vueltas). Positivo: esa parte del juego fue mejor que tu media.${ctx.ref.rounds<5?' Con pocas vueltas tu media todavía cambia mucho.':''}`:'Total = golpes esperados en cada hoyo menos tus golpes. Lo que no cuadra con la suma de las cuatro áreas son golpes sin distancia apuntada.'}</p></section>
-     <section class="card"><h2>Tendencia</h2><p class="lbl">Media móvil de hasta 5 vueltas, por 18 hoyos</p>${trendSvg(A.per)}</section>
-     <section class="card"><h2>Vueltas con golpes ganados positivos</h2><div class="tiles">${[['tot','Total'],...CATS].map(([c,l])=>{const[y,n]=pos(c);const p=n?y/n:0;return `<div class="tile ${p>=.5?'ok':p>=.3?'mid':'bad'}"><b>${n?Math.round(p*100)+' %':'–'}</b><span>${l}</span><small>${y}/${n}</small></div>`}).join('')}</div></section>
+     ${one?holeTable(rs[0],ctx):''}
+     ${one?'':`<section class="card"><h2>Tendencia</h2><p class="lbl">Media móvil de hasta 5 vueltas, por 18 hoyos</p>${trendSvg(A.per)}</section>
+     <section class="card"><h2>Vueltas con golpes ganados positivos</h2><div class="tiles">${[['tot','Total'],...CATS].map(([c,l])=>{const[y,n]=pos(c);const p=n?y/n:0;return `<div class="tile ${p>=.5?'ok':p>=.3?'mid':'bad'}"><b>${n?Math.round(p*100)+' %':'–'}</b><span>${l}</span><small>${y}/${n}</small></div>`}).join('')}</div></section>`}
      <section class="card"><h2>Resultados</h2><div class="kpis">
       <div class="kpi"><span>Media</span><b>${fu.length?dec(fu.reduce((a,x)=>a+x.s,0)/fu.length):'–'}</b><small>${fu.length} vueltas de 18</small></div>
       <div class="kpi"><span>Sobre par</span><b>${sgn(p18(A.vs))}</b><small>por 18 hoyos</small></div>

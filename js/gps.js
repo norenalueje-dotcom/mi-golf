@@ -176,7 +176,7 @@ function mapPaint(){const r=S.rounds[S.playId];if(!r||!MAP.open)return;const n=M
   if(MAP.mode==='medir'&&MAP.meas)dot(MAP.meas,'mk-x','+');
   /* Golpes de este hoyo con ubicación: puntos numerados y la distancia de cada uno */
   const hh=r.holes[n];if(hh){const pts=hh.shots.map((x,i)=>x.at?{ll:x.at,i}:null).filter(Boolean);
-    pts.forEach((p,k)=>{const nx=hh.shots[p.i+1],to=nx&&nx.at?nx.at:(!nx&&hh.gAt?hh.gAt:null);if(to){const L=shotLen(hh,p.i);line([p.ll,to],L!=null?m0(L)+' m':null,'shot')}dot(p.ll,'mk-s',String(p.i+1),20)});
+    pts.forEach((p,k)=>{const nx=hh.shots[p.i+1],to=nx&&nx.at?nx.at:(!nx&&hh.gAt?hh.gAt:null);if(to){const L=shotLen(hh,p.i),cl=hh.shots[p.i].club;line([p.ll,to],[cl,L!=null?m0(L)+' m':''].filter(Boolean).join(' · ')||null,'shot')}dot(p.ll,'mk-s',String(p.i+1),20)});
     if(hh.gAt)dot(hh.gAt,'mk-s g','●',16)}}
 
 function gpsAct(a,d){const r=S.playId&&S.rounds[S.playId];
