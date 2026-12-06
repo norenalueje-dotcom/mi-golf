@@ -73,6 +73,13 @@ async function readPins(files){const r=S.rounds[S.playId];if(!r||!files.length)r
     if(!k)throw{code:'invalid_json'};touch(r);S.pinMsg.msg=`He rellenado ${k} hoyos${est?`, ${est} estimados a partir del dibujo`:''}. Revísalos antes de salir.${d.nota?' Nota: '+String(d.nota).slice(0,200):''}`}
   catch(e){S.pinMsg.msg=({not_granted:'No se ha dado permiso para usar a Claude en esta página.',rate_limited:'Demasiadas peticiones seguidas; prueba dentro de un rato.',image_rejected:'No he podido abrir esa foto. Prueba con otra en JPG o PNG.',invalid_json:'No he sabido leer la hoja. Prueba con una foto más recta y con buena luz, o rellénalas a mano.'})[e&&e.code]||'No se ha podido leer la hoja. Prueba otra vez o rellénalas a mano.'}
   S.pinMsg.busy=false;if(S.pinsView)render()}
+/* Banderas pegadas como texto: «1 16 6D», «2: 15/3I», «3 12 C»… una por línea */
+function parsePins(txt){const out=[];for(const raw of String(txt).split(/[\n;]+/)){const t=raw.trim().replace(/,(?=\d)/g,'.');if(!t)continue;
+  const m=t.match(/^h?(?:oyo)?\s*(\d{1,2})\s*[:.)\-–]?\s+(\d{1,2}(?:\.\d)?)\s*(?:m)?\s*[\/\-–,\s]*\s*(?:(\d{1,2}(?:\.\d)?)\s*(?:m)?\s*([IDid])\b|([Cc])\b)/i);
+  if(m)out.push({n:+m[1],d:+m[2],l:m[3]!=null?+m[3]:null,s:m[5]?'C':m[4].toUpperCase()})}return out}
+function pastePins(){const r=S.rounds[S.playId],el=document.getElementById('pinTxt');if(!r||!el)return;const ps=parsePins(el.value);let k=0;const bad=[];
+  for(const p of ps){if(!r.list.includes(p.n)){bad.push(p.n);continue}const hh=ensureHole(r,p.n);hh.pin={d:p.d,l:p.s==='C'?null:p.l,s:p.s};k++}
+  if(k)touch(r);S.pinMsg={busy:false,msg:k?`He rellenado ${k} hoyos.${bad.length?' No están en esta vuelta: '+bad.join(', ')+'.':''} Revísalos abajo.`:'No he entendido el texto. Pon un hoyo por línea, por ejemplo «1 16 6D».'};render()}
 function applyCard(d){const E=S.edit;if(!d||!Array.isArray(d.holes))throw{code:'invalid_json'};
   const hs=d.holes.filter(h=>h&&Number.isFinite(+h.n)&&+h.n>=1&&+h.n<=18);if(!hs.length)throw{code:'invalid_json'};
   const N=Math.max(...hs.map(h=>+h.n))>9?18:9;E.n=N;
@@ -130,6 +137,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'wf':{const f=+d.v;h.wind.f=h.wind.f===f?null:f;touch(r);break}
   case 'wd':h.wind.dir=h.wind.dir===d.v?'':d.v;touch(r);break;
   case 'club':if(!s)return;s.club=s.club===d.v?'':d.v;touch(r);break;
+  case 'pinPaste':pastePins();return;
   case 'miss':if(!s)return;s.miss=s.miss===d.v?'':d.v;touch(r);break;
   case 'gdir':if(!s)return;s.gdir=s.gdir===d.v?'':d.v;if(!s.gdir)delete s.gdir;touch(r);break;
   case 'lie':if(!s)return;s.lie=s.lie===d.v?'':d.v;touch(r);break;
