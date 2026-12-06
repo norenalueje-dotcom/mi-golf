@@ -23,10 +23,10 @@ function ocrPins(text){const lines=String(text).split(/\n+/);const found=[];
     const tk=t.match(/\d+(?:\.\d)?|[A-Za-zÁÉÍÓÚáéíóú]+/g)||[];
     for(let i=0;i<tk.length;i++){const a=tk[i];if(!/^\d/.test(a))continue;const A=+a;
       // hoyo delante: «1 16 6D», «Hoyo 1: 16 6D»
-      let hole=null,j=i;if(A>=1&&A<=18&&!a.includes('.')&&/^\d/.test(tk[i+1]||'')){const r=tryPin(tk,i+1);if(r){hole=A;j=i+1}}
-      const r=tryPin(tk,j);if(!r)continue;if(r.d<1||r.d>60)continue;found.push(Object.assign(r,{n:hole,li}));i=r.end-1}});
+      let hole=null,j=i;if(A>=1&&A<=18&&!a.includes('.')&&/^\d/.test(tk[i+1]||'')){const r=tryPin(tk,i+1,true);if(r){hole=A;j=i+1}}
+      const r=tryPin(tk,j,hole!=null);if(!r)continue;if(r.d<1||r.d>60)continue;found.push(Object.assign(r,{n:hole,li}));i=r.end-1}});
   return found}
-function tryPin(tk,i){let d=tk[i],nx=tk[i+1],nx2=tk[i+2];if(!d||!/^\d/.test(d))return null;
+function tryPin(tk,i,part){let d=tk[i],nx=tk[i+1],nx2=tk[i+2];if(!d||!/^\d/.test(d))return null;
   /* Números pegados por el OCR: «1110D» → 11 · 10D, «166D» → 16 · 6D */
   if(/^\d{3,4}$/.test(d)&&nx&&SIDE(nx)&&SIDE(nx)!=='C'){const k=d.length===3?2:2;const a=+d.slice(0,k),b=+d.slice(k);if(a>=1&&a<=60&&b<=30)return{d:a,l:b,s:SIDE(nx),end:i+2}}
   const D=+d;
@@ -36,7 +36,7 @@ function tryPin(tk,i){let d=tk[i],nx=tk[i+1],nx2=tk[i+2];if(!d||!/^\d/.test(d))r
     /* «6I» leído como «61», «12I» como «121»; «6D» como «60» */
     if(!s&&/^\d{2,3}$/.test(nx)){const head=+nx.slice(0,-1),last=nx.slice(-1);if((L>25||nx.length===3)&&head<=30){if(last==='1')return{d:D,l:head,s:'I',end:i+2};if(last==='0')return{d:D,l:head,s:'D',end:i+2}}}}
   /* Lado ilegible («28 3» al final de la línea o antes del siguiente hoyo): se guarda sin lado para que lo elijas */
-  if(nx&&/^\d{1,2}$/.test(nx)&&+nx<=30&&D>=3&&(nx2==null||(/^\d/.test(nx2)&&tryPin(tk,i+3))))return{d:D,l:+nx,s:'',end:i+2};
+  if(part&&nx&&/^\d{1,2}$/.test(nx)&&+nx<=30&&D>=3&&(nx2==null||(/^\d/.test(nx2)&&tryPin(tk,i+3))))return{d:D,l:+nx,s:'',end:i+2};
   return null}
 /* Asigna hoyos: si casi todos traen número de hoyo, se usan; si no, en el orden en que aparecen */
 function assignPins(found,list){const withN=found.filter(x=>x.n&&list.includes(x.n));const uniq=new Set(withN.map(x=>x.n));
