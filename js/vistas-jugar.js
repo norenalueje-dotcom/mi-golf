@@ -193,6 +193,7 @@ function vPins(r){const P=S.pinMsg||{};const set=r.list.filter(n=>r.holes[n]&&r.
   return head+`
   ${HAS_AI?'':'<!--'}<section class="card"><h2>Leer la hoja de posiciones</h2><p class="lbl">Haz una foto a la hoja de banderas de la competición y Claude rellena todos los hoyos. Revísalos después.</p>
    <div class="row"><label class="btn pri file ${P.busy?'busy':''}">${P.busy?'Leyendo la hoja…':'Elegir foto'}<input type="file" accept="image/jpeg,image/png,image/webp" multiple id="pinImg" ${P.busy?'disabled':''}></label></div>${P.msg?`<p class="note">${esc(P.msg)}</p>`:''}</section>${HAS_AI?'':'-->'}
+  ${HAS_AI?'':ocrCard(r)}
   ${HAS_AI?'':`<section class="card"><h2>Pegar banderas</h2><p class="lbl">Pega aquí el texto de las banderas, un hoyo por línea: hoyo, metros desde la entrada y metros al borde con I o D (o C si está centrada). Por ejemplo:</p><pre class="ex">1 16 6D\n2 15 3I\n3 12 C</pre>
    <textarea class="in left ta" id="pinTxt" rows="6" placeholder="1 16 6D" aria-label="Texto de las banderas"></textarea><div class="row"><button class="btn pri" data-a="pinPaste">Rellenar banderas</button></div>${P.msg?`<p class="note">${esc(P.msg)}</p>`:''}</section>`}
   <section class="card"><h2>Hoyo a hoyo</h2><p class="lbl">Metros desde la entrada del green y metros al borde (izquierdo o derecho). Si está centrada, toca Centro.</p>
