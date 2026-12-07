@@ -127,19 +127,20 @@ async function licGuess(){if(S.prof.lic||S.licTried||!S.me||!S.me.name)return;S.
   const L=await st.sabadosPlayers(),me=fold(S.me.name).trim();if(!me)return;
   const m=L.filter(j=>j&&j.lic&&(fold(j.n)===me||fold(j.n).startsWith(me+' ')));
   if(m.length===1&&!S.prof.lic){S.prof.lic=String(m[0].lic).toUpperCase();S.bagAt=Date.now();queueSave('settings','main',60);softRender()}}
-async function hiFromRfeg(){let lic=S.prof.lic||'';const el=document.getElementById('profLic');if(el)lic=el.value;lic=String(lic).trim().toUpperCase().replace(/\s+/g,'');
-  if(!/^[A-Z0-9]{4,20}$/.test(lic)){toast('Escribe tu número de licencia');return}
-  if(lic!==S.prof.lic){S.prof.lic=lic;S.bagAt=Date.now();queueSave('settings','main',60)}
-  S.licEdit=false;S.hiBusy=true;render();
-  try{const d=await rfCall('handicap',{lic});if(d.error||d.hi==null)toast(d.error||'La RFEG no da hándicap para esa licencia');
-    else{const was=S.prof.hi;S.prof.hi=d.hi;S.prof.hiAt=String(d.fecha||'').slice(0,10)||todayIso();S.prof.hiChk=todayIso();S.nr.hi='';S.bagAt=Date.now();queueSave('settings','main',60);
-      toast(was!=null&&was!==d.hi?`Hándicap actualizado: ${fmtHi(was)} → ${fmtHi(d.hi)}`:'Hándicap de la RFEG: '+fmtHi(d.hi)+(was===d.hi?' (sin cambios)':''))}}
-  catch(e){toast(e&&e.message||'No se ha podido consultar la RFEG')}S.hiBusy=false;render()}
+/* La RFEG no deja consultar su buscador de hándicap desde otras webs: la app abre su página
+   (con tu licencia copiada para pegarla) y tú escribes el hándicap arriba. */
+const RFEG_HCP='https://rfegolf.es/aprende-mejora/consulta-handicap';
+async function hiOpenRfeg(){let lic=S.prof.lic||'';const el=document.getElementById('profLic');if(el)lic=el.value;lic=String(lic).trim().toUpperCase().replace(/\s+/g,'');
+  if(lic&&!/^[A-Z0-9]{4,20}$/.test(lic)){toast('Revisa el número de licencia');return}
+  if(lic&&lic!==S.prof.lic){S.prof.lic=lic;S.bagAt=Date.now();queueSave('settings','main',60)}
+  S.licEdit=false;window.open(RFEG_HCP,'_blank','noopener');
+  if(lic&&navigator.clipboard)try{await navigator.clipboard.writeText(lic);toast('Licencia copiada: pégala en el buscador de la RFEG')}catch(e){}
+  render()}
 function hiRfegHtml(){licGuess();const lic=S.prof.lic,edit=!lic||S.licEdit;
-  const btn=`<button class="btn ${edit?'':'pri'}" data-a="cpHi" ${S.hiBusy?'disabled':''}>${S.hiBusy?'Consultando…':edit?'Guardar y actualizar':'Actualizar desde la RFEG'}</button>`;
+  const btn=`<button class="btn" data-a="cpHi">Ver mi hándicap en la RFEG</button>`;
   return `<div class="lic">${edit?`<div class="srow"><label class="fld grow"><span>Licencia RFEG</span><input class="in left" id="profLic" value="${esc(lic||'')}" placeholder="Tu número de licencia" autocomplete="off" autocapitalize="characters" inputmode="text"></label>${btn}</div>`
     :`<div class="srow"><p class="licn">Licencia RFEG <b>${esc(lic)}</b> <button class="lnk" data-a="cpLicEdit">Cambiar</button></p>${btn}</div>`}
-   ${S.prof.hiChk?`<p class="hint">Último dato de la RFEG: <b>${esc(fmtHi(S.prof.hi))}</b>${S.prof.hiAt?', actualizado por la RFEG el '+esc(fdate(S.prof.hiAt)):''}. Consultado el ${esc(fdate(S.prof.hiChk))}.</p>`:''}</div>`}
+   <p class="hint">Se abre el buscador de la RFEG con tu licencia ya copiada: pégala, mira tu hándicap y escríbelo arriba. La RFEG no deja que otras webs lo lean solas.</p></div>`}
 
 function camposAct(a,d){switch(a){
   case 'cpRfOpen':S.rf={q:'',busy:false,msg:'',clubs:null,data:null,back:d.back||'mas'};if(d.q)S.rf.q=d.q;S.view='mas';S.mas='rfeg';S.edit=null;render();window.scrollTo(0,0);if(d.q&&d.q.length>=3)rfSearch(d.q);return;
@@ -158,7 +159,7 @@ function camposAct(a,d){switch(a){
   case 'cpReqNo':reqResolve(d.id,'rechazada');return;
   case 'cpReqDone':reqResolve(d.id,'aceptada');return;
   case 'cpReqDel':reqDel(d.id);return;
-  case 'cpHi':hiFromRfeg();return;
+  case 'cpHi':hiOpenRfeg();return;
   case 'cpLicEdit':S.licEdit=true;render();setTimeout(()=>{const el=document.getElementById('profLic');if(el)el.focus()},50);return}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(/^cp/.test(b.dataset.a))camposAct(b.dataset.a,b.dataset)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='rfq'){e.preventDefault();rfSearch(e.target.value)}});

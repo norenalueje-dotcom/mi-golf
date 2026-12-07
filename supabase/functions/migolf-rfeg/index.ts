@@ -2,7 +2,6 @@
 // Lee páginas públicas de rfegolf.es (sin IA) y devuelve datos limpios:
 //   { action: 'search', q }       → clubes cuyo nombre contiene q (o todos los de una provincia)
 //   { action: 'club', slug }      → recorridos del club: par, hándicap, metros y valoración de cada barra
-//   { action: 'handicap', lic }   → hándicap exacto de una licencia
 // Solo responde a cuentas aprobadas de Mi golf.
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -147,17 +146,6 @@ async function club(slug: string) {
   return parseClub(await r.text());
 }
 
-async function handicap(lic: string) {
-  const r = await fetch(`${RFEG}/wp-json/handicap-search/v1/search?q=${encodeURIComponent(lic)}&size=5`, { headers: { Accept: 'application/json' } });
-  if (!r.ok) throw new Error(`la RFEG respondió ${r.status}`);
-  const j = await r.json();
-  const doc = (j?.data?.hits || []).map((h: any) => h.document).find((d: any) => String(d?.guid_licence || '').toUpperCase() === lic);
-  if (!doc) return { error: 'No encuentro esa licencia en la RFEG' };
-  const s = String(doc.handicap ?? '').trim().replace(',', '.');
-  const hi = s.startsWith('+') ? -Number(s.slice(1)) : Number(s);
-  return { hi: Number.isFinite(hi) && s !== '' ? hi : null, fecha: doc.date_hdc_updated_at || null, nombre: doc.full_name || null };
-}
-
 if (typeof Deno !== 'undefined') Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ ok: false, error: 'Usa POST' }, 405);
@@ -173,11 +161,6 @@ if (typeof Deno !== 'undefined') Deno.serve(async (req) => {
       const slug = String(b.slug || '').toLowerCase();
       if (!/^[a-z0-9][a-z0-9-]{1,120}$/.test(slug)) return json({ ok: false, error: 'Club no válido' }, 400);
       return json({ ok: true, slug, ...(await club(slug)) });
-    }
-    if (b.action === 'handicap') {
-      const lic = String(b.lic || '').trim().toUpperCase();
-      if (!/^[A-Z0-9]{4,20}$/.test(lic)) return json({ ok: false, error: 'Licencia no válida' }, 400);
-      return json({ ok: true, ...(await handicap(lic)) });
     }
     return json({ ok: false, error: 'Acción desconocida' }, 400);
   } catch (e) {
