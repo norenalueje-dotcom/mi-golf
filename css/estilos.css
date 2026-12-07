@@ -316,3 +316,4 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .evo .zero{stroke:var(--line);stroke-width:1.5}.evo .ln{fill:none;stroke:var(--ink);stroke-width:2;opacity:.6}.evo .up{fill:#1aa35a}.evo .dn{fill:#e0302a}.evo .pt{fill:var(--g)}
 .evt tbody tr{cursor:pointer}.evt th small,.evt td small{display:block;color:var(--mut);font-size:11px;font-weight:400}
 .hm.pos{background:rgba(26,163,90,calc(var(--a)*.28))}.hm.neg{background:rgba(224,48,42,calc(var(--a)*.22))}
+.kg em{font-style:normal;font-size:11px;color:var(--ink);opacity:.7}
