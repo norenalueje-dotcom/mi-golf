@@ -15,7 +15,7 @@ function render(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';return}
   if(S.view==='jugar'){const r=S.playId&&S.rounds[S.playId];if(!r)S.playId=null;html=r?(S.pinsView?vPins(r):vHole(r)):vStart()}
   else if(S.view==='hoja'){S.view='jugar';html=vStart()}
   else if(S.view==='stats')html=vStats();
-  else html=S.mas==='edit'&&S.edit?vEdit():vMas();
+  else html=S.mas==='edit'&&S.edit?vEdit():S.mas==='rfeg'?vRfeg():vMas();
   app.innerHTML=html;
   modal.hidden=!S.confirm;
   modal.innerHTML=S.confirm?`<div class="mbox" role="dialog" aria-modal="true"><p>${esc(S.confirm.t)}</p><div class="hnav"><button class="btn" data-a="no">Cancelar</button><button class="btn danger" data-a="yes">${esc(S.confirm.ok||'Borrar')}</button></div></div>`:'';
@@ -28,8 +28,9 @@ const sexL=()=>S.prof.sex==='F'?'damas':'caballeros';
 const nrHi=()=>parseHi(S.nr.hi!==''?S.nr.hi:fmtHi(S.prof.hi));
 function nrList(c){const N=(c.n||18)===9?9:18;if(N===9||S.nr.holes==='f9')return range(1,9);if(S.nr.holes==='b9')return range(10,18);return S.nr.start==='10'?[...range(10,18),...range(1,9)]:range(1,18)}
 function courseResults(){const q=fold(S.nr.q).split(/\s+/).filter(Boolean);const cs=courseList().filter(c=>{const t=fold(c.name+' '+(c.club||''));return q.every(w=>t.includes(w))});
-  if(!cs.length)return `<p class="hint">Ningún campo con ese nombre. Puedes añadirlo en Más (con foto de la tarjeta) o pedirme que lo cargue de la RFEG.</p>`;
-  return `<ul class="cl">${cs.slice(0,30).map(c=>`<li><button class="ri" data-a="nrCourse" data-id="${esc(c.id)}"><span class="ri-c"><b>${esc(c.name)}</b><small>${esc(c.club||'')}${c.source==='rfeg'?' · RFEG':''}</small></span><span class="tees">${(c.tees||[]).map(t=>`<i style="background:${teeColor(t.name)}"></i>`).join('')}</span></button></li>`).join('')}</ul>`}
+  const rf=`<button class="btn sm rfb" data-a="cpRfOpen" data-back="jugar" data-q="${esc(S.nr.q.trim())}">${S.nr.q.trim().length>=3?`Buscar «${esc(S.nr.q.trim())}» en la RFEG`:'Buscar un campo en la RFEG'}</button>`;
+  if(!cs.length)return `<p class="hint">Ningún campo con ese nombre en la app. Tráelo de la RFEG con sus barras y metros:</p>${rf}`;
+  return `<ul class="cl">${cs.slice(0,30).map(c=>`<li><button class="ri" data-a="nrCourse" data-id="${esc(c.id)}"><span class="ri-c"><b>${esc(c.name)}</b><small>${esc(c.club||'')}${c.source==='rfeg'?' · RFEG':''}</small></span><span class="tees">${(c.tees||[]).map(t=>`<i style="background:${teeColor(t.name)}"></i>`).join('')}</span></button></li>`).join('')}</ul>${S.nr.q.trim()?`<p class="hint">¿No es ninguno?</p>${rf}`:''}`}
 function teeCards(c){const list=nrList(c),par=list.reduce((a,n)=>a+(+((c.holes[n-1]||{}).par)||4),0),nh=list.length,hi=nrHi();
   return (c.tees||[]).map(t=>{const rt=teeRating(t,S.prof.sex),hj=playHcp(hi,rt,par,nh,S.prof.pct),len=list.reduce((a,n)=>a+(+t.m[n-1]||0),0);
     return `<button class="tee" data-a="nrTee" data-v="${esc(t.name)}" aria-pressed="${t.name===S.nr.tee}"><i style="background:${teeColor(t.name)}"></i><span class="tn"><b>${esc(t.name)}</b><small>${len?len.toLocaleString('es-ES')+' m · ':''}${rt?`Vc ${dec(rt.vc)} · Vs ${esc(rt.vs)}`:'sin valoración de '+sexL()}</small></span><span class="thj">${hj!=null?`<b>${fmtHj(hj)}</b><small>HJ</small>`:rt?'<small>pon tu<br>hándicap</small>':''}</span></button>`}).join('')||'<p class="hint">Este campo no tiene barras guardadas.</p>'}
@@ -54,10 +55,10 @@ function vStart(){
     <div class="fld"><span>Tipo</span><div class="seg wide">${seg('nrType',[['entreno','Entreno'],['competicion','Competición']],S.nr.type)}</div></div>
     ${S.nr.type==='competicion'?'<p class="note">Modo competición: la app no te pide distancias con slope y esta vuelta no entra en las estadísticas hasta que la termines. La hoja de vueltas anteriores sí se puede consultar.</p>':''}
     ${c?'<button class="btn pri big" data-a="newRound">Empezar vuelta</button>':''}</section>`
-   :`<section class="card"><h2>Primero, un campo</h2><p>Añade el campo con su par, hándicap y metros por barras. Puedes leerlo de una foto de la tarjeta.</p><button class="btn pri big" data-a="newCourse">Añadir campo</button></section>`;
+   :`<section class="card"><h2>Primero, un campo</h2><p>Tráelo de la RFEG con su par, hándicap, metros y valoración de cada barra, o añádelo a mano.</p><button class="btn pri big" data-a="cpRfOpen" data-back="jugar">Buscar en la RFEG</button><button class="btn" data-a="newCourse">Añadir a mano</button></section>`;
   const pend=isAdmin()&&S.users?S.users.filter(u=>u.status==='pending').length:0;if(isAdmin()&&!S.users)loadUsers();
   const welcome=S.prof.hi==null&&!roundList().length&&!isAdmin()?`<section class="card startb"><div><h2>¡Bienvenida/o!</h2><p class="lbl">Antes de la primera vuelta, pon en Más tu hándicap, si juegas con valoración de damas o caballeros y tu bolsa de palos.</p></div><button class="btn pri" data-a="tab" data-v="mas">Ir a Más</button></section>`:'';
-  return `<header class="hd"><h1>Mi golf</h1>${syncLine()}</header>${pend?`<section class="card startb"><div><h2>${pend} cuenta${pend>1?'s':''} esperando</h2><p class="lbl">Alguien ha pedido entrar en la app.</p></div><button class="btn pri" data-a="tab" data-v="mas">Revisar</button></section>`:''}${welcome}${form}
+  return `<header class="hd"><h1>Mi golf</h1>${syncLine()}</header>${pend?`<section class="card startb"><div><h2>${pend} cuenta${pend>1?'s':''} esperando</h2><p class="lbl">Alguien ha pedido entrar en la app.</p></div><button class="btn pri" data-a="tab" data-v="mas">Revisar</button></section>`:''}${typeof reqBanner==='function'?reqBanner():''}${welcome}${form}
   <section class="card"><h2>Vueltas</h2>${rs.length?`<ul class="rl">${rs.map(roundItem).join('')}</ul>`:'<p class="mut">Aún no hay vueltas apuntadas.</p>'}</section>`;
 }
 function roundItem(r){const t=roundTot(r);

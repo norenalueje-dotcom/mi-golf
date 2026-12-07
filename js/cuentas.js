@@ -1,15 +1,15 @@
 // Mi golf · Varias cuentas: registro con aprobación, catálogo común de campos y panel de la administradora
 'use strict';
 /* ---------- Catálogo común de campos ----------
-   Los campos (barras, greens marcados, salidas) los mantiene la administradora y los ven todas las cuentas aprobadas.
-   Si alguien cambia un campo en su cuenta, su copia (más nueva) manda para él. */
+   Los campos (barras, greens marcados, salidas) los ven todas las cuentas aprobadas. Cada campo lo mantiene quien lo añadió
+   (y la administradora). Si otra persona cambia algo, su copia (más nueva) manda para ella y puede proponer el cambio (campos.js). */
 async function loadCatalog(){const st=window.GolfStore;if(!st||!st.catalog)return;let rows;try{rows=await st.catalog.list()}catch(e){return}let ch=false;
+  S.catOwn=new Map(rows.map(r=>[r.id,r.owner]));S.catData=new Map(rows.filter(r=>r.data).map(r=>[r.id,r.data]));
   for(const{id,data}of rows){if(!data)continue;const cur=S.courses[id];if(cur&&(cur._dirty||(cur.updatedAt||0)>=(data.updatedAt||0)))continue;const x=normCourse(Object.assign(clone(data),{id}));if(!x)continue;x._cat=true;S.courses[id]=x;ch=true}
-  S.catIds=new Set(rows.map(r=>r.id));if(ch){cacheSoon();softRender()}}
-/* La administradora publica en el catálogo sus campos nuevos o cambiados */
-async function publishCatalog(){const st=window.GolfStore;if(!isAdmin()||!st||!st.catalog)return;let rows=[];try{rows=await st.catalog.list()}catch(e){return}
-  const m=new Map(rows.map(r=>[r.id,r.data&&r.data.updatedAt||0]));
-  for(const c of Object.values(S.courses)){if(!c||!c.id||c._cat)continue;if((m.get(c.id)||-1)<(c.updatedAt||0))try{await st.catalog.put(c.id,catClean(c))}catch(e){}}}
+  S.catIds=new Set(rows.map(r=>r.id));if(ch)cacheSoon();softRender();publishCatalog();if(typeof loadReqs==='function')loadReqs()}
+/* Cada cuenta publica en el catálogo sus campos nuevos y los cambios de los campos que mantiene */
+async function publishCatalog(){const st=window.GolfStore;if(!st||!st.catalog||!S.catData)return;
+  for(const c of Object.values(S.courses)){if(!c||!c.id||c._cat||!canEditCat(c.id))continue;const d=S.catData.get(c.id);if((d?d.updatedAt||0:-1)<(c.updatedAt||0))catPush(c.id,c)}}
 const catClean=c=>JSON.parse(JSON.stringify(c,(k,v)=>k==='_dirty'||k==='_cat'?undefined:v));
 const isAdmin=()=>!!(S.me&&S.me.is_admin);
 

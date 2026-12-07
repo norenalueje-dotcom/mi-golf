@@ -127,8 +127,36 @@ const GolfStore = {
     async docs(uid) { const { data, error } = await sb.from('migolf_docs').select('col,id,data').eq('user_id', uid); if (error) throw mapErr(error); return data || []; }
   },
   catalog: {
-    async list() { const { data, error } = await sb.from('migolf_catalog').select('id,data'); if (error) throw mapErr(error); return data || []; },
-    async put(id, data) { const { error } = await sb.from('migolf_catalog').upsert({ id, data, updated_at: new Date().toISOString() }, { onConflict: 'id' }); if (error) throw mapErr(error); }
+    async list() {
+      let { data, error } = await sb.from('migolf_catalog').select('id,data,owner');
+      if (error && /owner/.test(error.message || '')) ({ data, error } = await sb.from('migolf_catalog').select('id,data'));
+      if (error) throw mapErr(error); return data || [];
+    },
+    async put(id, data) { const { error } = await sb.from('migolf_catalog').upsert({ id, data, updated_at: new Date().toISOString() }, { onConflict: 'id' }); if (error) throw mapErr(error); },
+    async del(id) { const { error } = await sb.from('migolf_catalog').delete().eq('id', id); if (error) throw mapErr(error); }
+  },
+  // Propuestas de cambio y avisos sobre los campos comunes
+  requests: {
+    async list() {
+      const { data, error } = await sb.from('migolf_requests').select('*').order('created_at', { ascending: false }).limit(100);
+      if (error) { if (/PGRST205|42P01/.test(String(error.code)) || /does not exist|schema cache/i.test(error.message || '')) return null; throw mapErr(error); }
+      return data || [];
+    },
+    async add(row) { const { error } = await sb.from('migolf_requests').insert(row); if (error) throw mapErr(error); },
+    async resolve(id, status) { const s = await GolfStore.auth.session(); const { error } = await sb.from('migolf_requests').update({ status, resolved_at: new Date().toISOString(), resolved_by: s && s.user.id }).eq('id', id); if (error) throw mapErr(error); },
+    async remove(id) { const { error } = await sb.from('migolf_requests').delete().eq('id', id); if (error) throw mapErr(error); }
+  },
+  // Datos públicos de la RFEG (función migolf-rfeg de Supabase): buscar clubes, leer un club, hándicap de una licencia
+  async rfeg(action, body) {
+    const { data, error } = await sb.functions.invoke('migolf-rfeg', { body: Object.assign({ action }, body || {}) });
+    if (error) {
+      let msg = error.message, status = error.context && error.context.status;
+      try { const b = await error.context.json(); if (b && b.error) msg = b.error; } catch (e) {}
+      if (status === 404 || /not found|failed to send|fetch/i.test(msg || '')) throw { code: 'missing', message: 'La conexión con la RFEG aún no está activada en Supabase.' };
+      throw { code: 'unavailable', message: msg };
+    }
+    if (!data || !data.ok) throw { code: 'invalid_argument', message: (data && data.error) || 'Error' };
+    return data;
   },
   // Mi golf: datos privados de la usuaria que ha entrado
   async migolf() {

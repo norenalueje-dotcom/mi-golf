@@ -321,3 +321,14 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}.ul li{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.ul li:first-child{border-top:0;padding-top:0}
 .uinfo{display:grid;gap:3px;justify-items:start;min-width:0}.uinfo b{font-size:17px;overflow-wrap:anywhere}.uinfo small{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
 .peek{display:flex;gap:10px;align-items:center;justify-content:space-between;border-color:#e9b949;box-shadow:inset 0 0 0 1px #e9b949}.peek div{display:grid}.peek small{color:var(--mut)}
+/* Campos compartidos y RFEG */
+.srow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.srow .in{flex:1;min-width:160px}.srow .grow{flex:1;min-width:180px;margin:0}
+.rfb{margin-top:8px}
+.rfl{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:12px}.rfl li{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.rfl li:first-child{border-top:0;padding-top:0}
+.rfl .ri-c{display:grid;gap:2px}.rfl .ri-c small{color:var(--mut)}.rfl .tees{display:flex;gap:4px;margin-top:4px}.rfl .tees i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.25)}
+.dif{margin:6px 0 10px;padding-left:20px;display:grid;gap:3px;font-size:15px}.dif li.mut{list-style:none;margin-left:-20px}
+.camp h3,#reqCard h3{font-size:15px;margin:12px 0 4px}
+.rq{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.rq:first-of-type{border-top:0;margin-top:0;padding-top:0}.rq p{margin:0 0 4px}.rqn{font-style:italic}
+.rqm{list-style:none;margin:0;padding:0;display:grid;gap:8px}.rqm li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rqm li>span:first-child{flex:1;min-width:160px}
+.rq-pendiente{background:#fff4d6;color:#7a5500}.rq-aceptada{background:#e3f4e6;color:#1f6b33}.rq-rechazada{background:#fde4e1;color:#8a2a1e}
+.ri .tag{justify-self:start;margin-top:4px}

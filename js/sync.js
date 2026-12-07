@@ -21,7 +21,7 @@ function objFor(col,id){return col==='rounds'?S.rounds[id]:col==='courses'?S.cou
 function queueSave(col,id,delay=700){cacheSoon();if(!db)return;const k=col+'/'+id;const q=Q[k]||(Q[k]={busy:false,again:false,t:0});clearTimeout(q.t);q.t=setTimeout(()=>flush(col,id),delay);if(S.ready)setSync('guardando')}
 async function flush(col,id,retried){const k=col+'/'+id,q=Q[k];if(q.busy){q.again=true;return}
   const o=objFor(col,id);if(!o)return;q.busy=true;const at=o.updatedAt;
-  try{await db.doc(k).set(clean(o));if(o.updatedAt===at&&o._dirty)delete o._dirty;if(col==='courses'){if(o._cat)delete o._cat;if(isAdmin()&&window.GolfStore&&window.GolfStore.catalog)window.GolfStore.catalog.put(id,catClean(o)).catch(()=>{})}cacheSoon();if(S.ready)setSync('ok')}
+  try{await db.doc(k).set(clean(o));if(o.updatedAt===at&&o._dirty)delete o._dirty;if(col==='courses'){if(o._cat)delete o._cat;if(typeof catPush==='function')catPush(id,o)}cacheSoon();if(S.ready)setSync('ok')}
   catch(e){const c=e&&e.code;
     if(c==='unavailable'&&!retried){q.busy=false;setTimeout(()=>flush(col,id,true),1500+Math.random()*1500);return}
     setSync(c==='invalid_argument'?'solo lectura':c==='quota_exceeded'?'lleno':'sin conexión')}

@@ -10,6 +10,6 @@ async function startSync(){const st=await window.storeReady;if(!st){setSync('loc
   /* La copia local es de cada cuenta: si en este móvil había otra, se empieza de cero */
   const c=LS.get('golf:cache');if(c&&c.uid&&c.uid!==ses.user.id){S.rounds={};S.courses={};LS.set('golf:cache',null)}S.uid=ses.user.id;
   if(db)return;if(wasGate)render();
-  db=await st.migolf();if(!db){setSync('local');return}setSync('cargando');subscribe();loadCatalog();if(isAdmin()){setTimeout(publishCatalog,5000);loadUsers()}
+  db=await st.migolf();if(!db){setSync('local');return}setSync('cargando');subscribe();loadCatalog();if(isAdmin())loadUsers()
   const G=Object.values(GUIDES)[0];if(G)loadGuideUrls(G)}
 startSync();

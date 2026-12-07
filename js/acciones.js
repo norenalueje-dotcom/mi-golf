@@ -17,7 +17,7 @@ function saveCourse(){const E=S.edit;const name=String(E.name||'').trim();if(!na
   const holes=range(1,N).map(n=>{const h=E.holes[n-1]||{};return{par:num(h.par)||4,hcp:num(h.hcp)}});
   const rat=t=>{const o={};for(const x of ['F','M']){const r=(t.rating||{})[x]||{},vc=num(r.vc),vs=num(r.vs);if(vc!=null&&vs!=null)o[x]={vc,vs:Math.round(vs)}}return o};
   const tees=E.tees.filter(t=>String(t.name||'').trim()).map(t=>({name:String(t.name).trim().slice(0,30),m:range(1,N).map(n=>num((t.m||[])[n-1])),rating:rat(t)}));
-  const old=S.courses[E.id]||{};S.courses[E.id]={id:E.id,name:name.slice(0,60),club:old.club||'',source:old.source||'',url:old.url||'',n:N,holes,tees,...(old.gps?{gps:old.gps}:{}),updatedAt:Date.now(),_dirty:true};
+  const old=S.courses[E.id]||{};S.courses[E.id]={id:E.id,name:name.slice(0,60),club:old.club||'',source:old.source||'',url:old.url||'',...(old.rfeg?{rfeg:old.rfeg}:{}),...(old.ownerName?{ownerName:old.ownerName}:{}),n:N,holes,tees,...(old.gps?{gps:old.gps}:{}),updatedAt:Date.now(),_dirty:true};
   queueSave('courses',E.id,60);if(E.isNew)S.nr.course=E.id;S.edit=null;S.mas='main';toast('Campo guardado');render()}
 function setEdit(path,val){const E=S.edit;if(!E)return;const p=path.split('.');
   if(p[0]==='name')E.name=val;
@@ -165,9 +165,9 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
     if(typeof GPS!=='undefined'&&GPS.on){GPS.on=false;GPS.pos=null;LS.set('golf:gps',0);gpsUnwatch()}
     S.playId=null;S.pinsView=false;S.view='stats';S.st.round=r.id;S.st.tab='res';toast('Vuelta terminada. El GPS se ha apagado.');render();window.scrollTo(0,0);return;
   case 'askDel':S.confirm={t:'¿Borrar esta vuelta? No se puede deshacer.',a:'delRound',id:d.id};break;
-  case 'askDelCourse':S.confirm={t:'¿Borrar este campo? Las vueltas que ya jugaste en él se conservan.',a:'delCourse',id:S.edit&&S.edit.id};break;
+  case 'askDelCourse':{const id=S.edit&&S.edit.id,shared=typeof catHas==='function'&&catHas(id);S.confirm={t:shared?'¿Borrar este campo? Desaparece también para el resto de cuentas. Las vueltas ya jugadas se conservan.':'¿Borrar este campo? Las vueltas que ya jugaste en él se conservan.',a:'delCourse',id};break}
   case 'no':S.confirm=null;break;
-  case 'yes':{const c=S.confirm;S.confirm=null;if(!c)break;if(c.a==='logout2'){writeCache();window.storeReady.then(st=>st.auth.signOut()).finally(()=>{['golf:cache','golf:del','golf:gurl','golf:ui','golf:gps'].forEach(k=>localStorage.removeItem(k));location.reload()});return}if(c.a==='delRound'){remove('rounds',c.id);if(S.playId===c.id)S.playId=null;toast('Vuelta borrada')}else{remove('courses',c.id);S.edit=null;S.mas='main';toast('Campo borrado')}break}
+  case 'yes':{const c=S.confirm;S.confirm=null;if(!c)break;if(c.a==='logout2'){writeCache();window.storeReady.then(st=>st.auth.signOut()).finally(()=>{['golf:cache','golf:del','golf:gurl','golf:ui','golf:gps'].forEach(k=>localStorage.removeItem(k));location.reload()});return}if(c.a==='delRound'){remove('rounds',c.id);if(S.playId===c.id)S.playId=null;toast('Vuelta borrada')}else if(c.a==='cpRevert2'){revertCourse(c.id);return}else{if(typeof catHas==='function'&&catHas(c.id)&&canEditCat(c.id)&&window.GolfStore&&window.GolfStore.catalog){window.GolfStore.catalog.del(c.id).catch(()=>{});S.catOwn.delete(c.id);S.catData.delete(c.id)}remove('courses',c.id);S.edit=null;S.mas='main';toast('Campo borrado')}break}
   case 'hojaMode':S.hoja.mode=d.v;break;case 'hojaHole':S.hoja.hole=+d.n;break;
   case 'stN':S.st.n=d.v;break;case 'stBase':S.st.base=d.v;break;case 'stTab':S.st.tab=d.v;render();window.scrollTo(0,0);return;case 'stEv':S.st.ev=d.v;break;case 'stRound':S.st.round=d.v;S.st.tab='res';render();window.scrollTo(0,0);return;case 'stType':S.st.type=d.v;break;
   case 'newCourse':S.view='mas';S.mas='edit';S.edit=newCourseState();render();window.scrollTo(0,0);return;
