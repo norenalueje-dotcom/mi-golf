@@ -11,12 +11,12 @@ const rnd=(ll,k=5)=>ll?[+ll[0].toFixed(k),+ll[1].toFixed(k)]:null;
 function liveSnap(r){const holes={};
   for(const n of r.list){const h=r.holes[n]||null,info=r.info[n-1]||{par:4},g=greenPts(r,n)||{},t=teeOf(r,n);
     const shots=h?h.shots.map((s,i)=>({s,i})).filter(({s})=>hasData(s)||s.at).map(({s,i})=>{const L=typeof shotLenX==='function'&&h?shotLenX(h,i):null;
-      return{club:s.club||'',miss:s.miss||'',pen:s.pen?(s.penT||'pen'):'',bunker:!!s.bunker,gdir:s.gdir||'',lie:s.lie||'',b:s.b??null,at:rnd(s.at),len:L?Math.round(L.m):null,est:L?!!L.est:false}}):[];
-    holes[n]={par:info.par||4,m:info.m??null,hcp:info.hcp??null,score:h&&holePlayed(h)?score(h):null,manual:!!(h&&h.score!=null),strokes:h?(autoScore(h)||0):0,
+      return{club:s.club||'',miss:s.miss||'',pen:s.pen?(s.penT||'pen'):'',bunker:!!s.bunker,gdir:s.gdir||'',lie:s.lie||'',kind:s.kind||'',holed:!!s.holed,b:s.b??null,at:rnd(s.at),len:L?Math.round(L.m):null,est:L?!!L.est:false,ob:rnd(obPoint(r,n,i))}}):[];
+    holes[n]={par:info.par||4,m:info.m??null,hcp:info.hcp??null,score:h&&holePlayed(h)?score(h):null,manual:!!(h&&h.score!=null),done:holeDone(r,n),strokes:h?(autoScore(h)||0):0,
       shots,putts:h?h.putts.slice():[],gAt:h&&h.gAt?rnd(h.gAt):null,pin:h&&h.pin&&h.pin.d!=null?{d:h.pin.d,l:h.pin.l,s:h.pin.s||''}:null,
       pinLL:rnd(pinLL(r,n,t||null)),g:{c:rnd(g.c),f:rnd(g.f),b:rnd(g.b),t:rnd(t)},dims:gDims(n)}}
-  const sm=strokesMap(r),tot=roundTot(r);
-  return{v:1,name:r.name||'',course:r.course||'',date:r.date||'',tee:r.tee||'',hj:r.hj??null,type:r.type||'',done:!!r.done,list:r.list.slice(),
+  const sm=strokesMap(r),tot=roundTot(r);/* started: */
+  return{v:1,name:r.name||'',course:r.course||'',date:r.date||'',tee:r.tee||'',hj:r.hj??null,type:r.type||'',done:!!r.done,started:roundStarted(r),list:r.list.slice(),
     cur:S.playId===r.id?S.hole:null,strokesRec:sm||null,tot:{n:tot.n,score:tot.score,vs:tot.vs,pts:tot.pts},holes}}
 function livePos(){const c=liveCfg();if(!c||c.pos===false||!GPS.on||!GPS.pos||Date.now()-GPS.pos.t>120000)return null;return{ll:rnd([GPS.pos.lat,GPS.pos.lon]),acc:Math.round(GPS.pos.acc),t:GPS.pos.t}}
 /* Se llama al apuntar algo o al moverte. Sube solo si algo cambió; la posición sola, como mucho cada 30 s. */

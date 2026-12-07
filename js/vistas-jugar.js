@@ -3,7 +3,7 @@
 /* ---------- views ---------- */
 const seg=(a,opts,cur)=>opts.map(([v,l])=>`<button data-a="${a}" data-v="${esc(v)}" aria-pressed="${String(cur)===String(v)}">${esc(l)}</button>`).join('');
 const syncLine=()=>`<p class="sync" id="sync">${esc(syncTxt())}</p>`;
-const TABS=[['jugar','Jugar'],['hoja','Hoja'],['stats','Estadísticas'],['mas','Más']];
+const TABS=[['jugar','Jugar'],['stats','Estadísticas'],['mas','Más']];
 
 function vLogin(){const L=S.login;return `<section class="card login"><h1>Mi golf</h1><p class="lbl">Entra con tu cuenta para ver y guardar tus vueltas en el móvil y en el ordenador.</p>
   <label class="fld"><span>Email</span><input class="in left" type="email" id="lgEmail" autocomplete="username" value="${esc(L.email||'')}"></label>
@@ -13,7 +13,7 @@ function render(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';return}
   tabsEl.innerHTML=TABS.map(([v,l])=>`<button data-a="tab" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${l}</button>`).join('');
   let html;
   if(S.view==='jugar'){const r=S.playId&&S.rounds[S.playId];if(!r)S.playId=null;html=r?(S.pinsView?vPins(r):vHole(r)):vStart()}
-  else if(S.view==='hoja')html=vHoja();
+  else if(S.view==='hoja'){S.view='jugar';html=vStart()}
   else if(S.view==='stats')html=vStats();
   else html=S.mas==='edit'&&S.edit?vEdit():vMas();
   app.innerHTML=html;
@@ -59,10 +59,10 @@ function vStart(){
   <section class="card"><h2>Vueltas</h2>${rs.length?`<ul class="rl">${rs.map(roundItem).join('')}</ul>`:'<p class="mut">Aún no hay vueltas apuntadas.</p>'}</section>`;
 }
 function roundItem(r){const t=roundTot(r);
-  return `<li><button class="ri" data-a="open" data-id="${esc(r.id)}"><span class="ri-d">${esc(fdate(r.date))}</span><span class="ri-c"><b>${esc(rName(r))}</b><small>${r.name?esc(r.course)+' · ':''}${esc(r.tee||'')} · ${r.type==='competicion'?'Competición':'Entreno'}${r.done?'':' · en curso'}</small></span><span class="ri-s">${t.n?`<b>${t.score}</b><small>${esc(fmtPar(t.vs))} · ${t.n} h</small>`:'<small>sin hoyos</small>'}</span></button><button class="x" data-a="askDel" data-id="${esc(r.id)}" aria-label="Borrar vuelta">×</button></li>`}
+  return `<li><button class="ri" data-a="open" data-id="${esc(r.id)}"><span class="ri-d">${esc(fdate(r.date))}</span><span class="ri-c"><b>${esc(rName(r))}</b><small>${r.name?esc(r.course)+' · ':''}${esc(r.tee||'')} · ${r.type==='competicion'?'Competición':'Entreno'}</small><span class="tag st-${roundState(r)==='Terminada'?'end':roundState(r)==='En juego'?'play':'prep'}">${roundState(r)}</span></span><span class="ri-s">${t.n?`<b>${t.score}</b><small>${esc(fmtPar(t.vs))} · ${t.n} h</small>`:'<small>sin hoyos</small>'}</span></button><button class="x" data-a="askDel" data-id="${esc(r.id)}" aria-label="Borrar vuelta">×</button></li>`}
 
-function holeChip(r,k){const h=r.holes[k];const s=holePlayed(h)?score(h):null;const p=(r.info[k-1]||{par:4}).par;
-  return `<button class="hc ${k===S.hole?'on':''}" data-a="go" data-n="${k}" aria-label="Hoyo ${k}"><span>${k}</span><i class="sc ${s!=null?scCls(s-p):''}">${s??''}</i></button>`}
+function holeChip(r,k){const h=r.holes[k];const done=holeDone(r,k),s=holePlayed(h)?score(h):null;const p=(r.info[k-1]||{par:4}).par;
+  return `<button class="hc ${k===S.hole?'on':''}${s!=null&&!done?' prog':''}" data-a="go" data-n="${k}" aria-label="Hoyo ${k}${s!=null?(done?', '+s+' golpes':', en juego, '+s+' golpes de momento'):''}"><span>${k}</span><i class="sc ${done?scCls(s-p):''}">${s??''}</i></button>`}
 const totBar=t=>t.n?`<b>${esc(fmtPar(t.vs))}</b><small>${t.on?(t.od===0?'= obj.':(t.od>0?'+':'')+t.od+' obj.'):t.score+' golpes'}</small><small>${t.n} h</small>`:'<b>–</b><small>0 h</small>';
 const totTxt=t=>t.n?`<b>${t.score}</b><small>${esc(fmtPar(t.vs))}${t.pts!=null?' · '+t.pts+' pts':''} · ${t.n} h</small>${t.on?`<small class="objd ${t.od<=0?'pos':'neg'}">${t.od===0?'en tu objetivo':(t.od>0?'+':'')+t.od+' vs objetivo'}</small>`:''}`:'<small>0 hoyos</small>';
 
@@ -78,14 +78,15 @@ function vHole(r){
     <p class="hb-2">${h.obj!=null?`Objetivo <b class="ob">${esc(h.obj)}</b>`:'<span class="mut">Sin objetivo</span>'}${st>0?` · <span class="rec">recibes ${st}</span>`:st<0?` · <span class="rec">das ${-st}</span>`:''}${windTxt(h.wind)?` · viento ${esc(windTxt(h.wind))}`:''}</p>
     ${h.plan?`<p class="hb-3">${esc(h.plan)}</p>`:''}</div>
    <div class="hb-r" id="tot">${totBar(roundTot(r))}</div>${gpsStrip(r,n)}</div>
+  ${roundStarted(r)?'':`<section class="card startb"><div><h2>Vuelta preparada</h2><p class="lbl">Cuando estés en el tee, empieza la vuelta.</p></div><button class="btn pri" data-a="start">Empezar a jugar</button></section>`}
+  ${prevCard(r,n)}
   ${guideCard(r,n)}
   ${cardPinWind(h)}
   ${h.shots.map((s,i)=>cardShot(s,i,info,comp,h)).join('')}
   <button class="btn add" data-a="addShot">+ Añadir golpe</button>
   ${cardGreen(h)}
   ${cardScore(h,info,st)}
-  ${prevOnHole(r,n)}
-  <div class="hnav">${prev?`<button class="btn" data-a="go" data-n="${prev}">‹ Hoyo ${prev}</button>`:'<span></span>'}${next?`<button class="btn pri" data-a="go" data-n="${next}">Hoyo ${next} ›</button>`:'<button class="btn pri" data-a="finish">Terminar vuelta</button>'}</div>`;
+  <div class="hnav">${prev?`<button class="btn" data-a="go" data-n="${prev}">‹ Hoyo ${prev}</button>`:'<span></span>'}${next?`<button class="btn" data-a="go" data-n="${next}">Hoyo ${next} ›</button>`:(r.done?'<span></span>':'<button class="btn pri" data-a="finish">Terminar vuelta</button>')}</div>`;
 }
 /* Guías de campo hechas por Norena: foto aérea por hoyo (archivos de la app) y medidas del green [fondo, ancho] en metros. */
 const GUIDES={'rfeg-la-barganiza':{path:'guides/la-barganiza/',store:'',t:{1:[43.441075,-5.751006],2:[43.441477,-5.753554],7:[43.439787,-5.749514]},src:'tu libro de agosto de 2025',sl:{1:[[118,-2],[129,-2],[142,-4],[143,-3]],2:[[50,5],[99,8],[148,16]],3:[[47,1],[150,1],[100,1],[68,1]],4:[[49,-2],[102,-4],[84,-4],[149,-7]],5:[[101,-2],[84,2],[151,-1],[101,1],[177,-1]],6:[[113,-4],[148,-8],[154,-9],[158,-9]],7:[[50,2],[99,4],[150,8],[179,11]],8:[[83,4],[89,4],[94,4],[98,4]],9:[[102,-7],[152,-18]],10:[[49,-1],[99,-1],[154,-4]],11:[[46,-2],[101,-4],[84,-4],[150,-7]],13:[[52,4],[100,4],[99,4]],14:[[47,-2],[99,-3]],15:[[51,-5],[103,-5]],16:[[85,4],[92,4],[98,4],[102,5]],17:[[100,2],[151,4]],18:[[101,1]]},g:{1:[22,18],2:[20,17],3:[15,25],4:[24,27],5:[24,15],6:[12,29],7:[23,20],8:[25,26],9:[30,18],10:[22,24],11:[24,33],12:[20,21],13:[15,24],14:[20,19],15:[19,15],16:[22,15],17:[25,23],18:[21,18]}}};
@@ -121,9 +122,9 @@ function greenSvg(p,small,n){const dm=gDims(n==null?S.hole:n),has=p&&p.d!=null;l
   if(has){const[x,y]=dm?pinXYd(p,dm):pinXY(p);fl=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><line x1="0" y1="0" x2="0" y2="-24" class="pole"/><path d="M0 -24L15 -19L0 -14Z" class="flag"/><circle r="3" class="cup"/></g>`}
   if(dm){const sc=Math.min(104/dm.w,122/dm.d),rx=dm.w*sc/2,ry=dm.d*sc/2;return `<ellipse cx="60" cy="${(144-ry).toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" class="gr"/><line x1="${(60-rx*.6).toFixed(1)}" y1="144" x2="${(60+rx*.6).toFixed(1)}" y2="144" class="front"/>${small?'':'<text x="60" y="157" text-anchor="middle">entrada</text>'}${fl}`}
   return `<path d="M60 6C95 6 114 40 112 78C110 118 90 144 60 144C30 144 8 120 8 80C8 40 26 6 60 6Z" class="gr"/><line x1="24" y1="144" x2="96" y2="144" class="front"/>${small?'':'<text x="60" y="157" text-anchor="middle">entrada</text>'}${fl}`}
-function rose(act,cur,kind,i){const di=i!=null?` data-i="${i}"`:'';
+function rose(act,cur,kind,i,ctrL,ctrV){const di=i!=null?` data-i="${i}"`:'';
   return `<div class="rose">${GRID.map(g=>{
-    if(g==='C0')return kind==='wind'?`<button class="ctr" data-a="${act}" data-v=""${di} aria-pressed="${!cur}" aria-label="Sin dirección">·</button>`:`<button class="ctr ok" data-a="${act}" data-v="O"${di} aria-pressed="${cur==='O'}" aria-label="Acierto">O</button>`;
+    if(g==='C0')return kind==='wind'?`<button class="ctr" data-a="${act}" data-v=""${di} aria-pressed="${!cur}" aria-label="Sin dirección">·</button>`:`<button class="ctr ok${ctrL?' txt':''}" data-a="${act}" data-v="${ctrV||'O'}"${di} aria-pressed="${cur==='O'}" aria-label="${ctrL||'Acierto'}">${ctrL||'O'}</button>`;
     const lab=kind==='wind'?WIND_L[g]:MISS_L[g];return `<button data-a="${act}" data-v="${g}"${di} aria-pressed="${cur===g}" aria-label="${lab}" title="${lab}">${kind==='wind'?ARROW[OPP[g]]:ARROW[g]}</button>`}).join('')}</div>`}
 function cardPinWind(h){const p=h.pin,w=h.wind;
   return `<section class="card pw">
@@ -137,31 +138,61 @@ function cardPinWind(h){const p=h.pin,w=h.wind;
    ${rose('wd',w.dir,'wind')}
    <p class="hint">Toca de dónde viene (arriba es contra). La flecha marca hacia dónde sopla.</p></div>
   </section>`}
-function cardShot(s,i,info,comp,h){const tee=i===0,long=tee&&info.par>=4,showD=!long||s.showD||hasDist(s);
+/* Golpes de madera, híbrido o driver: si van rectos suelen quedar en calle, no en green */
+const isWood=c=>/^(Dr|M\d|H\d|W\d|\dW|\dH)$/i.test(String(c||''));
+/* ¿Este golpe es de juego corto? (cerca del green o después de fallarlo) */
+function nearGreen(h,i,info){if(i===0)return false;const s=h.shots[i],p=h.shots[i-1];if(s.kind)return true;if(s.b!=null)return s.b<=50;
+  return !!(p&&p.miss&&p.miss!=='O'&&p.miss!=='F'&&!(i-1===0&&info.par>=4)&&!p.pen)}
+const KINDS=[['putt','Putt'],['chip','Chip'],['pitch','Pitch'],['bunker','Búnker']];
+function resultLab(s,long){const okL=long?'Calle':'Green';let t=s.holed?'Embocada':s.miss==='O'?okL:s.miss==='F'?'Calle':s.miss?'Fallo '+MISS_L[s.miss].toLowerCase():'—';
+  if(s.bunker&&!s.holed)t+=' · búnker';if(s.pen)t+=' · '+(PEN_T[s.penT]||'penalidad')+' (+1 golpe)';return t}
+function cardShot(s,i,info,comp,h){const tee=i===0,long=tee&&info.par>=4,short=nearGreen(h,i,info),showD=!long||s.showD||hasDist(s);
   const rr=S.rounds[S.playId];const di=(k,lab)=>`<label class="mini"><input class="in" inputmode="decimal" data-f="shot.${i}.${k}" value="${esc(s[k]??'')}" placeholder="–"><span${k==='es'||k==='bs'?` id="sl-${i}-${k}"`:''}>${k==='es'||k==='bs'?sugHtml(rr,S.hole,s,i,k):lab}</span></label>`;
-  const okL=long?'Calle':'Green';const lab=(s.miss==='O'?okL:s.miss?MISS_L[s.miss]:'—')+(s.pen?' · '+(PEN_T[s.penT]||'penalidad')+' +1':'');
-  return `<section class="card shot"><div class="shot-h"><h2>${tee?'Salida':'Golpe '+(i+1)}${s.club?`<span class="val">${esc(s.club)}</span>`:''}</h2>${i>0?`<button class="x" data-a="delShot" data-i="${i}" aria-label="Quitar golpe">×</button>`:''}</div>
+  /* El centro de la rosa: en la salida de par 4/5 o con madera es «Calle»; si no, «Green». Debajo se puede cambiar. */
+  const ctrF=!long&&isWood(s.club)&&!short;
+  return `<section class="card shot${short?' short':''}"><div class="shot-h"><h2>${tee?'Salida':short?'Juego corto':'Golpe '+(i+1)}${short&&!tee?`<small class="lbl"> · golpe ${i+1}</small>`:''}${s.club?`<span class="val">${esc(s.club)}</span>`:''}</h2>${i>0?`<button class="x" data-a="delShot" data-i="${i}" aria-label="Quitar golpe">×</button>`:''}</div>
   ${s.at?`<p class="shot-gps">📍 Ubicación guardada${(()=>{const L=shotLenX(h,i);return L?` · recorrió <b>${L.est?'≈ ':''}${Math.round(L.m)} m</b>${L.est?(L.err>1?` (± ${Math.round(L.err)} m: no sé si quedó larga, corta o a un lado)`:' (con el primer putt)'):''}`:''})()}</p>`:''}
-  ${showD?`<div class="dist"><div class="drow${comp?' one':''}"><span class="dl">Entrada</span>${di('e',comp?'metros':'sin slope')}${comp?'':di('es','con slope')}</div><div class="drow${comp?' one':''}"><span class="dl">Bandera</span>${di('b',comp?'metros':'sin slope')}${comp?'':di('bs','con slope')}</div></div>`:`<button class="link" data-a="showD" data-i="${i}">+ Distancias</button>`}
-  ${i>0?(()=>{const cur=lieAt(h.shots,i);return `<div class="lies"><span class="lbl">Desde</span>${LIES.filter(([v])=>v!=='tee'||cur==='tee').map(([v,l])=>`<button class="ck sm${s.lie?'':' auto'}" data-a="lie" data-i="${i}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`})():''}
+  ${short?`<div class="kinds" role="group" aria-label="Tipo de golpe">${KINDS.map(([v,l])=>`<button class="ck" data-a="kind" data-i="${i}" data-v="${v}" aria-pressed="${s.kind===v}">${l}</button>`).join('')}</div>`:''}
+  ${short?`<div class="dist"><div class="drow one"><span class="dl">A bandera</span>${di('b','metros')}</div></div>`
+   :showD?`<div class="dist"><div class="drow${comp?' one':''}"><span class="dl">Entrada</span>${di('e',comp?'metros':'sin slope')}${comp?'':di('es','con slope')}</div><div class="drow${comp?' one':''}"><span class="dl">Bandera</span>${di('b',comp?'metros':'sin slope')}${comp?'':di('bs','con slope')}</div></div>`:`<button class="link" data-a="showD" data-i="${i}">+ Distancias</button>`}
+  ${i>0&&!short?(()=>{const cur=lieAt(h.shots,i);return `<div class="lies"><span class="lbl">Desde</span>${LIES.filter(([v])=>v!=='tee'||cur==='tee').map(([v,l])=>`<button class="ck sm${s.lie?'':' auto'}" data-a="lie" data-i="${i}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`})():''}
   <div class="clubs">${S.bag.map(c=>`<button class="ck" data-a="club" data-i="${i}" data-v="${esc(c)}" aria-pressed="${s.club===c}">${esc(c)}</button>`).join('')}</div>
-  <div class="missbox"><div class="rosewrap"><small>Largo</small>${rose('miss',s.miss,'miss',i)}<small>Corto</small></div>
-   <div class="extras"><p class="lbl">Resultado: <b>${esc(lab)}</b></p><button class="ck" data-a="bunk" data-i="${i}" aria-pressed="${!!s.bunker}">Bunker</button><span class="lbl pl">Penalidad +1</span><div class="pens">${Object.entries(PEN_T).map(([v,l])=>`<button class="ck" data-a="pen" data-i="${i}" data-v="${v}" aria-pressed="${!!s.pen&&(s.penT||'')===v}">${v==='ob'?'Out / perdida':l}</button>`).join('')}</div>${s.pen&&s.penT==='ob'?'<p class="note sm">Golpe y distancia: el siguiente golpe sale del mismo sitio.</p>':''}</div></div>
-  ${!long&&s.miss==='O'?gdirBox(s,i):''}
+  <div class="missbox"><div class="rosewrap"><small>Largo</small>${rose('miss',s.miss==='F'?'O':s.miss,'miss',i,long||ctrF?'Calle':'Green',ctrF?'F':'O')}<small>Corto</small></div>
+   <div class="extras"><p class="lbl">Resultado: <b>${esc(resultLab(s,long))}</b></p>
+    <div class="row tight">${long?'':`<button class="ck" data-a="miss" data-i="${i}" data-v="F" aria-pressed="${s.miss==='F'}">Calle</button><button class="ck" data-a="miss" data-i="${i}" data-v="O" aria-pressed="${s.miss==='O'}">Green</button>`}<button class="ck" data-a="bunk" data-i="${i}" aria-pressed="${!!s.bunker}">Búnker</button>${short||i>0?`<button class="ck" data-a="holed" data-i="${i}" aria-pressed="${!!s.holed}">Embocada</button>`:''}</div>
+    <span class="lbl pl">Penalidad (suma 1 golpe)</span><div class="pens">${Object.entries(PEN_T).map(([v,l])=>`<button class="ck pen" data-a="pen" data-i="${i}" data-v="${v}" aria-pressed="${!!s.pen&&(s.penT||'')===v}">${v==='ob'?'Out / perdida':l}</button>`).join('')}</div>
+    ${s.pen&&s.penT==='ob'?'<p class="note sm">+1 golpe. Golpe y distancia: el siguiente golpe sale del mismo sitio (ya te lo he añadido). Marca en la rosa hacia dónde se fue.</p>':''}</div></div>
+  ${!long&&s.miss==='O'&&!s.holed?gdirBox(s,i):''}
   </section>`}
 /* Si cogiste green: dónde quedó respecto a la bandera (sirve para medir el golpe con el primer putt) */
 function gdirBox(s,i){return `<div class="gdir"><p class="lbl">En el green, ¿dónde quedó respecto a la bandera?</p><div class="rose sm">${GRID.map(g=>g==='C0'?`<button data-a="gdir" data-i="${i}" data-v="C" aria-pressed="${s.gdir==='C'}" aria-label="Al lado de la bandera">⚑</button>`:`<button data-a="gdir" data-i="${i}" data-v="${g}" aria-pressed="${s.gdir===g}" aria-label="${MISS_L[g]}" title="${MISS_L[g]}">${ARROW[g]}</button>`).join('')}</div><p class="hint">${s.gdir?esc(s.gdir==='C'?'Al lado de la bandera':MISS_L[s.gdir]):'Opcional. Arriba es largo, abajo corto.'}</p></div>`}
-function cardGreen(h){return `<section class="card"><div class="shot-h"><h2>Green</h2><p class="lbl">Putts: <b id="np">${h.putts.length}</b></p></div>
-  <div class="putts">${h.putts.map((p,i)=>`<span class="pt">${esc(puttTxt(p))}<button data-a="puttDel" data-i="${i}" aria-label="Quitar putt">×</button></span>`).join('')||'<span class="hint">Apunta cada putt, del primero al último. T.I. es el último de tap-in.</span>'}</div>
-  <div class="padd"><input class="in" id="puttIn" inputmode="decimal" placeholder="metros" enterkeyhint="done" aria-label="Metros del putt"><button class="btn" data-a="puttAdd">Añadir</button><button class="btn" data-a="puttTI">T.I.</button></div></section>`}
+const PUTT_Q=[.5,1,1.5,2,3,4,5,6,8,10,12,15];
+function cardGreen(h){const n=h.putts.length;return `<section class="card green-c"><div class="shot-h"><h2>Putts</h2><p class="lbl"><b id="np">${n}</b> putt${n===1?'':'s'}</p></div>
+  <div class="putts">${h.putts.map((p,i)=>`<span class="pt"><small>${i+1}º</small> ${esc(puttTxt(p))}<button data-a="puttDel" data-i="${i}" aria-label="Quitar putt ${i+1}">×</button></span>`).join('')||'<span class="hint">Toca los metros de cada putt, del primero al último. El último es el que entra.</span>'}</div>
+  <p class="lbl">${n?'Siguiente putt, metros:':'Primer putt, metros:'}</p>
+  <div class="pq">${PUTT_Q.map(v=>`<button class="ck" data-a="puttQ" data-v="${v}">${String(v).replace('.',',')}</button>`).join('')}<button class="ck" data-a="puttTI" title="Tap-in o dada: termina el hoyo">Tap-in</button></div>
+  <div class="padd"><input class="in" id="puttIn" inputmode="decimal" placeholder="otros m" enterkeyhint="done" aria-label="Metros del putt"><button class="btn" data-a="puttAdd">Añadir</button></div></section>`}
 const objTxt=(s,o)=>s==null||o==null?'':s===o?'objetivo cumplido':s<o?`${o-s} mejor que el objetivo`:`${s-o} por encima del objetivo`;
 const netTxt=(s,par,st)=>s==null||st==null?'':`neto ${s-st} · ${ptsOf(s,par,st)} pts`;
-function cardScore(h,info,st){const a=autoScore(h),s=score(h),d=s!=null?s-info.par:null;
-  return `<section class="card sc-card"><div><h2>Resultado</h2><p class="lbl">${h.score!=null?'Ajustado a mano':'Golpes + penalidades + putts'}</p></div>
+function cardScore(h,info,st){const r=S.rounds[S.playId],n=S.hole,a=autoScore(h),s=score(h),d=s!=null?s-info.par:null,done=holeDone(r,n),idx=r.list.indexOf(n),next=r.list[idx+1];
+  const nS=h.shots.filter(hasData).length,nP=pens(h),nU=h.putts.length;
+  return `<section class="card sc-card${done?' done':''}"><div><h2>Resultado${done?' <span class="tag st-end">Terminado</span>':s!=null?' <span class="tag st-play">En juego</span>':''}</h2><p class="lbl">${h.score!=null?'Ajustado a mano':`${nS} golpe${nS===1?'':'s'}${nP?` + ${nP} de penalidad`:''} + ${nU} putt${nU===1?'':'s'}`}</p></div>
   <div class="scbox"><button class="btn rnd" data-a="sc" data-v="-1" aria-label="Uno menos">−</button><div class="scn"><b id="hs">${s??'–'}</b><small id="hsName">${d==null?'':esc(scName(d))}</small><small id="hsNet">${esc(netTxt(s,info.par,st))}</small><small id="hsObj" class="objd">${esc(objTxt(s,h.obj))}</small></div><button class="btn rnd" data-a="sc" data-v="1" aria-label="Uno más">+</button></div>
-  ${h.score!=null?`<button class="link" data-a="scAuto">Volver al cálculo (${a??'–'})</button>`:''}</section>`}
-function prevOnHole(r,n){const rs=roundList().filter(x=>x.id!==r.id&&x.courseId===r.courseId&&holePlayed(x.holes[n])).slice(0,5);if(!rs.length)return '';
-  return `<details class="card prev" ${S.openPrev?'open':''}><summary><h2>Este hoyo en vueltas anteriores</h2><span class="lbl">${rs.length}</span></summary>${sheetTable(rs.map(x=>({lab:fdate(x.date),sub:x.type==='competicion'?'Comp.':'',r:x,n})),'Fecha')}</details>`}
+  ${h.score!=null?`<button class="link" data-a="scAuto">Volver al cálculo (${a??'–'})</button>`:''}
+  ${s==null?'':done?`<button class="link" data-a="holeOpen">Reabrir el hoyo</button>`:`<button class="btn pri big" data-a="holeDone">Hoyo terminado${next?` · ir al ${next}`:''} ›</button><p class="hint">Hasta que lo termines, el hoyo no cuenta en el total.</p>`}</section>`}
+/* Este hoyo en otras vueltas: salida, palos, distancias, dónde quedó, bandera, viento y resultado, para decidir rápido */
+function prevCard(r,n){const rs=roundList().filter(x=>x.id!==r.id&&x.courseId===r.courseId&&holePlayed(x.holes[n])).slice(0,3);if(!rs.length)return '';
+  const info=r.info[n-1]||{par:4},g=greenPts(r,n),tNow=r.holes[n]&&r.holes[n].shots[0]&&r.holes[n].shots[0].at;
+  const teeD=x=>{const h=x.holes[n],t=h.shots[0];if(t&&t.at&&g&&g.c)return{m:Math.round(hav(t.at,g.c)),gps:true};return null};
+  const now=tNow&&g&&g.c?Math.round(hav(tNow,g.c)):null;
+  const row=x=>{const h=x.holes[n],xi=x.info[n-1]||info,sh=h.shots.filter(hasData),sc=score(h),dd=sc!=null?sc-xi.par:null,td=teeD(x);
+    const shotTxt=(o,i)=>{const L=shotLenX(h,h.shots.indexOf(o));const dist=i===0?(td?td.m+' m al centro':(o.b!=null?o.b+' m a band.':'')):(o.b!=null?o.b+' m':'');
+      return `<li><span class="pn">${i===0?'S':i+1}</span><span>${esc(o.club||'¿palo?')}${dist?` · ${esc(dist)}`:''} → ${esc(resultLab(o,i===0&&xi.par>=4).toLowerCase())}${L&&!L.est?` · <b>${Math.round(L.m)} m</b>`:''}</span></li>`};
+    return `<div class="pv"><div class="pvh"><b>${esc(fdate(x.date))}</b><span class="lbl">${esc(x.name||'')}${x.tee&&x.tee!==r.tee?' · '+esc(x.tee):''}</span>${sc!=null?`<i class="sc ${scCls(dd)}">${sc}</i>`:''}</div>
+     <p class="pvm">${pinTxt(h.pin)?`⚑ ${esc(pinTxt(h.pin))}`:''}${windTxt(h.wind)?` · viento ${esc(windTxt(h.wind))}`:''}${td&&now!=null?` · <b class="${now-td.m>3?'neg':now-td.m<-3?'pos':''}">salida ${now-td.m>0?'+':''}${now-td.m} m hoy</b>`:''}</p>
+     <ol class="pvl">${sh.map(shotTxt).join('')}${h.putts.length?`<li><span class="pn">⛳</span><span>${h.putts.length} putt${h.putts.length>1?'s':''}: ${esc(h.putts.map(puttShort).join(' · '))}</span></li>`:''}</ol></div>`};
+  return `<details class="card prevc" ${S.prevClosed?'':'open'}><summary><h2>Otras veces en este hoyo</h2><span class="lbl">${now!=null?`hoy ${now} m al centro`:info.m?`tarjeta ${info.m} m`:''}</span></summary>${rs.map(row).join('')}
+   ${now==null?'<p class="hint">Si tocas «Salida aquí» en el tee, te digo si hoy las barras están más adelante o más atrás que otros días.</p>':''}</details>`}
 
 function sheetTable(rows,first,foot){return `<div class="scroll"><table class="sheet"><thead><tr><th>${first}</th><th>Pos. band.</th><th>Viento</th><th>Palo tee</th><th>Fallo</th><th>Entrada</th><th>Bandera</th><th>Palo</th><th>Fallo</th><th>Putts</th><th>Nº</th><th>Obj.</th><th>Res.</th><th>Pts</th></tr></thead><tbody>${rows.map(sheetRow).join('')}</tbody>${foot||''}</table></div>`}
 function sheetRow({lab,sub,r,n}){const h=r.holes[n],info=r.info[n-1]||{par:4};
@@ -185,6 +216,7 @@ function vPlanObj(r){const sm=strokesMap(r);const hist=roundList().filter(x=>x.i
   <div class="hnav"><button class="btn pri" data-a="pinsBack">Listo</button></div>`}
 function vPins(r){const P=S.pinMsg||{};const set=r.list.filter(n=>r.holes[n]&&r.holes[n].pin&&r.holes[n].pin.d!=null).length;const pt=S.planTab||'pins';
   const head=`<header class="hd"><button class="btn ghost sm" data-a="pinsBack">‹ Hoyo ${S.hole}</button><h1>Plan de la vuelta</h1><p class="lbl">${esc(r.course)} · ${set} banderas · ${r.list.filter(n=>(r.holes[n]||{}).obj!=null).length} objetivos</p></header>
+  ${r.done?'':roundStarted(r)?'':`<section class="card startb"><div><h2>Empezar a jugar</h2><p class="lbl">Prepara aquí banderas y objetivos. En el tee del ${r.list[0]}, toca para empezar.</p></div><button class="btn pri" data-a="start">Empezar</button></section>`}
   <section class="card"><h2>Datos de la vuelta</h2><div class="two"><label class="fld"><span>Fecha</span><input class="in left" type="date" data-rf="date" value="${esc(r.date||'')}"></label>
    <label class="fld"><span>Nombre (opcional)</span><input class="in left" data-rf="name" maxlength="60" value="${esc(r.name||'')}" placeholder="p. ej. Copa de Navidad"></label></div>
    <p class="hint">El nombre sale en la lista de vueltas, en la hoja y arriba en cada hoyo. Si lo dejas vacío, sale el campo.</p></section>

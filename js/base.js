@@ -23,7 +23,7 @@ const GRID=['NW','N','NE','W','C0','E','SW','S','SE'];
 const ARROW={N:'↑',NE:'↗',E:'→',SE:'↘',S:'↓',SW:'↙',W:'←',NW:'↖'};
 const OPP={N:'S',NE:'SW',E:'W',SE:'NW',S:'N',SW:'NE',W:'E',NW:'SE'};
 const WIND_L={N:'Contra',NE:'Contra dcha',E:'Dcha',SE:'Favor dcha',S:'Favor',SW:'Favor izq',W:'Izq',NW:'Contra izq'};
-const MISS_L={O:'Acierto',N:'Largo',NE:'Largo dcha',E:'Dcha',SE:'Corto dcha',S:'Corto',SW:'Corto izq',W:'Izq',NW:'Largo izq'};
+const MISS_L={O:'Acierto',F:'Calle',N:'Largo',NE:'Largo dcha',E:'Dcha',SE:'Corto dcha',S:'Corto',SW:'Corto izq',W:'Izq',NW:'Largo izq'};
 const FORCES=[0,.25,.5,.75,1,1.5,2];
 const fmtF=f=>({0:'0',0.25:'¼',0.5:'½',0.75:'¾',1:'1',1.5:'1½',2:'2'})[f]??String(f);
 const DEFAULT_BAG=['Dr','M3','M5','H4','5','6','7','8','9','PW','50','54','58'];

@@ -5,7 +5,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ARROW={N:'↑',NE:'↗',E:'→',SE:'↘',S:'↓',SW:'↙',W:'←',NW:'↖'};
 const MISS={N:'largo',NE:'largo a la derecha',E:'a la derecha',SE:'corto a la derecha',S:'corto',SW:'corto a la izquierda',W:'a la izquierda',NW:'largo a la izquierda'};
 const GDIR={N:'larga',NE:'larga a la derecha',E:'a la derecha',SE:'corta a la derecha',S:'corta',SW:'corta a la izquierda',W:'a la izquierda',NW:'larga a la izquierda',C:'al lado de la bandera'};
-const PEN={ob:'fuera de límites (+1)',agua:'agua (+1)',inj:'injugable (+1)',pen:'penalidad (+1)'};
+const PEN={ob:'out (+1)',agua:'agua (+1)',inj:'injugable (+1)',pen:'penalidad (+1)'};
 const scCls=d=>d==null?'':d<=-2?'eg':d===-1?'bi':d===0?'pa':d===1?'bo':d===2?'db':'tb';
 const scName=d=>({'-3':'albatros','-2':'eagle','-1':'birdie','0':'par','1':'bogey','2':'doble bogey','3':'triple bogey'})[d]??(d>3?'+'+d:'');
 const fmtPar=v=>v==null?'–':v===0?'Par':(v>0?'+':'')+v;
@@ -18,10 +18,10 @@ const code=new URLSearchParams(location.search).get('c')||'';
 const V={D:null,upd:null,sel:null,follow:true,err:'',map:null,lay:null,lastHole:null,lastKey:''};
 
 /* Estado de un hoyo: golpes, dónde está la bola y si lo ha terminado */
-function holeDone(n,H){const last=H.putts[H.putts.length-1];return H.manual||last==='TI'||(V.D.cur!==n&&H.score!=null)||(V.D.done&&H.score!=null)}
+function holeDone(n,H){if(H.done!=null)return H.done&&H.score!=null;const last=H.putts[H.putts.length-1];return H.manual||last==='TI'||(V.D.cur!==n&&H.score!=null)||(V.D.done&&H.score!=null)}
 function where(n,H){if(H.putts.length)return 'en el green';const s=H.shots[H.shots.length-1];if(!s)return '';
   if(s.pen)return PEN[s.pen]||'penalidad';if(s.bunker)return 'en búnker';
-  if(s.miss==='O')return H.shots.length===1&&H.par>=4?'en calle':'en el green';if(s.miss)return 'fallo '+MISS[s.miss];return 'en juego'}
+  if(s.holed)return 'embocada';if(s.miss==='F')return 'en calle';if(s.miss==='O')return H.shots.length===1&&H.par>=4?'en calle':'en el green';if(s.miss)return 'fallo '+MISS[s.miss];return 'en juego'}
 function nowLine(n,H){if(holeDone(n,H)){const d=H.score-H.par;return `Terminó con <b>${H.score}</b> (${esc(scName(d))})`}
   const k=H.strokes;if(!k)return 'En la salida';return `<b>${k}</b> golpe${k>1?'s':''} · ${esc(where(n,H))}${H.putts.length?` · ${H.putts.length} putt${H.putts.length>1?'s':''}`:''}`}
 
@@ -40,9 +40,9 @@ function render(){const D=V.D;if(!D)return;const age=Date.now()-(D.sent||Date.pa
   $('vfoot').textContent=`Se actualiza sola cada 10 segundos.${V.err?' '+V.err:''}`}
 
 function shotsList(){const D=V.D,n=V.sel,H=D.holes[n];if(!H){$('vshots').innerHTML='';return}
-  const rows=H.shots.map((s,i)=>{let res;if(s.pen)res=PEN[s.pen]||'penalidad';else if(s.miss==='O')res=i===0&&H.par>=4?'a calle':'a green'+(s.gdir?' ('+GDIR[s.gdir]+')':'');else if(s.miss)res='fallo '+MISS[s.miss];else res='';
+  const rows=H.shots.map((s,i)=>{let res;if(s.holed)res='¡embocada!';else if(s.pen)res=PEN[s.pen]+(s.miss&&MISS[s.miss]?', '+MISS[s.miss]:'')||'penalidad';else if(s.miss==='F')res='a calle';else if(s.miss==='O')res=i===0&&H.par>=4?'a calle':'a green'+(s.gdir?' ('+GDIR[s.gdir]+')':'');else if(s.miss)res='fallo '+MISS[s.miss];else res='';
     if(s.bunker)res+=(res?' · ':'')+'búnker';
-    return `<li><span class="vn">${i+1}</span><span class="vt"><b>${i===0?'Salida':'Golpe '+(i+1)}${s.club?' · '+esc(s.club):''}</b><small>${esc(res||'—')}</small></span><span class="vm">${s.len!=null?(s.est?'≈ ':'')+s.len+' m':''}</span></li>`}).join('');
+    return `<li><span class="vn">${i+1}</span><span class="vt"><b>${i===0?'Salida':'Golpe '+(i+1)}${s.club?' · '+esc(s.club):''}${s.kind?' · '+esc({putt:'putt',chip:'chip',pitch:'pitch',bunker:'búnker'}[s.kind]||''):''}</b><small>${esc(res||'—')}</small></span><span class="vm">${s.len!=null?(s.est?'≈ ':'')+s.len+' m':''}</span></li>`}).join('');
   const putts=H.putts.length?`<li><span class="vn p">⛳</span><span class="vt"><b>${H.putts.length} putt${H.putts.length>1?'s':''}</b><small>${H.putts.map(p=>p==='TI'?'tap-in':String(p).replace('.',',')+' m').join(' · ')}</small></span><span class="vm"></span></li>`:'';
   const done=holeDone(n,H),d=H.score!=null?H.score-H.par:null;
   $('vshots').innerHTML=`<div class="card"><div class="shot-h"><h2>Hoyo ${n} <small class="lbl">par ${H.par}${H.m?' · '+H.m+' m':''}</small></h2>${done&&H.score!=null?`<i class="sc ${scCls(d)} big">${H.score}</i>`:''}</div>
@@ -63,7 +63,8 @@ function drawMap(){const D=V.D,n=V.sel,H=D.holes[n],box=$('vmapc');if(!window.L|
   if(H.pinLL)L.marker(H.pinLL,{icon:L.divIcon({className:'mk-pin',html:'<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><line x1="3" y1="31" x2="3" y2="2" stroke="#fff" stroke-width="2.5"/><path d="M3 2L22 8L3 14Z" fill="#e0302a" stroke="#fff" stroke-width="1"/></svg>',iconSize:[24,32],iconAnchor:[3,31]}),interactive:false,keyboard:false}).addTo(lay);
   H.shots.forEach((s,i)=>{if(!s.at)return;const nx=H.shots[i+1];let to=nx&&nx.at?nx.at:(!nx?(H.gAt||(H.putts.length?(H.pinLL||g.c):null)):null);
     const lab=[s.club,s.len!=null?(s.est?'≈':'')+s.len+' m':''].filter(Boolean).join(' · ');
-    if(to)line([s.at,to],lab||null,'#ffd23f',!nx&&!H.gAt);const m=dot(s.at,'mk-s',String(i+1),20);if(!to&&s.club)m.bindTooltip(esc(s.club),{permanent:true,direction:'right',offset:[12,0],className:'mt'})});
+    if(s.ob){line([s.at,s.ob],'Out'+(s.club?' · '+s.club:''),'#ff5b4f',true);dot(s.ob,'mk-ob','✕',20)}
+    if(to&&!s.pen)line([s.at,to],lab||null,'#ffd23f',!nx&&!H.gAt);const m=dot(s.at,'mk-s',String(i+1),20);if(!to&&s.club)m.bindTooltip(esc(s.club),{permanent:true,direction:'right',offset:[12,0],className:'mt'})});
   if(pos){L.circle(pos.ll,{radius:pos.acc||8,weight:1,color:'#2b7bff',fillOpacity:.15,interactive:false}).addTo(lay);dot(pos.ll,'mk-me','',18)}
   /* Orientación: de la salida (o el primer golpe) hacia el green, siempre hacia arriba */
   const from=g.t||(shots[0]&&shots[0].at)||null,pts=[g.c,g.f,g.b,from,H.pinLL,...shots.map(s=>s.at),pos&&hav(pos.ll,g.c)<700?pos.ll:null].filter(Boolean);

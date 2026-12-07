@@ -17,17 +17,22 @@ const pens=h=>h.shots.reduce((a,s)=>a+(s.pen?1:0),0);
 const autoScore=h=>{const n=h.shots.filter(hasData).length+pens(h)+h.putts.length;return n||null};
 const score=h=>h?(h.score!=null?h.score:autoScore(h)):null;
 const holePlayed=h=>score(h)!=null;
+/* Un hoyo cuenta en el total solo cuando está terminado: lo marcas tú, metes un tap-in o embocas desde fuera, o la vuelta está terminada.
+   Hoyos de antes de existir esta marca: cuentan si tienen putts apuntados. */
+function holeDone(r,n){const h=r&&r.holes[n];if(!h||!holePlayed(h))return false;if(h.done===true||h.score!=null||r.done)return true;if(h.done===false)return false;return h.putts.length>0||h.shots.some(s=>s.holed)}
+const roundStarted=r=>!!(r&&(r.startedAt||r.done||r.list.some(n=>holePlayed(r.holes[n]))));
+const roundState=r=>r.done?'Terminada':roundStarted(r)?'En juego':'Preparada';
 const ensureHole=(r,n)=>(r.holes[n]=normHole(r.holes[n]));
 const roundList=()=>Object.values(S.rounds).filter(r=>r&&Array.isArray(r.list)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.createdAt||0)-(a.createdAt||0));
 const courseList=()=>Object.values(S.courses).filter(c=>c&&c.name).sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'));
-function roundTot(r){let n=0,sc=0,par=0,putts=0,pts=null,on=0,od=0,ok=0;const sm=strokesMap(r);for(const k of r.list){const h=r.holes[k];if(!holePlayed(h))continue;n++;const s=score(h),p=(r.info[k-1]||{par:4}).par||4;sc+=s;par+=p;putts+=h.putts.length;if(sm)pts=(pts||0)+ptsOf(s,p,sm[k]);if(h.obj!=null){on++;od+=s-h.obj;if(s<=h.obj)ok++}}return{n,score:sc,vs:n?sc-par:null,putts,pts,on,od,ok}}
+function roundTot(r){let n=0,sc=0,par=0,putts=0,pts=null,on=0,od=0,ok=0;const sm=strokesMap(r);for(const k of r.list){const h=r.holes[k];if(!holeDone(r,k))continue;n++;const s=score(h),p=(r.info[k-1]||{par:4}).par||4;sc+=s;par+=p;putts+=h.putts.length;if(sm)pts=(pts||0)+ptsOf(s,p,sm[k]);if(h.obj!=null){on++;od+=s-h.obj;if(s<=h.obj)ok++}}return{n,score:sc,vs:n?sc-par:null,putts,pts,on,od,ok}}
 const fmtPar=v=>v==null?'–':v===0?'par':(v>0?'+':'')+v;
 const scCls=d=>d==null||!Number.isFinite(d)?'':d<=-2?'eg':d===-1?'bi':d===0?'pa':d===1?'bo':d===2?'db':'tb';
 const scName=d=>({'-3':'Albatros','-2':'Eagle','-1':'Birdie','0':'Par','1':'Bogey','2':'Doble bogey','3':'Triple bogey'})[d]??(d>3?'+'+d:'');
 const pinTxt=p=>{if(!p||(p.d==null&&p.l==null&&!p.s))return '';const side=p.s==='C'||p.l===0?'C':(p.l!=null?String(p.l).replace('.',','):'')+(p.s||'');return (p.d!=null?String(p.d).replace('.',','):'–')+(side?' '+side:'')};
 const windTxt=w=>{if(!w||(w.f==null&&!w.dir))return '';if(w.f===0)return '0';return (w.f!=null?fmtF(w.f):'')+(w.dir?' '+ARROW[OPP[w.dir]]:'')};
 const PEN_T={ob:'Out',agua:'Agua',inj:'Injugable'};const PEN_S={ob:' OB',agua:' Agua',inj:' Inj'};
-const missSym=s=>(s.miss==='O'?'O':s.miss?ARROW[s.miss]||'':'')+(s.bunker?' B':'')+(s.pen?(PEN_S[s.penT]||' +1'):'');
+const missSym=s=>(s.miss==='O'?'O':s.miss==='F'?'Calle':s.miss?ARROW[s.miss]||'':'')+(s.bunker?' B':'')+(s.pen?(PEN_S[s.penT]||' +1'):'');
 const dd=(a,b)=>a==null&&b==null?'':(a!=null?String(a):'–')+(b!=null?'/'+b:'');
 const puttTxt=p=>p==='TI'?'T.I.':String(p).replace('.',',')+' m';
 const puttShort=p=>p==='TI'?'T.I.':String(p).replace('.',',');

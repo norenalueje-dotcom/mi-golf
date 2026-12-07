@@ -21,7 +21,7 @@ const LIES=[['tee','Salida'],['fairway','Calle'],['rough','Rough'],['sand','Bunk
 const LIE_L={tee:'Salida',fairway:'Calle',rough:'Rough',sand:'Bunker',recovery:'Recuperación',green:'Green'};
 const ATG_M=30;
 function lieAt(sh,i){if(i===0)return 'tee';const s=sh[i];if(s.lie)return s.lie;const p=sh[i-1];if(p.pen&&p.penT==='ob')return lieAt(sh,i-1);return autoLie(p)}
-function autoLie(prev){if(!prev)return 'fairway';if(prev.bunker)return 'sand';if(prev.miss==='O')return 'fairway';if(prev.miss||prev.pen)return 'rough';return 'fairway'}
+function autoLie(prev){if(!prev)return 'fairway';if(prev.bunker)return 'sand';if(prev.miss==='O'||prev.miss==='F')return 'fairway';if(prev.miss||prev.pen)return 'rough';return 'fairway'}
 const shotDist=(s,pin)=>s.b!=null?s.b:s.bs!=null?s.bs:(s.e!=null&&pin&&pin.d!=null?s.e+pin.d:(s.es!=null&&pin&&pin.d!=null?s.es+pin.d:null));
 /* Devuelve la secuencia de golpes del hoyo con su golpes ganados y categoría. */
 function holeSG(h,info,ctx){ctx=ctx||{k:1};const kk=ctx.k||1;const par=info.par||4,sh=h.shots.filter(hasData),seq=[];
@@ -77,7 +77,7 @@ function analyze(rs,ctx){
             {const g=typeof shotLen==='function'?shotLen(h,0):null;if(g!=null&&g>40)C.dist.push(g);else if(x.d!=null&&x.next&&x.next.d!=null&&!x.pen){const dd=x.d-x.next.d;if(dd>40)C.dist.push(dd)}}}}
         if(x.cat==='app'){A.app.n++;const onG=x.endLie==='green'||x.endLie==='holed';if(onG&&x.endD<=3)A.app.in3++;if(onG&&x.endD<=10)A.app.in10++;
           if(x.d!=null){const b=A.app.buck[bucket(BUCK_S,x.d)];b.n++;if(onG)b.g++;if(x.sg!=null){b.sg+=x.sg;b.sgN++}if(x.endD!=null)b.prox.push(x.endD)}
-          if(x.s.miss&&x.s.miss!=='O')A.app.m[x.s.miss]=(A.app.m[x.s.miss]||0)+1;if(x.s.miss==='O')A.app.m.O=(A.app.m.O||0)+1;
+          if(x.s.miss&&x.s.miss!=='O'&&x.s.miss!=='F')A.app.m[x.s.miss]=(A.app.m[x.s.miss]||0)+1;if(x.s.miss==='O')A.app.m.O=(A.app.m.O||0)+1;
           if(x.s.club){const C=A.app.clubs[x.s.club]||(A.app.clubs[x.s.club]={n:0,g:0,sg:0,sgN:0,m:{},dist:[]});C.n++;if(onG)C.g++;if(x.s.miss)C.m[x.s.miss]=(C.m[x.s.miss]||0)+1;if(x.sg!=null){C.sg+=x.sg;C.sgN++}if(onG&&x.d!=null)C.dist.push(x.d)}}
         if(x.cat==='atg'){atgN++;if(firstATG<0){firstATG=k;const rest=H.seq.length-k;A.atg.udN++;if(rest<=2)A.atg.ud++;if(x.lie==='sand'){A.atg.ssN++;if(rest<=2)A.atg.ss++}}
           const L=A.atg.lie[x.lie]||(A.atg.lie[x.lie]={n:0,sg:0,sgN:0,prox:[],miss:0});L.n++;if(x.sg!=null){L.sg+=x.sg;L.sgN++}const onG=x.endLie==='green'||x.endLie==='holed';if(onG)L.prox.push(x.endD);else L.miss++;

@@ -9,8 +9,8 @@ function newRound(){const c=S.courses[S.nr.course];if(!c){toast('Elige un campo'
   const now=Date.now();const r={id:uid(),date:S.nr.date||todayIso(),courseId:c.id,course:c.name,tee:tee?tee.name:'',type:S.nr.type,list,info,holes:{},done:false,
     hi,sex:S.prof.sex,pct:S.prof.pct,vc:rt?rt.vc:null,vs:rt?rt.vs:null,hj,createdAt:now,updatedAt:now,_dirty:true};
   if(hi!=null&&hi!==S.prof.hi){S.prof.hi=hi;S.bagAt=now;queueSave('settings','main',200)}
-  S.rounds[r.id]=r;queueSave('rounds',r.id,60);S.playId=r.id;S.hole=list[0];S.view='jugar';render();window.scrollTo(0,0)}
-const firstOpen=r=>r.list.find(n=>!holePlayed(r.holes[n]))||r.list[r.list.length-1];
+  S.rounds[r.id]=r;queueSave('rounds',r.id,60);S.playId=r.id;S.hole=list[0];S.view='jugar';S.pinsView=true;render();window.scrollTo(0,0);toast('Vuelta preparada. Rellena el plan y, en el tee, toca «Empezar a jugar».')}
+const firstOpen=r=>r.list.find(n=>!holeDone(r,n))||r.list[r.list.length-1];
 function newCourseState(){return{id:uid(),isNew:true,name:'',n:18,holes:[],tees:[{name:'Amarillas',m:[],rating:{}},{name:'Rojas',m:[],rating:{}}],busy:false,msg:''}}
 function saveCourse(){const E=S.edit;const name=String(E.name||'').trim();if(!name){toast('Ponle nombre al campo');return}
   const N=E.n===9?9:18;
@@ -114,14 +114,15 @@ async function importJson(file){try{const d=JSON.parse(await file.text());if(!d|
   toast(n?`Restaurados ${n} campos y vueltas`:'No había nada nuevo que restaurar');render()}catch(e){toast('Ese archivo no es una copia de esta app')}}
 
 function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.hole):null,i=d.i!=null?+d.i:null,s=h&&i!=null?h.shots[i]:null;
+  if(h&&h.done===undefined&&!r.done&&!h.putts.length&&/^(club|miss|bunk|pen|lie|kind|addShot|sc|puttQ|puttAdd|gdir|sugUse)$/.test(a))h.done=false;
   switch(a){
   case 'tab':S.view=d.v;S.pinsView=false;if(d.v==='mas'){S.mas='main';S.edit=null}render();window.scrollTo(0,0);return;
   case 'nrType':S.nr.type=d.v;break;case 'nrTee':S.nr.tee=d.v;break;case 'nrCourse':S.nr.course=d.id;S.nr.q='';S.nr.tee='';break;case 'nrClear':S.nr.course='';S.nr.q='';render();{const q=document.getElementById('cq');if(q)q.focus()}return;
   case 'profSex':S.prof.sex=d.v;S.bagAt=Date.now();queueSave('settings','main',60);break;case 'profPct':S.prof.pct=+d.v;S.bagAt=Date.now();queueSave('settings','main',60);break;case 'nrHoles':S.nr.holes=d.v;break;case 'nrStart':S.nr.start=d.v;break;
   case 'newRound':newRound();return;
-  case 'open':{const x=S.rounds[d.id];if(!x)return;S.view='jugar';S.playId=x.id;S.hole=firstOpen(x);render();window.scrollTo(0,0);return}
+  case 'open':{const x=S.rounds[d.id];if(!x)return;S.view='jugar';S.playId=x.id;S.hole=firstOpen(x);S.pinsView=!roundStarted(x);render();window.scrollTo(0,0);return}
   case 'leave':S.playId=null;S.pinsView=false;break;
-  case 'go':S.guideFull=0;S.hole=+d.n;S.pinsView=false;render();window.scrollTo(0,0);return;
+  case 'go':if(h&&h.done===false&&h.putts.length&&+d.n!==S.hole){h.done=true;touch(r)}S.guideFull=0;S.hole=+d.n;S.pinsView=false;render();window.scrollTo(0,0);return;
   case 'sugUse':{const s=h&&h.shots[+d.i];if(!s)return;s[d.k]=Number(d.v);touch(r);break}
   case 'guide':S.guideOpen=!S.guideOpen;break;
   case 'guideFull':S.guideFull=1;break;case 'guideClose':S.guideFull=0;break;case 'guideZoom':S.guideFull=S.guideFull===2?1:2;break;
@@ -142,16 +143,27 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'gdir':if(!s)return;s.gdir=s.gdir===d.v?'':d.v;if(!s.gdir)delete s.gdir;touch(r);break;
   case 'lie':if(!s)return;s.lie=s.lie===d.v?'':d.v;touch(r);break;
   case 'bunk':if(!s)return;s.bunker=!s.bunker;touch(r);break;
-  case 'pen':if(!s)return;if(s.pen&&(s.penT||'')===d.v){s.pen=0;delete s.penT}else{s.pen=1;s.penT=d.v}touch(r);break;
+  case 'pen':{if(!s)return;if(s.pen&&(s.penT||'')===d.v){s.pen=0;delete s.penT}else{s.pen=1;s.penT=d.v;
+    /* Out: golpe y distancia. Se añade el siguiente golpe desde el mismo sitio, con sus distancias */
+    if(d.v==='ob'&&i===h.shots.length-1){const nx={};['e','es','b','bs','at','acc'].forEach(k=>{if(s[k]!=null)nx[k]=Array.isArray(s[k])?s[k].slice():s[k]});if(hasDist(nx))nx.showD=true;h.shots.push(nx)}
+    toast(d.v==='ob'?'Out: +1 golpe. El siguiente sale del mismo sitio.':(PEN_T[d.v]||'Penalidad')+': +1 golpe')}touch(r);break}
   case 'showD':if(!s)return;s.showD=true;break;
   case 'addShot':h.shots.push({});touch(r);render();requestAnimationFrame(()=>{const c=app.querySelectorAll('.shot');const l=c[c.length-1];if(l)l.scrollIntoView({behavior:'smooth',block:'start'})});return;
   case 'delShot':if(i>0){h.shots.splice(i,1);touch(r)}break;
   case 'puttAdd':{const el=document.getElementById('puttIn'),v=num(el&&el.value);if(v==null||v<0||v>80){toast('Escribe los metros del putt');return}h.putts.push(v);touch(r);render();const n=document.getElementById('puttIn');if(n)n.focus({preventScroll:true});return}
-  case 'puttTI':h.putts.push('TI');touch(r);break;
+  case 'puttTI':h.putts.push('TI');h.done=true;touch(r);toast(`Hoyo ${S.hole} terminado: ${score(h)}`);break;
+  case 'puttQ':{const v=Number(d.v);h.putts.push(v);touch(r);break}
+  case 'holeDone':{if(!holePlayed(h))return;h.done=true;touch(r);const nx=r.list[r.list.indexOf(S.hole)+1],sc=score(h),pr=(r.info[S.hole-1]||{par:4}).par;toast(`Hoyo ${S.hole}: ${sc} (${scName(sc-pr).toLowerCase()})`);if(nx){S.hole=nx;S.guideFull=0;render();window.scrollTo(0,0);return}break}
+  case 'holeOpen':h.done=false;touch(r);break;
+  case 'start':r.startedAt=Date.now();S.pinsView=false;S.hole=r.list[0];touch(r);render();window.scrollTo(0,0);toast('¡A jugar! Suerte');return;
+  case 'kind':{if(!s)return;s.kind=s.kind===d.v?'':d.v;if(!s.kind)delete s.kind;if(s.kind==='bunker')s.lie='sand';else if(s.lie==='sand'&&!s.kind)delete s.lie;touch(r);break}
+  case 'holed':{if(!s)return;s.holed=!s.holed;if(s.holed){s.miss='O';h.shots.splice(i+1);h.putts=[];h.done=true;toast('¡Embocada!')}else{delete s.holed;h.done=false}touch(r);break}
   case 'puttDel':h.putts.splice(i,1);touch(r);break;
   case 'sc':{const b=score(h)??((r.info[S.hole-1]||{}).par||4);h.score=Math.max(1,b+Number(d.v));touch(r);break}
   case 'scAuto':h.score=null;touch(r);break;
-  case 'finish':r.done=true;touch(r);S.playId=null;S.view='hoja';S.hoja.mode='vuelta';S.hoja.round=r.id;toast('Vuelta terminada');render();window.scrollTo(0,0);return;
+  case 'finish':r.done=true;r.list.forEach(n=>{const x=r.holes[n];if(x&&holePlayed(x))x.done=true});touch(r);
+    if(typeof GPS!=='undefined'&&GPS.on){GPS.on=false;GPS.pos=null;LS.set('golf:gps',0);gpsUnwatch()}
+    S.playId=null;S.pinsView=false;S.view='stats';S.st.round=r.id;S.st.tab='res';toast('Vuelta terminada. El GPS se ha apagado.');render();window.scrollTo(0,0);return;
   case 'askDel':S.confirm={t:'¿Borrar esta vuelta? No se puede deshacer.',a:'delRound',id:d.id};break;
   case 'askDelCourse':S.confirm={t:'¿Borrar este campo? Las vueltas que ya jugaste en él se conservan.',a:'delCourse',id:S.edit&&S.edit.id};break;
   case 'no':S.confirm=null;break;
@@ -190,5 +202,5 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.f)autofill(t)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='puttIn'){e.preventDefault();act('puttAdd',{})}if(e.key==='Enter'&&(e.target.id==='lgPw'||e.target.id==='lgEmail')){e.preventDefault();act('login',{})}});
 document.addEventListener('focusout',()=>{setTimeout(()=>{const a=document.activeElement;if(S.pendingRender&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){S.pendingRender=false;render()}},60)});
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('prev'))S.openPrev=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('prevc'))S.prevClosed=!e.target.open},true);
 window.addEventListener('error',e=>toast('Error en la página: '+(e.message||'desconocido')));
