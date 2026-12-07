@@ -40,7 +40,7 @@ function usersCard(){if(!isAdmin())return '';const U=S.users;if(!U){loadUsers();
   const pend=U.filter(u=>u.status==='pending').length;
   return `<section class="card"><div class="shot-h"><h2>Cuentas</h2>${pend?`<span class="tag st-play">${pend} pendiente${pend>1?'s':''}</span>`:''}</div>
    <p class="lbl">Quien tenga el enlace de la app puede crear una cuenta; no entra hasta que la apruebas.</p>
-   <ul class="ul">${U.map(u=>`<li><div class="uinfo"><b>${esc(u.name||u.email||'Sin nombre')}</b><small>${esc(u.email||'')} · ${esc(fdate((u.created_at||'').slice(0,10)))}</small>${tag(u)}</div>
+   <ul class="ul">${U.map(u=>`<li><div class="uinfo"><b>${esc(u.name||u.email||'Sin nombre')}</b><small>${u.name?esc(u.email||'')+' · ':''}desde ${esc(fdate((u.created_at||'').slice(0,10)))}</small>${tag(u)}</div>
      <div class="row tight">${u.is_admin?'':u.status!=='approved'?`<button class="btn sm pri" data-a="uSet" data-id="${esc(u.user_id)}" data-v="approved">Aprobar</button>`:''}${!u.is_admin&&u.status!=='blocked'?`<button class="btn sm" data-a="uSet" data-id="${esc(u.user_id)}" data-v="blocked">Bloquear</button>`:''}${u.is_admin?'':`<button class="btn sm" data-a="uPeek" data-id="${esc(u.user_id)}">Ver sus datos</button>`}</div></li>`).join('')}</ul>
    ${S.usersErr?`<p class="err">${esc(S.usersErr)}</p>`:''}<button class="link" data-a="uReload">Actualizar</button>
    <p class="hint">Para borrar una cuenta del todo: Supabase › Authentication › Users.</p></section>`}
