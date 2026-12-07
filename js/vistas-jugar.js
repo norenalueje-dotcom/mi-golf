@@ -15,7 +15,7 @@ function render(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';return}
   if(S.view==='jugar'){const r=S.playId&&S.rounds[S.playId];if(!r)S.playId=null;html=r?(S.pinsView?vPins(r):vHole(r)):vStart()}
   else if(S.view==='hoja'){S.view='jugar';html=vStart()}
   else if(S.view==='stats')html=vStats();
-  else html=S.mas==='edit'&&S.edit?vEdit():S.mas==='rfeg'?vRfeg():vMas();
+  else html=S.mas==='edit'&&S.edit?vEdit():S.mas==='rfeg'?vRfeg():S.mas==='book'?vBook():vMas();
   app.innerHTML=html;
   modal.hidden=!S.confirm;
   modal.innerHTML=S.confirm?`<div class="mbox" role="dialog" aria-modal="true"><p>${esc(S.confirm.t)}</p><div class="hnav"><button class="btn" data-a="no">Cancelar</button><button class="btn danger" data-a="yes">${esc(S.confirm.ok||'Borrar')}</button></div></div>`:'';
@@ -107,18 +107,8 @@ function sugHtml(r,n,s,i,k){if(s[k]!=null)return 'con slope';const e=slopeEst(r,
   const src=[e.no?`${e.no} medida${e.no>1?'s':''} tuya${e.no>1?'s':''}`:'',e.nb?'tu libro':''].filter(Boolean).join(' y ');
   return `<button type="button" class="sug" data-a="sugUse" data-i="${i}" data-k="${k}" data-v="${e.v}" aria-label="Usar ${e.v} metros con slope, estimado con ${src}" title="Estimado con ${src}">≈ ${e.v} · usar</button>`}
 function gDims(n){const r=S.rounds[S.playId],G=guideOf(r),v=G&&G.g[n];return v?{d:v[0],w:v[1]}:null}
-/* Las fotos de la guía están en el almacenamiento privado de Supabase: se piden enlaces temporales al entrar */
-let GURL=LS.get('golf:gurl')||{};let gurlBusy=false;
-function guideSrc(G,n){const k=G.store+'h'+n+'.jpg',v=GURL[k];if(v&&v.exp>Date.now())return v.url;loadGuideUrls(G);return ''}
-async function loadGuideUrls(G){if(gurlBusy)return;const st=window.GolfStore;if(!st||!st.signedUrls)return;gurlBusy=true;
-  try{const paths=range(1,18).map(n=>G.store+'h'+n+'.jpg');const m=await st.signedUrls('guias',paths);const exp=Date.now()+6*24*3600e3;
-    Object.entries(m).forEach(([k,url])=>GURL[k]={url,exp});LS.set('golf:gurl',GURL);softRender()}catch(e){}finally{gurlBusy=false}}
-let guidePre={};function prefetchGuide(r){const G=guideOf(r);if(!G||guidePre[r.courseId])return;const s=guideSrc(G,r.list[0]);if(!s)return;guidePre[r.courseId]=1;setTimeout(()=>r.list.forEach(n=>{const u=guideSrc(G,n);if(u){const im=new Image();im.src=u}}),1500)}
 function pinXYd(p,dm){const s=Math.min(104/dm.w,122/dm.d),rx=dm.w*s/2,ry=dm.d*s/2,cy=144-ry;const y=144-Math.max(.5,Math.min(dm.d-.5,p.d))*s;
   const hw=rx*Math.sqrt(Math.max(0,1-((y-cy)/ry)**2));let x=60;if(p.s==='I'||p.s==='D'){const off=Math.min(hw,(p.l==null?hw/s/2:p.l)*s);x=p.s==='I'?60-hw+off:60+hw-off}return[x,y]}
-function guideCard(r,n){const G=guideOf(r);if(!G)return '';prefetchGuide(r);const src=guideSrc(G,n),o=!!S.guideOpen;
-  return `<section class="card guide"><button class="gtog" data-a="guide" aria-expanded="${o}"><span><b>Guía del hoyo</b><small>De ${esc(G.src)}</small></span><span class="lnk">${o?'Ocultar':'Ver'}</span></button>${o?`<button class="gimg" data-a="guideFull" aria-label="Ver la guía a pantalla completa">${src?`<img src="${src}" alt="Foto aérea del hoyo ${n} con distancias">`:`<span class="hint">Cargando la foto…</span>`}</button>`:''}</section>
-  ${S.guideFull?`<div class="gfull" role="dialog" aria-modal="true" aria-label="Guía del hoyo ${n}"><div class="gfbar"><b>Hoyo ${n}</b><span>Toca la foto para ${S.guideFull===2?'ajustarla':'ampliarla'}</span><button class="btn sm" data-a="guideClose">Cerrar</button></div><div class="gfsc"><img class="${S.guideFull===2?'z2':''}" src="${src||''}" alt="Foto aérea del hoyo ${n} con distancias" data-a="guideZoom"></div></div>`:''}`}
 function pinXY(p){const y=Math.max(20,Math.min(134,140-p.d*3.2));const hw=52*Math.sqrt(Math.max(0,1-((y-75)/69)**2));
   let x=60;if(p.s==='I'||p.s==='D'){const l=p.l==null?hw/3.2/2:p.l;const off=Math.max(0,hw-Math.min(hw,l*3.2));x=60+(p.s==='I'?-off:off)}return[x,y]}
 function greenSvg(p,small,n){const dm=gDims(n==null?S.hole:n),has=p&&p.d!=null;let fl='';

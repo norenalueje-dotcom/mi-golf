@@ -334,3 +334,11 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .ri .tag{justify-self:start;margin-top:4px}
 .lic{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.licn{margin:0;flex:1;min-width:180px}.lic .srow .btn{white-space:nowrap}
 .licn .lnk{background:none;border:0;color:var(--g);font:600 15px var(--body);padding:4px;cursor:pointer;text-decoration:underline}
+/* Libros de campo */
+.bkpick{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}.bkpick .chip{font-size:14px}
+.pgseg{margin:8px 0}
+.bkl{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:10px}.bkl li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}.bkl li:first-child{border-top:0;padding-top:0}.bkl .ri-c{display:grid;min-width:0}.bkl small{color:var(--mut)}
+.bkplan{display:grid;gap:12px;margin:12px 0}.bkh{display:grid;gap:6px}.bkth{display:flex;gap:8px;flex-wrap:wrap}
+.bkth figure{margin:0;width:104px;display:grid;gap:4px;position:relative}.bkth img{width:104px;height:auto;max-height:190px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff}
+.bkth figcaption{font-size:12px;color:var(--mut)}.bkth figure.off img{opacity:.3}.bkbt{display:flex;gap:4px}.bkbt .btn{min-height:32px;padding:2px 10px}
+.bkpick .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:600 14px var(--body);color:var(--ink);cursor:pointer}.bkpick .chip.on{background:var(--g);border-color:var(--g);color:#fff}
