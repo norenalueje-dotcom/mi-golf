@@ -146,6 +146,8 @@ const GolfStore = {
     async resolve(id, status) { const s = await GolfStore.auth.session(); const { error } = await sb.from('migolf_requests').update({ status, resolved_at: new Date().toISOString(), resolved_by: s && s.user.id }).eq('id', id); if (error) throw mapErr(error); },
     async remove(id) { const { error } = await sb.from('migolf_requests').delete().eq('id', id); if (error) throw mapErr(error); }
   },
+  // Licencias que ya están en el grupo de los sábados (lectura pública), para no tener que escribirla otra vez
+  async sabadosPlayers() { const { data, error } = await sb.from('sabados_docs').select('data').eq('col', 'jugadores'); if (error) return []; return (data || []).map(r => r.data).filter(Boolean); },
   // Datos públicos de la RFEG (función migolf-rfeg de Supabase): buscar clubes, leer un club, hándicap de una licencia
   async rfeg(action, body) {
     const { data, error } = await sb.functions.invoke('migolf-rfeg', { body: Object.assign({ action }, body || {}) });

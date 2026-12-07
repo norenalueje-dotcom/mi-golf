@@ -332,3 +332,5 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .rqm{list-style:none;margin:0;padding:0;display:grid;gap:8px}.rqm li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rqm li>span:first-child{flex:1;min-width:160px}
 .rq-pendiente{background:#fff4d6;color:#7a5500}.rq-aceptada{background:#e3f4e6;color:#1f6b33}.rq-rechazada{background:#fde4e1;color:#8a2a1e}
 .ri .tag{justify-self:start;margin-top:4px}
+.lic{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.licn{margin:0;flex:1;min-width:180px}.lic .srow .btn{white-space:nowrap}
+.licn .lnk{background:none;border:0;color:var(--g);font:600 15px var(--body);padding:4px;cursor:pointer;text-decoration:underline}
