@@ -5,11 +5,11 @@ const seg=(a,opts,cur)=>opts.map(([v,l])=>`<button data-a="${a}" data-v="${esc(v
 const syncLine=()=>`<p class="sync" id="sync">${esc(syncTxt())}</p>`;
 const TABS=[['jugar','Jugar'],['stats','Estadísticas'],['mas','Más']];
 
-function vLogin(){const L=S.login;return `<section class="card login"><h1>Mi golf</h1><p class="lbl">Entra con tu cuenta para ver y guardar tus vueltas en el móvil y en el ordenador.</p>
+function vLogin(){const L=S.login;if(L.mode==='up')return vSignup();return `<section class="card login"><h1>Mi golf</h1><p class="lbl">Entra con tu cuenta para ver y guardar tus vueltas en el móvil y en el ordenador.</p>
   <label class="fld"><span>Email</span><input class="in left" type="email" id="lgEmail" autocomplete="username" value="${esc(L.email||'')}"></label>
   <label class="fld"><span>Contraseña</span><input class="in left" type="password" id="lgPw" autocomplete="current-password"></label>
-  ${L.msg?`<p class="err" role="alert">${esc(L.msg)}</p>`:''}<button class="btn pri big" data-a="login"${L.busy?' disabled':''}>${L.busy?'Entrando…':'Entrar'}</button></section>`}
-function render(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';return}saveUi();const keepY=window.scrollY;
+  ${L.msg?`<p class="err" role="alert">${esc(L.msg)}</p>`:''}<button class="btn pri big" data-a="login"${L.busy?' disabled':''}>${L.busy?'Entrando…':'Entrar'}</button><button class="link" data-a="loginMode" data-v="up">¿No tienes cuenta? Crear una</button></section>`}
+function render(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';return}if(S.gate){app.innerHTML=vGate();tabsEl.innerHTML='';return}if(S.peek&&S.view!=='stats')S.peek=null;saveUi();const keepY=window.scrollY;
   tabsEl.innerHTML=TABS.map(([v,l])=>`<button data-a="tab" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${l}</button>`).join('');
   let html;
   if(S.view==='jugar'){const r=S.playId&&S.rounds[S.playId];if(!r)S.playId=null;html=r?(S.pinsView?vPins(r):vHole(r)):vStart()}
@@ -55,7 +55,9 @@ function vStart(){
     ${S.nr.type==='competicion'?'<p class="note">Modo competición: la app no te pide distancias con slope y esta vuelta no entra en las estadísticas hasta que la termines. La hoja de vueltas anteriores sí se puede consultar.</p>':''}
     ${c?'<button class="btn pri big" data-a="newRound">Empezar vuelta</button>':''}</section>`
    :`<section class="card"><h2>Primero, un campo</h2><p>Añade el campo con su par, hándicap y metros por barras. Puedes leerlo de una foto de la tarjeta.</p><button class="btn pri big" data-a="newCourse">Añadir campo</button></section>`;
-  return `<header class="hd"><h1>Mi golf</h1>${syncLine()}</header>${form}
+  const pend=isAdmin()&&S.users?S.users.filter(u=>u.status==='pending').length:0;if(isAdmin()&&!S.users)loadUsers();
+  const welcome=S.prof.hi==null&&!roundList().length&&!isAdmin()?`<section class="card startb"><div><h2>¡Bienvenida/o!</h2><p class="lbl">Antes de la primera vuelta, pon en Más tu hándicap, si juegas con valoración de damas o caballeros y tu bolsa de palos.</p></div><button class="btn pri" data-a="tab" data-v="mas">Ir a Más</button></section>`:'';
+  return `<header class="hd"><h1>Mi golf</h1>${syncLine()}</header>${pend?`<section class="card startb"><div><h2>${pend} cuenta${pend>1?'s':''} esperando</h2><p class="lbl">Alguien ha pedido entrar en la app.</p></div><button class="btn pri" data-a="tab" data-v="mas">Revisar</button></section>`:''}${welcome}${form}
   <section class="card"><h2>Vueltas</h2>${rs.length?`<ul class="rl">${rs.map(roundItem).join('')}</ul>`:'<p class="mut">Aún no hay vueltas apuntadas.</p>'}</section>`;
 }
 function roundItem(r){const t=roundTot(r);

@@ -47,7 +47,7 @@ function buildRef(){const rs=roundList().filter(r=>!(r.type==='competicion'&&!r.
 function sgCtx(base){if(base==='tour')return{k:1};if(base==='fem')return{k:K_FEM};return{k:K_FEM,ref:buildRef()}}
 const CATS=[['drive','Salida'],['app','Approach'],['atg','Juego corto'],['putt','Putt']];
 
-function statRounds(){const st=S.st;if(st.round&&st.round!=='all'&&S.rounds[st.round])return[S.rounds[st.round]];let rs=roundList().filter(r=>!(r.type==='competicion'&&!r.done));
+function statRounds(){const st=S.st,R=roundsSrc();if(st.round&&st.round!=='all'&&R[st.round])return[R[st.round]];let rs=roundList().filter(r=>!(r.type==='competicion'&&!r.done));
   if(st.type!=='all')rs=rs.filter(r=>r.type===st.type);if(st.course!=='all')rs=rs.filter(r=>r.courseId===st.course);
   return st.n==='all'?rs:rs.slice(0,+st.n)}
 const BUCK_S=[[0,100,'< 100'],[100,150,'100–150'],[150,200,'150–200'],[200,1e9,'200+']];
@@ -176,10 +176,10 @@ function evoTab(rs){const A=analyze(rs,{k:K_FEM}),per=A.per.slice().reverse();if
   const tbl=`<section class="card"><h2>Vuelta a vuelta</h2><p class="lbl">Golpes ganados (+) o perdidos (−) por vuelta frente a una pro. Toca una vuelta para verla entera.</p>
    <div class="tblw"><table class="sgtab evt"><thead><tr><th>Fecha</th><th>Golpes</th><th>Salida</th><th>Appr.</th><th>Corto</th><th>Putt</th><th>Total</th></tr></thead><tbody>${per.slice().reverse().map(p=>`<tr data-a="stRound" data-v="${esc(p.r.id)}" tabindex="0"><th>${esc(fdate(p.r.date).slice(0,-3))}<small>${esc((p.r.name||'').slice(0,14))}</small></th><td><b>${p.s}</b><small>${esc(fmtPar(p.s-p.par))}${p.h<18?' · '+p.h+'h':''}</small></td>${CATS.map(([c])=>cell(p,c)).join('')}${cell(p,'tot')}</tr>`).join('')}</tbody></table></div></section>`;
   return `<section class="card"><h2>Evolución</h2><div class="seg evs">${seg('stEv',EVO,k)}</div>${chart}<p class="hint">${k==='score'?'Golpes por vuelta (pasados a 18 hoyos si jugaste 9).':'Puntos: cada vuelta (verde, mejor que una pro; rojo, peor). Línea: media de las últimas 3.'} Siempre contra una pro femenina, para comparar vueltas de distintas épocas con la misma vara.</p></section>${trend}${tbl}`}
-function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base),all=roundList(),rs=statRounds(),one=!!(st.round&&st.round!=='all'&&S.rounds[st.round]),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
+function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base),all=roundList(),rs=statRounds(),one=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
   const cids=[...new Set(all.map(r=>r.courseId))];const cname=id=>(S.courses[id]&&S.courses[id].name)||(all.find(r=>r.courseId===id)||{}).course||'Campo';
   const tab=st.tab||'res';
-  const head=`<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>
+  const head=`<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>${peekBar()}
   <div class="stabs"><div class="seg">${seg('stTab',[['res','Resumen'],['evo','Evolución'],['drv','Salida'],['app','Approach'],['atg','Corto'],['putt','Putt']],tab)}</div></div>
   <section class="card filt">${tab==='evo'?'':`<div class="fld"><span>Comparar con</span><div class="seg wide">${seg('stBase',BASES,base)}</div></div>`}<div class="seg">${seg('stN',[['5','Últimas 5'],['10','10'],['20','20'],['all','Todas']],st.n)}</div><div class="seg">${seg('stType',[['all','Todas'],['entreno','Entreno'],['competicion','Competición']],st.type)}</div>
   <select data-c="st.course" aria-label="Campo"><option value="all">Todos los campos</option>${cids.map(id=>`<option value="${esc(id)}" ${id===st.course?'selected':''}>${esc(cname(id))}</option>`).join('')}</select>
@@ -239,6 +239,7 @@ function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base),all=roundList
 
 function vMas(){const cs=courseList();
   return `<header class="hd"><h1>Más</h1>${syncLine()}</header>
+  ${usersCard()}
   <section class="card" id="liveCard">${liveCardHtml()}</section>
   <section class="card"><h2>Tu hándicap</h2><p class="lbl">Se usa para calcular el hándicap de juego de cada barra con la fórmula de la RFEG. Si eres hándicap plus, escribe + delante.</p>
    <div class="two"><label class="fld"><span>Hándicap exacto</span><input class="in" inputmode="decimal" id="profHi" value="${esc(fmtHi(S.prof.hi))}" placeholder="p. ej. 8,4"></label>

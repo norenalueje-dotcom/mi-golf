@@ -23,7 +23,7 @@ function holeDone(r,n){const h=r&&r.holes[n];if(!h||!holePlayed(h))return false;
 const roundStarted=r=>!!(r&&(r.startedAt||r.done||r.list.some(n=>holePlayed(r.holes[n]))));
 const roundState=r=>r.done?'Terminada':roundStarted(r)?'En juego':'Preparada';
 const ensureHole=(r,n)=>(r.holes[n]=normHole(r.holes[n]));
-const roundList=()=>Object.values(S.rounds).filter(r=>r&&Array.isArray(r.list)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.createdAt||0)-(a.createdAt||0));
+const roundList=()=>Object.values(typeof roundsSrc==='function'?roundsSrc():S.rounds).filter(r=>r&&Array.isArray(r.list)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.createdAt||0)-(a.createdAt||0));
 const courseList=()=>Object.values(S.courses).filter(c=>c&&c.name).sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'));
 function roundTot(r){let n=0,sc=0,par=0,putts=0,pts=null,on=0,od=0,ok=0;const sm=strokesMap(r);for(const k of r.list){const h=r.holes[k];if(!holeDone(r,k))continue;n++;const s=score(h),p=(r.info[k-1]||{par:4}).par||4;sc+=s;par+=p;putts+=h.putts.length;if(sm)pts=(pts||0)+ptsOf(s,p,sm[k]);if(h.obj!=null){on++;od+=s-h.obj;if(s<=h.obj)ok++}}return{n,score:sc,vs:n?sc-par:null,putts,pts,on,od,ok}}
 const fmtPar=v=>v==null?'–':v===0?'par':(v>0?'+':'')+v;

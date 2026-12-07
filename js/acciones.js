@@ -167,7 +167,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'askDel':S.confirm={t:'¿Borrar esta vuelta? No se puede deshacer.',a:'delRound',id:d.id};break;
   case 'askDelCourse':S.confirm={t:'¿Borrar este campo? Las vueltas que ya jugaste en él se conservan.',a:'delCourse',id:S.edit&&S.edit.id};break;
   case 'no':S.confirm=null;break;
-  case 'yes':{const c=S.confirm;S.confirm=null;if(!c)break;if(c.a==='logout2'){writeCache();window.storeReady.then(st=>st.auth.signOut()).finally(()=>{['golf:cache','golf:del','golf:gurl'].forEach(k=>localStorage.removeItem(k));location.reload()});return}if(c.a==='delRound'){remove('rounds',c.id);if(S.playId===c.id)S.playId=null;toast('Vuelta borrada')}else{remove('courses',c.id);S.edit=null;S.mas='main';toast('Campo borrado')}break}
+  case 'yes':{const c=S.confirm;S.confirm=null;if(!c)break;if(c.a==='logout2'){writeCache();window.storeReady.then(st=>st.auth.signOut()).finally(()=>{['golf:cache','golf:del','golf:gurl','golf:ui','golf:gps'].forEach(k=>localStorage.removeItem(k));location.reload()});return}if(c.a==='delRound'){remove('rounds',c.id);if(S.playId===c.id)S.playId=null;toast('Vuelta borrada')}else{remove('courses',c.id);S.edit=null;S.mas='main';toast('Campo borrado')}break}
   case 'hojaMode':S.hoja.mode=d.v;break;case 'hojaHole':S.hoja.hole=+d.n;break;
   case 'stN':S.st.n=d.v;break;case 'stBase':S.st.base=d.v;break;case 'stTab':S.st.tab=d.v;render();window.scrollTo(0,0);return;case 'stEv':S.st.ev=d.v;break;case 'stRound':S.st.round=d.v;S.st.tab='res';render();window.scrollTo(0,0);return;case 'stType':S.st.type=d.v;break;
   case 'newCourse':S.view='mas';S.mas='edit';S.edit=newCourseState();render();window.scrollTo(0,0);return;

@@ -33,7 +33,7 @@ function liveTick(){if(LIVE.pend)return;const r=S.playId&&S.rounds[S.playId];if(
 
 /* ---------- tarjeta en «Más» ---------- */
 function liveCardHtml(){const c=liveCfg();
-  if(!c)return `<h2>Seguimiento en directo</h2><p>Crea un enlace para que otras personas (tu padre, Jaime…) vean desde su móvil tu vuelta en curso: cuántas llevas, el mapa del hoyo con tus golpes y, si quieres, dónde estás.</p><p class="hint">Solo quien tenga el enlace puede verla. Puedes cortarlo cuando quieras.</p><button class="btn pri" data-a="liveNew">Crear enlace</button>`;
+  if(!c)return `<h2>Seguimiento en directo</h2><p>Crea un enlace para que otras personas (familia, amigos…) vean desde su móvil tu vuelta en curso: cuántas llevas, el mapa del hoyo con tus golpes y, si quieres, dónde estás.</p><p class="hint">Solo quien tenga el enlace puede verla. Puedes cortarlo cuando quieras.</p><button class="btn pri" data-a="liveNew">Crear enlace</button>`;
   const url=liveUrl(c.code),r=LIVE.rid&&S.rounds[LIVE.rid]||S.playId&&S.rounds[S.playId];
   return `<h2>Seguimiento en directo</h2><p class="lbl">Enlace activo. Quien lo abra ve la vuelta que estés jugando.</p>
    <input class="in left" readonly value="${esc(url)}" aria-label="Enlace de seguimiento" id="liveUrl">

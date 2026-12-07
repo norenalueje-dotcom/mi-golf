@@ -9,7 +9,7 @@ function loadCache(){const c=LS.get('golf:cache');
     if(u.hoja)Object.assign(S.hoja,u.hoja);if(u.st)Object.assign(S.st,u.st);
     if(u.nr){S.nr.course=u.nr.course||'';S.nr.tee=u.nr.tee||'';S.nr.type=u.nr.type==='competicion'?'competicion':'entreno'}}}
 let cacheT=0;
-const writeCache=()=>{clearTimeout(cacheT);LS.set('golf:cache',{courses:S.courses,rounds:S.rounds,bag:S.bag,bagAt:S.bagAt,prof:S.prof})};
+const writeCache=()=>{clearTimeout(cacheT);LS.set('golf:cache',{uid:S.uid||null,courses:S.courses,rounds:S.rounds,bag:S.bag,bagAt:S.bagAt,prof:S.prof})};
 function cacheSoon(){clearTimeout(cacheT);cacheT=setTimeout(writeCache,250)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')writeCache()});window.addEventListener('pagehide',writeCache);
 function saveUi(){LS.set('golf:ui',{view:S.view,playId:S.playId,hole:S.hole,hoja:S.hoja,st:S.st,nr:{course:S.nr.course,tee:S.nr.tee,type:S.nr.type}})}
@@ -21,7 +21,7 @@ function objFor(col,id){return col==='rounds'?S.rounds[id]:col==='courses'?S.cou
 function queueSave(col,id,delay=700){cacheSoon();if(!db)return;const k=col+'/'+id;const q=Q[k]||(Q[k]={busy:false,again:false,t:0});clearTimeout(q.t);q.t=setTimeout(()=>flush(col,id),delay);if(S.ready)setSync('guardando')}
 async function flush(col,id,retried){const k=col+'/'+id,q=Q[k];if(q.busy){q.again=true;return}
   const o=objFor(col,id);if(!o)return;q.busy=true;const at=o.updatedAt;
-  try{await db.doc(k).set(clean(o));if(o.updatedAt===at&&o._dirty)delete o._dirty;cacheSoon();if(S.ready)setSync('ok')}
+  try{await db.doc(k).set(clean(o));if(o.updatedAt===at&&o._dirty)delete o._dirty;if(col==='courses'){if(o._cat)delete o._cat;if(isAdmin()&&window.GolfStore&&window.GolfStore.catalog)window.GolfStore.catalog.put(id,catClean(o)).catch(()=>{})}cacheSoon();if(S.ready)setSync('ok')}
   catch(e){const c=e&&e.code;
     if(c==='unavailable'&&!retried){q.busy=false;setTimeout(()=>flush(col,id,true),1500+Math.random()*1500);return}
     setSync(c==='invalid_argument'?'solo lectura':c==='quota_exceeded'?'lleno':'sin conexión')}
@@ -45,7 +45,7 @@ function subscribe(){
     db.collection(col).onSnapshot(snap=>{let ch=false;
       for(const c of snap.docChanges())if(mergeDoc(col,c))ch=true;
       if(!snap.metadata.fromCache&&!first[col]){first[col]=true;const ids=new Set(snap.docs.map(d=>d.id));
-        for(const id in S[col])if(!ids.has(id)&&!S[col][id]._dirty){delete S[col][id];ch=true}
+        for(const id in S[col])if(!ids.has(id)&&!S[col][id]._dirty&&!S[col][id]._cat){delete S[col][id];ch=true}
         done()}
       if(ch){cacheSoon();softRender()}
     },()=>{clearTimeout(timer);setSync('sin conexión')});}

@@ -111,7 +111,24 @@ const GolfStore = {
   auth: {
     async session() { const { data } = await sb.auth.getSession(); return data.session || null; },
     async signIn(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; return data.session; },
-    async signOut() { await sb.auth.signOut(); }
+    async signOut() { await sb.auth.signOut(); },
+    async signUp(email, password, name) { const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name } } }); if (error) throw error; return data; }
+  },
+  // Mi golf con varias cuentas: perfil (pendiente / aprobada / bloqueada), administración y catálogo común de campos
+  async profile() {
+    const s = await this.auth.session(); if (!s) return null;
+    const { data, error } = await sb.from('migolf_profiles').select('*').eq('user_id', s.user.id).maybeSingle();
+    if (error) { if (/PGRST205|42P01/.test(String(error.code)) || /does not exist|schema cache/i.test(error.message || '')) return { legacy: true, status: 'approved', user_id: s.user.id }; throw mapErr(error); }
+    return data || { missing: true, status: 'pending', user_id: s.user.id };
+  },
+  admin: {
+    async list() { const { data, error } = await sb.from('migolf_profiles').select('*').order('created_at', { ascending: true }); if (error) throw mapErr(error); return data || []; },
+    async setStatus(uid, status) { const { error } = await sb.rpc('migolf_set_status', { p_user: uid, p_status: status }); if (error) throw mapErr(error); },
+    async docs(uid) { const { data, error } = await sb.from('migolf_docs').select('col,id,data').eq('user_id', uid); if (error) throw mapErr(error); return data || []; }
+  },
+  catalog: {
+    async list() { const { data, error } = await sb.from('migolf_catalog').select('id,data'); if (error) throw mapErr(error); return data || []; },
+    async put(id, data) { const { error } = await sb.from('migolf_catalog').upsert({ id, data, updated_at: new Date().toISOString() }, { onConflict: 'id' }); if (error) throw mapErr(error); }
   },
   // Mi golf: datos privados de la usuaria que ha entrado
   async migolf() {
