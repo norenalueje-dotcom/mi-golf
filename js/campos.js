@@ -133,9 +133,8 @@ const RFEG_HCP='https://rfegolf.es/aprende-mejora/consulta-handicap';
 async function hiOpenRfeg(){let lic=S.prof.lic||'';const el=document.getElementById('profLic');if(el)lic=el.value;lic=String(lic).trim().toUpperCase().replace(/\s+/g,'');
   if(lic&&!/^[A-Z0-9]{4,20}$/.test(lic)){toast('Revisa el número de licencia');return}
   if(lic&&lic!==S.prof.lic){S.prof.lic=lic;S.bagAt=Date.now();queueSave('settings','main',60)}
-  S.licEdit=false;window.open(RFEG_HCP,'_blank','noopener');
-  if(lic&&navigator.clipboard)try{await navigator.clipboard.writeText(lic);toast('Licencia copiada: pégala en el buscador de la RFEG')}catch(e){}
-  render()}
+  S.licEdit=false;if(lic&&navigator.clipboard){navigator.clipboard.writeText(lic).catch(()=>{});toast('Licencia copiada: pégala en el buscador de la RFEG')}
+  window.open(RFEG_HCP,'_blank','noopener');render()}
 function hiRfegHtml(){licGuess();const lic=S.prof.lic,edit=!lic||S.licEdit;
   const btn=`<button class="btn" data-a="cpHi">Ver mi hándicap en la RFEG</button>`;
   return `<div class="lic">${edit?`<div class="srow"><label class="fld grow"><span>Licencia RFEG</span><input class="in left" id="profLic" value="${esc(lic||'')}" placeholder="Tu número de licencia" autocomplete="off" autocapitalize="characters" inputmode="text"></label>${btn}</div>`
