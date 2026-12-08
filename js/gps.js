@@ -13,6 +13,9 @@ function hav(a,b){const R=6371000,t=Math.PI/180,dLa=(b[0]-a[0])*t,dLo=(b[1]-a[1]
   const x=Math.sin(dLa/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(x)))}
 const courseOf=r=>r&&S.courses[r.courseId]||null;
 function greenPts(r,n){const c=courseOf(r);return c&&c.gps&&c.gps[n]||null}
+/* Cuántos greenes tienen el centro marcado: para avisar de un vistazo si el campo ya sirve para el GPS */
+function greensDone(c){const N=c&&(c.n||c.holes&&c.holes.length)||18;let k=0;for(let n=1;n<=N;n++)if(c&&c.gps&&c.gps[n]&&c.gps[n].c)k++;return{k,N}}
+function gpsTag(c){const{k,N}=greensDone(c);return k>=N?'<span class="gtag ok" title="Todos los greenes marcados">📍 GPS</span>':`<span class="gtag${k?' half':''}" title="Greenes marcados">📍 ${k}/${N}</span>`}
 const myLL=()=>GPS.pos?[GPS.pos.lat,GPS.pos.lon]:null;
 /* Distancias desde donde estás. Sin entrada/fondo marcados, se estiman con la profundidad del green de tu libro. */
 function gpsDist(r,n,at){const g=greenPts(r,n),me=at||myLL();if(!g||!g.c||!me)return null;
@@ -112,8 +115,12 @@ function mapEl(){let ov=document.getElementById('mapov');if(ov)return ov;ov=docu
 async function wakeOn(){try{if(navigator.wakeLock&&!MAP.wake){MAP.wake=await navigator.wakeLock.request('screen');MAP.wake.addEventListener('release',()=>{MAP.wake=null})}}catch(e){}}
 function wakeOff(){try{if(MAP.wake)MAP.wake.release()}catch(e){}MAP.wake=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&MAP.open)wakeOn()});
-async function mapOpen(){const r=S.playId&&S.rounds[S.playId];if(!r)return;if(!courseOf(r)){toast('No encuentro el campo de esta vuelta');return}
-  MAP.open=true;MAP.n=S.hole;const g=greenPts(r,MAP.n);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;MAP.follow=true;MAP.lastFit=null;
+/* El mapa trabaja sobre la vuelta en juego o, desde Más › Campos, sobre un campo sin vuelta (para marcar greenes y salidas en casa) */
+const mapR=()=>MAP.r||(S.playId&&S.rounds[S.playId])||null;
+function courseMapRound(cid){const c=S.courses[cid];if(!c)return null;const N=c.n||c.holes.length||18;
+  return{id:'__map',courseId:cid,list:range(1,N),holes:{},info:range(1,N).map(n=>({par:(c.holes[n-1]||{}).par||4,hcp:(c.holes[n-1]||{}).hcp??null})),tee:(c.tees[0]||{}).name||''}}
+async function mapOpen(cid){MAP.r=cid?courseMapRound(cid):null;const r=mapR();if(!r)return;if(!courseOf(r)){toast('No encuentro el campo de esta vuelta');return}
+  MAP.open=true;MAP.n=MAP.r?(r.list.find(n=>!(greenPts(r,n)||{}).c)||r.list[0]):S.hole;const g=greenPts(r,MAP.n);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;MAP.follow=true;MAP.lastFit=null;
   const ov=mapEl();ov.hidden=false;document.body.classList.add('noscroll');mapPaint();gpsAfter();wakeOn();
   try{await loadLeaflet()}catch(e){document.getElementById('lmap').innerHTML='<p class="hint">No se ha podido cargar el mapa. Revisa la conexión y vuelve a abrirlo.</p>';return}
   if(!MAP.open)return;
@@ -123,7 +130,7 @@ async function mapOpen(){const r=S.playId&&S.rounds[S.playId];if(!r)return;if(!c
     MAP.lay=L.layerGroup().addTo(MAP.m);MAP.m.on('click',e=>mapTap([e.latlng.lat,e.latlng.lng]));
     MAP.m.on('dragstart',()=>{MAP.follow=false;mapFolBtn()})}
   setTimeout(()=>{if(MAP.m){MAP.m.invalidateSize();mapCenter(true);mapPaint()}},30)}
-function mapClose(){MAP.open=false;wakeOff();const ov=document.getElementById('mapov');if(ov)ov.hidden=true;document.body.classList.remove('noscroll');gpsAfter();softRender()}
+function mapClose(){MAP.open=false;MAP.r=null;wakeOff();const ov=document.getElementById('mapov');if(ov)ov.hidden=true;document.body.classList.remove('noscroll');gpsAfter();softRender()}
 function mapFolBtn(){const b=document.getElementById('mapFol');if(b)b.hidden=MAP.follow||!myLL()}
 /* Encuadre: tú y el green del hoyo (si estás cerca); si no, el green */
 /* Rumbo de un punto a otro (grados desde el norte, en sentido horario) */
@@ -145,7 +152,7 @@ function setDir(b,anim){if(!canRot())return;const cur=MAP.m.getBearing(),want=(3
 function frame(pts,anim){const sz=MAP.m.getSize(),lat=pts[0][0];let best=19;
   if(pts.length>1){let D=0;for(const a of pts)for(const b of pts)D=Math.max(D,hav(a,b));const mpp=Math.max(D,30)/Math.max(120,sz.y-110);best=Math.min(19,Math.log2(156543.03392*Math.cos(lat*Math.PI/180)/mpp))}
   const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]),c=[(Math.min(...la)+Math.max(...la))/2,(Math.min(...lo)+Math.max(...lo))/2];MAP.m.setView(c,best,{animate:!!anim})}
-function mapCenter(first){const r=S.rounds[S.playId];if(!r||!MAP.m)return;const n=MAP.n,g=greenPts(r,n)||{},me=myLL();
+function mapCenter(first){const r=mapR();if(!r||!MAP.m)return;const n=MAP.n,g=greenPts(r,n)||{},me=myLL();
   if(g.c){const dir=holeDir(r,n),gp=[g.c,g.f,g.b].filter(Boolean);
     if(dir&&dir.keep){if(MAP.dirN!==n){setDir(dir.base?dir.base.b:0);MAP.dirN=n}MAP.lastFit=me;frame(gp.concat(me?[me]:[]),!first);return}
     setDir(dir?dir.b:0,!first);MAP.dirN=n;
@@ -158,7 +165,7 @@ function mapCenter(first){const r=S.rounds[S.playId];if(!r||!MAP.m)return;const 
 /* Al moverte, el mapa te sigue (salvo que lo hayas movido con el dedo) */
 function mapFollowTick(){if(!MAP.open||!MAP.m||!MAP.follow||MAP.mode!=='medir')return;const me=myLL();if(!me)return;
   if(!MAP.lastFit||hav(me,MAP.lastFit)>8)mapCenter(false)}
-function mapTap(ll){const r=S.rounds[S.playId];if(!r)return;
+function mapTap(ll){const r=mapR();if(!r)return;
   if(MAP.mode==='medir'){MAP.meas=ll;mapPaint();return}
   setGreenPt(r,MAP.n,MAP.mode,ll);
   if(MAP.mode==='c'){const g=greenPts(r,MAP.n);if(!(g&&g.f&&g.b))toast('Centro guardado. Entrada y fondo son opcionales');else toast('Centro guardado')}else toast(GPS_K[MAP.mode]+' guardado');
@@ -166,16 +173,16 @@ function mapTap(ll){const r=S.rounds[S.playId];if(!r)return;
 function setGreenPt(r,n,k,ll){const c=courseOf(r);if(!c)return;c.gps=c.gps&&typeof c.gps==='object'?c.gps:{};const g=c.gps[n]=c.gps[n]||{};
   if(ll)g[k]=[+ll[0].toFixed(6),+ll[1].toFixed(6)];else delete g[k];if(!Object.keys(g).length)delete c.gps[n];
   c.updatedAt=Date.now();c._dirty=true;queueSave('courses',c.id,300)}
-function mapPaint(){const r=S.rounds[S.playId];if(!r||!MAP.open)return;const n=MAP.n,g=greenPts(r,n)||{},me=myLL();
+function mapPaint(){const r=mapR();if(!r||!MAP.open)return;const n=MAP.n,g=greenPts(r,n)||{},me=myLL();
   const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.innerHTML!==v)e.innerHTML=v};
   set('mapTitle','Hoyo '+n+' · Par '+((r.info[n-1]||{}).par||4));
   const d=g.c?gpsDist(r,n):null;
-  set('mapDist',d?distBoxes(d,g,Date.now()-GPS.pos.t>30000)+(n===S.hole?shotRow(r,n,d):''):'');
+  set('mapDist',d?distBoxes(d,g,Date.now()-GPS.pos.t>30000)+(n===S.hole&&!MAP.r?shotRow(r,n,d):''):'');
   set('mapSeg',[['medir','Medir'],['t','Salida'],['c','Centro'],['f','Entrada'],['b','Fondo']].map(([v,l])=>`<button data-a="mapMode" data-v="${v}" aria-pressed="${MAP.mode===v}">${l}${v!=='medir'&&g[v]?' ✓':''}</button>`).join(''));
   let info='';
   if(MAP.mode==='medir'){
     if(MAP.meas){const toC=g.c?hav(MAP.meas,g.c):null,fromMe=me?hav(me,MAP.meas):null;
-      info=`<p>${fromMe!=null?`Hasta el punto: <b>${m0(fromMe)} m</b>`:''}${fromMe!=null&&toC!=null?' · ':''}${toC!=null?`Del punto al centro: <b>${m0(toC)} m</b>`:''} <button class="link inl" data-a="mapMeasOff">Quitar</button></p><div class="mrow"><button class="btn sm" data-a="mapShotHere">Poner aquí ${(()=>{const hh=r.holes[n]||{shots:[]},k=shotTarget(hh);return k===0?'la salida':'el golpe '+(k+1)})()}</button></div>`}
+      info=`<p>${fromMe!=null?`Hasta el punto: <b>${m0(fromMe)} m</b>`:''}${fromMe!=null&&toC!=null?' · ':''}${toC!=null?`Del punto al centro: <b>${m0(toC)} m</b>`:''} <button class="link inl" data-a="mapMeasOff">Quitar</button></p><div class="mrow"${MAP.r?' hidden':''}><button class="btn sm" data-a="mapShotHere">Poner aquí ${(()=>{const hh=r.holes[n]||{shots:[]},k=shotTarget(hh);return k===0?'la salida':'el golpe '+(k+1)})()}</button></div>`}
     else info=`<p class="hint">${g.c?'Toca un punto del mapa (una calle, un búnker…) para ver cuánto hay hasta él y de él al green.':'Este green no está marcado: elige «Centro» y tócalo en el mapa.'}</p>`}
   else info=`<p>Toca en el mapa ${MAP.mode==='t'?'la <b>salida</b> (tus barras)':MAP.mode==='c'?'el <b>centro</b>':MAP.mode==='f'?'la <b>entrada</b> (el borde delantero)':'el <b>fondo</b> (el borde de atrás)'} ${MAP.mode==='t'?'':'del green '}del hoyo ${n}. Amplía con dos dedos para afinar.</p>
     <div class="mrow">${me?`<button class="btn sm" data-a="mapHere">Usar mi posición${GPS.pos?' (±'+Math.round(GPS.pos.acc)+' m)':''}</button>`:''}${g[MAP.mode]?`<button class="btn sm danger" data-a="mapClear">Borrar ${GPS_K[MAP.mode].toLowerCase()}</button>`:''}</div>`;
@@ -205,15 +212,15 @@ function gpsAct(a,d){const r=S.playId&&S.rounds[S.playId];
   case 'gpsHelp':GPS.help=!GPS.help;gpsTick(true);return;
   case 'gpsShot':{if(!r||!GPS.pos)return;const n=S.hole,i=placeShot(r,n,myLL(),GPS.pos.acc);render();gpsTick(true);if(MAP.open)mapPaint();else requestAnimationFrame(()=>{const c=app.querySelectorAll('.shot')[i];if(c)c.scrollIntoView({behavior:'smooth',block:'start'})});return}
   case 'gpsGreen':if(!r||!GPS.pos)return;placeGreen(r,S.hole,myLL());render();gpsTick(true);if(MAP.open)mapPaint();return;
-  case 'mapShotHere':if(!r||!MAP.meas)return;placeShot(r,MAP.n,MAP.meas,null);MAP.meas=null;render();mapPaint();return;
-  case 'mapOpen':mapOpen();return;case 'mapClose':mapClose();return;
+  case 'mapShotHere':if(!r||MAP.r||!MAP.meas)return;placeShot(r,MAP.n,MAP.meas,null);MAP.meas=null;render();mapPaint();return;
+  case 'mapOpen':mapOpen(d.c||null);return;case 'mapClose':mapClose();return;
   case 'mapMode':MAP.mode=d.v;MAP.meas=null;mapPaint();return;
   case 'mapMeasOff':MAP.meas=null;mapPaint();return;
   case 'mapFollow':MAP.follow=true;MAP.lastFit=null;mapCenter(false);mapFolBtn();return;
   /* Cambiar de hoyo en el mapa también cambia el hoyo de la vuelta */
-  case 'mapHole':{if(!r)return;const i=r.list.indexOf(MAP.n)+Number(d.v);if(i<0||i>=r.list.length)return;MAP.n=r.list[i];S.hole=MAP.n;S.guideFull=0;S.pinsView=false;
-    const g=greenPts(r,MAP.n);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;MAP.follow=true;MAP.lastFit=null;render();mapPaint();mapCenter(false);return}
-  case 'mapHere':{const me=myLL();if(!r||!me)return;mapTap(me);return}
-  case 'mapClear':if(!r)return;setGreenPt(r,MAP.n,MAP.mode,null);toast(GPS_K[MAP.mode]+' borrado');mapPaint();return}}
+  case 'mapHole':{const R=mapR();if(!R)return;const i=R.list.indexOf(MAP.n)+Number(d.v);if(i<0||i>=R.list.length)return;MAP.n=R.list[i];if(!MAP.r){S.hole=MAP.n;S.guideFull=0;S.pinsView=false}
+    const g=greenPts(R,MAP.n);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;MAP.follow=true;MAP.lastFit=null;render();mapPaint();mapCenter(false);return}
+  case 'mapHere':{const me=myLL();if(!mapR()||!me)return;mapTap(me);return}
+  case 'mapClear':if(!mapR())return;setGreenPt(mapR(),MAP.n,MAP.mode,null);toast(GPS_K[MAP.mode]+' borrado');mapPaint();return}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;if(/^(gps|map)/.test(a))gpsAct(a,b.dataset)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MAP.open)mapClose()});
