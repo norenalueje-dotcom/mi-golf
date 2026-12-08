@@ -31,7 +31,13 @@ function holeSG(h,info,ctx){ctx=ctx||{k:1};const kk=ctx.k||1;const par=info.par|
     x.cat=x.putt?'putt':(x.lie==='tee'&&par>=4)?'drive':(x.d!=null&&x.d<=ATG_M)?'atg':'app';
     const st=expStrokes(x.lie,x.d,kk),en=nx?expStrokes(nx.lie,nx.d,kk):0;
     x.sg=st==null||en==null?null:st-en-1-x.pen;x.endD=nx?nx.d:0;x.endLie=nx?nx.lie:'holed'});
+  /* Golpes sin distancia apuntada: se cuentan juntos con los de alrededor (desde el último sitio conocido hasta el siguiente)
+     y el resultado se reparte a partes iguales, para que no se pierda ningún golpe en las áreas. */
+  for(let a=0;a<seq.length;a++){if(seq[a].sg!=null)continue;let b=a;while(b+1<seq.length&&seq[b+1].sg==null)b++;
+    const st=expStrokes(seq[a].lie,seq[a].d,kk),nb=seq[b+1],en=nb?expStrokes(nb.lie,nb.d,kk):0;
+    if(st!=null&&en!=null){let pen=0;for(let i=a;i<=b;i++)pen+=seq[i].pen;const v=(st-en-(b-a+1)-pen)/(b-a+1);for(let i=a;i<=b;i++){seq[i].sg=v;seq[i].est=true}}a=b}
   const s=score(h),e0=expStrokes('tee',sh[0]&&sh[0].b!=null&&par===3?sh[0].b:info.m,kk);let total=e0==null||s==null?null:e0-s;
+  if(seq.length&&seq.every(x=>x.sg!=null))total=seq.reduce((a,x)=>a+x.sg,0);
   if(ctx.ref){let adj=0;seq.forEach(x=>{if(x.sg!=null){const v=ctx.ref(x);x.sg-=v;adj+=v}});if(total!=null)total-=adj}
   return{seq,total}}
 /* Referencias: Tour PGA (tabla publicada), pro femenina (misma tabla con distancias × 0,86, relación de distancia de drive LPGA/PGA 2025)
@@ -40,12 +46,14 @@ const K_FEM=0.86;
 const BASES=[['me','Tu media'],['fem','Pro femenina'],['tour','Tour PGA']];
 const BASE_L={me:'contra tu media',fem:'contra una pro femenina (aprox.)',tour:'contra el Tour PGA'};
 const refKey=x=>x.cat+'|'+(x.d==null?'n':x.cat==='app'?bucket(BUCK_S,x.d):x.cat==='atg'?bucket(BUCK_G,x.d):x.cat==='putt'?bucket(BUCK_P,x.d):0);
-function buildRef(){const rs=roundList().filter(r=>!(r.type==='competicion'&&!r.done)),sum={},cnt={},cs={},cc={};let rounds=0;
+function buildRef(rs0){const rs=rs0||roundList().filter(r=>!(r.type==='competicion'&&!r.done)),sum={},cnt={},cs={},cc={};let rounds=0;
   for(const r of rs){let any=false;for(const n of r.list){const h=r.holes[n];if(!holePlayed(h))continue;any=true;
     holeSG(h,r.info[n-1]||{par:4},{k:K_FEM}).seq.forEach(x=>{if(x.sg==null)return;const key=refKey(x);sum[key]=(sum[key]||0)+x.sg;cnt[key]=(cnt[key]||0)+1;cs[x.cat]=(cs[x.cat]||0)+x.sg;cc[x.cat]=(cc[x.cat]||0)+1})}if(any)rounds++}
   const val=key=>{const c=key.split('|')[0],cm=cc[c]?cs[c]/cc[c]:0,n=cnt[key]||0;return((sum[key]||0)+TB_K*cm)/(n+TB_K)};
   const f=x=>val(refKey(x));f.rounds=rounds;f.val=val;f.sum=sum;f.cnt=cnt;f.cs=cs;f.cc=cc;return f}
-function sgCtx(base){if(base==='tour')return{k:1};if(base==='fem')return{k:K_FEM};return{k:K_FEM,ref:buildRef()}}
+function sgCtx(base,rs){if(base==='tour')return{k:1};if(base==='fem')return{k:K_FEM};return{k:K_FEM,ref:buildRef(rs)}}
+/* Vueltas del filtro (últimas N, tipo, campo) sin fijarse en la vuelta elegida: con ellas se calcula «tu media». */
+function refRounds(){const st=S.st,R=st.round;st.round='all';const rs=statRounds();st.round=R;return rs}
 const CATS=[['drive','Salida'],['app','Approach'],['atg','Juego corto'],['putt','Putt']];
 
 function statRounds(){const st=S.st,R=roundsSrc();if(st.round&&st.round!=='all'&&R[st.round])return[R[st.round]];let rs=roundList().filter(r=>!(r.type==='competicion'&&!r.done));
@@ -72,21 +80,21 @@ function analyze(rs,ctx){
       const H=holeSG(h,info,ctx);if(H.total!=null){A.sgTot+=H.total;A.sgTotH++;rTot+=H.total;rTotH++}
       let atgN=0,firstATG=-1,stroke=0;
       H.seq.forEach((x,k)=>{stroke+=1+x.pen;A.shotsN++;if(x.sg!=null){A.shotsOk++;A.sg[x.cat]+=x.sg;A.sgN[x.cat]++;rs_[x.cat]+=x.sg}
-        if(!x.putt&&x.sg!=null)A.shots.push({x,r,n,par});
+        if(!x.putt&&x.sg!=null&&!x.est)A.shots.push({x,r,n,par});
         if(x.cat==='drive'&&x.i===0){const t=x.s;if(t.miss){A.drv.n++;const big=x.pen||(x.next&&x.next.lie==='recovery');if(t.miss==='O')A.drv.fw++;else if(t.miss.includes('W'))A.drv.l++;else if(t.miss.includes('E'))A.drv.r++;if(!big)A.drv.inplay++;else A.drv.big++}
-          if(t.club){const C=A.drv.clubs[t.club]||(A.drv.clubs[t.club]={n:0,fw:0,sg:0,sgN:0,m:{},dist:[]});C.n++;if(t.miss==='O')C.fw++;if(t.miss)C.m[t.miss]=(C.m[t.miss]||0)+1;if(x.sg!=null){C.sg+=x.sg;C.sgN++}
+          if(t.club){const C=A.drv.clubs[t.club]||(A.drv.clubs[t.club]={n:0,fw:0,sg:0,sgN:0,m:{},dist:[]});C.n++;if(t.miss==='O')C.fw++;if(t.miss)C.m[t.miss]=(C.m[t.miss]||0)+1;if(x.sg!=null&&!x.est){C.sg+=x.sg;C.sgN++}
             {const g=typeof shotLen==='function'?shotLen(h,0):null;if(g!=null&&g>40)C.dist.push(g);else if(x.d!=null&&x.next&&x.next.d!=null&&!x.pen){const dd=x.d-x.next.d;if(dd>40)C.dist.push(dd)}}}}
         if(x.cat==='app'){A.app.n++;const onG=x.endLie==='green'||x.endLie==='holed';if(onG&&x.endD<=3)A.app.in3++;if(onG&&x.endD<=10)A.app.in10++;
           if(x.d!=null){const b=A.app.buck[bucket(BUCK_S,x.d)];b.n++;if(onG)b.g++;if(x.sg!=null){b.sg+=x.sg;b.sgN++}if(x.endD!=null)b.prox.push(x.endD)}
           if(x.s.miss&&x.s.miss!=='O'&&x.s.miss!=='F')A.app.m[x.s.miss]=(A.app.m[x.s.miss]||0)+1;if(x.s.miss==='O')A.app.m.O=(A.app.m.O||0)+1;
-          if(x.s.club){const C=A.app.clubs[x.s.club]||(A.app.clubs[x.s.club]={n:0,g:0,sg:0,sgN:0,m:{},dist:[]});C.n++;if(onG)C.g++;if(x.s.miss)C.m[x.s.miss]=(C.m[x.s.miss]||0)+1;if(x.sg!=null){C.sg+=x.sg;C.sgN++}if(onG&&x.d!=null)C.dist.push(x.d)}}
+          if(x.s.club){const C=A.app.clubs[x.s.club]||(A.app.clubs[x.s.club]={n:0,g:0,sg:0,sgN:0,m:{},dist:[]});C.n++;if(onG)C.g++;if(x.s.miss)C.m[x.s.miss]=(C.m[x.s.miss]||0)+1;if(x.sg!=null&&!x.est){C.sg+=x.sg;C.sgN++}if(onG&&x.d!=null)C.dist.push(x.d)}}
         if(x.cat==='atg'){atgN++;if(x.lie==='sand'&&x.sg!=null){A.atg.sand.sg+=x.sg;A.atg.sand.n++}if(firstATG<0){firstATG=k;const rest=H.seq.length-k;A.atg.udN++;if(rest<=2)A.atg.ud++;if(x.lie==='sand'){A.atg.ssN++;if(rest<=2)A.atg.ss++}}
           const L=A.atg.lie[x.lie]||(A.atg.lie[x.lie]={n:0,sg:0,sgN:0,prox:[],miss:0});L.n++;if(x.sg!=null){L.sg+=x.sg;L.sgN++}const onG=x.endLie==='green'||x.endLie==='holed';if(onG)L.prox.push(x.endD);else L.miss++;
           const b=A.atg.buck[bucket(BUCK_G,x.d)];b.n++;if(x.sg!=null){b.sg+=x.sg;b.sgN++}if(onG)b.prox.push(x.endD)}
         if(x.putt){const b=A.pt.buck[bucket(BUCK_P,x.d)];b.n++;if(!x.next){b.y++;if(Number.isFinite(x.d)){A.pt.made+=x.d;A.pt.madeN++;A.pt.madeMax=Math.max(A.pt.madeMax,x.d)}}if(x.j===0&&Number.isFinite(x.d)){A.pt.first+=x.d;A.pt.firstN++}if(x.sg!=null)b.sg+=x.sg;if(x.next)b.leave.push(x.next.d);if(x.j===0){b.first++;if(np>=3)b.three++}}});
       if(atgN>=2)A.kill.chips++;
       const ap=H.seq.find((x,k)=>x.cat==='app'&&x.d!=null&&x.d<=150&&k<=par-3);if(ap&&d>=1)A.kill.b150++;}
-    if(rh){A.per.push({r,h:rh,sg:rs_,tot:rTotH?rTot/rTotH*18:null,s:rsc,par:rpar,putts:rP,gir:rG,girN:rGN,fw:rF,fwN:rFN});if(rh===18)A.full.push({s:rsc,vs:rsc-rpar})}}
+    if(rh){A.per.push({r,h:rh,sg:rs_,tot:CATS.reduce((a,[c])=>a+rs_[c],0)/rh*18,s:rsc,par:rpar,putts:rP,gir:rG,girN:rGN,fw:rF,fwN:rFN});if(rh===18)A.full.push({s:rsc,vs:rsc-rpar})}}
   return A}
 
 /* ---------- Cascada de golpes ganados: de 0 al total, área por área ---------- */
@@ -94,7 +102,6 @@ function perRound18(per,c){return per.filter(p=>p.h>=9).map(p=>p.sg[c]/p.h*18)}
 function waterfallSvg(A,tot){const H18=x=>x/A.holes*18;
   const SH={drive:'Salida',app:'Approach',atg:'Corto',putt:'Putt'};const items=CATS.map(([c])=>({c,l:SH[c],v:H18(A.sg[c]),n:A.sgN[c],rr:perRound18(A.per,c)}));
   const sum=items.reduce((a,x)=>a+x.v,0);
-  if(tot!=null&&Math.abs(tot-sum)>=0.05)items.push({c:'na',l:'Sin dist.',v:tot-sum,n:null,rr:[]});
   let run=0;items.forEach(x=>{x.a=run;run+=x.v;x.b=run});
   const T=tot!=null?tot:sum;
   const vals=[0,T,...items.flatMap(x=>[x.a,x.b])];let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max(.4,(hi-lo)*.18);lo-=pad;hi+=pad;
@@ -111,37 +118,40 @@ function waterfallSvg(A,tot){const H18=x=>x/A.holes*18;
     const nb=i+1<items.length?items[i+1].a:0;out+=`<line x1="${(X(i)+bw/2).toFixed(1)}" x2="${(X(i+1)-bw/2).toFixed(1)}" y1="${Y(x.b).toFixed(1)}" y2="${Y(x.b).toFixed(1)}" class="wc"/>`});
   out+=bar(items.length,0,T,T>=0?'wtu':'wtd','Total',T,null,A.per.filter(p=>p.h>=9&&p.tot!=null).map(p=>p.tot));
   return `<svg viewBox="0 0 ${W} ${H}" class="wfall" role="img" aria-label="Golpes ganados por área"><line x1="0" x2="${W}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="wz"/><text x="${W-2}" y="${(Y(0)-3).toFixed(1)}" class="wzl">0</text>${out}</svg>`}
-/* ---------- Tendencia: siempre contra la pro femenina (vara fija), total en barras y una gráfica pequeña por área ---------- */
-function trendBlock(rs,A0,base){const A=base==='fem'?A0:analyze(rs,{k:K_FEM});const pts=A.per.slice().reverse();
+/* ---------- Tendencia por vuelta: barras divergentes (por áreas) o una sola área con su media móvil ---------- */
+const AREA_C={drive:'#2f6f9f',app:'#2a9d8f',atg:'#d39b2a',putt:'#8a63b8'};
+function niceTicks(lo,hi,n=4){const r=hi-lo||1,raw=r/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=[1,2,2.5,5,10].find(k=>k*p>=raw)||10,st=f*p;
+  const a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st,t=[];for(let v=a;v<=b+st/2;v+=st)t.push(Math.round(v*1e6)/1e6);return t}
+function trendBlock(rs,A,base){const pts=A.per.slice().reverse();
   if(pts.length<2)return '<p class="hint">Hace falta más de una vuelta para ver la tendencia.</p>';
-  const n=pts.length,val=(p,c)=>c==='tot'?p.tot:p.sg[c]/p.h*18;
-  const mov=c=>pts.map((p,i)=>{if(i<2)return null;let s=0,h=0;for(const q of pts.slice(Math.max(0,i-2),i+1)){const v=val(q,c);if(v!=null){s+=v*q.h;h+=q.h}}return h?s/h:null});
+  const k=S.st.tr||'all',n=pts.length,val=(p,c)=>c==='tot'?p.tot:p.sg[c]/p.h*18;
   const lab=p=>{const d=(p.r.date||'').split('-');return d.length>2?(+d[2])+'/'+(+d[1]):''};
-  const every=Math.ceil(n/6);
-  const axisX=(X,y)=>pts.map((p,i)=>(i%every===0||i===n-1)&&!(i!==n-1&&n-1-i<every)?`<text x="${X(i).toFixed(1)}" y="${y}" class="tx">${lab(p)}</text>`:'').join('');
-  const tip=(p,v)=>`<title>${esc(fdate(p.r.date)+' · '+rName(p.r))}: ${sgn(v)}${p.h<18?' ('+p.h+' hoyos)':''}</title>`;
-  /* Total */
-  const tv=pts.map(p=>p.tot),tm=mov('tot');let m=robustMax([...tv,...tm])*1.2;const cl=(v,M)=>Math.max(-M,Math.min(M,v));
-  const W=340,H=150,L=30,R=8,t=10,b=H-20,cw=(W-L-R)/n,bw=Math.min(22,cw*.6),X=i=>L+cw*i+cw/2,Y=v=>t+(b-t)*(m-v)/(2*m);
-  const grid=[m*.66,m*.33,0,-m*.33,-m*.66].map(g=>`<line x1="${L}" x2="${W-R}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}" class="${g===0?'tz':'tg'}"/><text x="${L-4}" y="${(Y(g)+3).toFixed(1)}" class="ty">${g===0?'0':sgn(g)}</text>`).join('');
-  const bars=pts.map((p,i)=>{const v0=p.tot;if(v0==null)return '';const v=cl(v0,m),y=Math.min(Y(v),Y(0)),h=Math.max(1.5,Math.abs(Y(v)-Y(0)));
-    return `<rect x="${(X(i)-bw/2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="${v>=0?'bu':'bd'}${p.h<18?' bs':''}${v!==v0?' bx':''}" data-a="stRound" data-v="${esc(p.r.id)}">${tip(p,v0)}</rect>`}).join('');
-  const line=(arr,X,Y)=>{let d='';arr.forEach((v,i)=>{if(v==null)return;d+=(d&&arr[i-1]!=null?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)});return d};
-  const tml=line(tm.map(v=>v==null?null:cl(v,m)),X,Y),lastM=tm.filter(v=>v!=null).pop();
-  const total=`<div class="tbh"><b>Total</b><span>${lastM!=null?'últimas 3: <b class="'+sgCls(lastM)+'">'+sgn(lastM)+'</b> · ':''}media ${sgn(avgOf(pts,'tot'))}</span></div>
-   <svg viewBox="0 0 ${W} ${H}" class="tchart">${grid}${bars}${tml?`<path d="${tml}" class="mv"/>`:''}${axisX(X,H-5)}</svg>`;
-  /* Áreas: misma escala para comparar */
-  const mm=robustMax(CATS.flatMap(([c])=>pts.map(p=>val(p,c))))*1.12;let clipped=false;
-  const w=165,h=96,l=6,r=6,tt=8,bb=h-16,X2=i=>l+(w-l-r)*(n===1?.5:i/(n-1)),Y2=v=>tt+(bb-tt)*(mm-v)/(2*mm);
-  const small=CATS.map(([c,lb])=>{const v0=pts.map(p=>val(p,c)),v=v0.map(x=>x==null?null:cl(x,mm)),mv=mov(c),lm=mv.filter(x=>x!=null).pop(),d=line(mv.map(x=>x==null?null:cl(x,mm)),X2,Y2);if(v.some((x,i)=>x!==v0[i]))clipped=true;
-    const dots=pts.map((p,i)=>v[i]==null?'':`<circle cx="${X2(i).toFixed(1)}" cy="${Y2(v[i]).toFixed(1)}" r="${p.h<18?2.6:3.6}" class="${v[i]>=0?'du':'dd'}${v[i]!==v0[i]?' dx':''}" data-a="stRound" data-v="${esc(p.r.id)}">${tip(p,v0[i])}</circle>`).join('');
-    const lastTxt=lm!=null?lm:v0.filter(x=>x!=null).pop();
-    return `<div class="sm"><div class="tbh"><b>${lb}</b><span class="${sgCls(lastTxt)}">${sgn(lastTxt)}</span></div>
-     <svg viewBox="0 0 ${w} ${h}" class="tsm"><line x1="${l}" x2="${w-r}" y1="${Y2(0).toFixed(1)}" y2="${Y2(0).toFixed(1)}" class="tz"/>
-     <line x1="${l}" x2="${w-r}" y1="${Y2(mm/1.12*.5).toFixed(1)}" y2="${Y2(mm/1.12*.5).toFixed(1)}" class="tg"/><line x1="${l}" x2="${w-r}" y1="${Y2(-mm/1.12*.5).toFixed(1)}" y2="${Y2(-mm/1.12*.5).toFixed(1)}" class="tg"/>
-     ${d?`<path d="${d}" class="mv"/>`:''}${dots}<text x="${l}" y="${h-3}" class="tx s">${lab(pts[0])}</text><text x="${w-r}" y="${h-3}" class="tx e">${lab(pts[n-1])}</text></svg></div>`}).join('');
-  return `${total}<div class="sms">${small}</div>
-   <p class="hint">Por 18 hoyos, siempre contra la pro femenina para que la vara no se mueva (contra tu media saldría plano). Barras y puntos: cada vuelta (pequeños, vueltas de menos de 18 hoyos). Línea: media de las últimas 3. Las cuatro gráficas pequeñas tienen la misma escala (±${dec(mm/1.12*.5)} en las rayas finas). ${clipped||pts.some(p=>p.tot!=null&&Math.abs(p.tot)>m)?' Una vuelta fuera de escala se dibuja en el borde, con contorno.':''} Toca una vuelta para abrirla.</p>`}
+  const tip=(p,txt)=>`<title>${esc(fdate(p.r.date)+' · '+rName(p.r))}${p.h<18?' ('+p.h+' hoyos)':''}\n${txt}</title>`;
+  const W=360,H=210,L=36,R=6,T=16,B=H-24,cw=(W-L-R)/n,bw=Math.min(30,cw*.62),X=i=>L+cw*i+cw/2,showV=n<=12;
+  let lo=0,hi=0,body='',extra='';
+  if(k==='all'){const st=pts.map(p=>{let up=0,dn=0;const seg=CATS.map(([c])=>{const v=val(p,c)||0;const s0=v>=0?up:dn;if(v>=0)up+=v;else dn+=v;return{c,v,a:s0,b:s0+v}});return{seg,up,dn,t:p.tot}});
+    st.forEach(o=>{lo=Math.min(lo,o.dn,o.t);hi=Math.max(hi,o.up,o.t)});
+    var ticks=niceTicks(lo,hi);lo=ticks[0];hi=ticks[ticks.length-1];var Y=v=>T+(B-T)*(hi-v)/(hi-lo);
+    body=st.map((o,i)=>{const p=pts[i];return o.seg.map(g=>Math.abs(g.v)<.01?'':`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Math.min(Y(g.a),Y(g.b)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(.8,Math.abs(Y(g.a)-Y(g.b))).toFixed(1)}" fill="${AREA_C[g.c]}" class="sb${p.h<18?' bs':''}" data-a="stRound" data-v="${esc(p.r.id)}">${tip(p,CATS.map(([c,l])=>l+' '+sgn(val(p,c))).join(' · ')+' · Total '+sgn(p.tot))}</rect>`).join('')
+      +`<circle cx="${X(i).toFixed(1)}" cy="${Y(o.t).toFixed(1)}" r="4.2" class="tm" data-a="stRound" data-v="${esc(p.r.id)}"/>`
+      +(showV?`<text x="${X(i).toFixed(1)}" y="${(o.t>=0?Y(o.up)-5:Y(o.dn)+12).toFixed(1)}" class="tvl ${sgCls(o.t)}">${sgn(o.t)}</text>`:'')}).join('');
+    extra=`<div class="tlg">${CATS.map(([c,l])=>`<span><i style="background:${AREA_C[c]}"></i>${l} <b class="${sgCls(avgOf(pts,c))}">${sgn(avgOf(pts,c))}</b></span>`).join('')}<span><i class="tmk"></i>Total <b class="${sgCls(avgOf(pts,'tot'))}">${sgn(avgOf(pts,'tot'))}</b></span></div>`;
+  }else{const v=pts.map(p=>val(p,k)),mv=pts.map((p,i)=>{if(i<2)return null;let s_=0,h=0;for(const q of pts.slice(i-2,i+1)){const x=val(q,k);if(x!=null){s_+=x*q.h;h+=q.h}}return h?s_/h:null});
+    [...v,...mv].forEach(x=>{if(x!=null){lo=Math.min(lo,x);hi=Math.max(hi,x)}});
+    var ticks=niceTicks(lo,hi);lo=ticks[0];hi=ticks[ticks.length-1];var Y=v=>T+(B-T)*(hi-v)/(hi-lo);
+    const col=k==='tot'?null:AREA_C[k];
+    body=pts.map((p,i)=>{const x=v[i];if(x==null)return '';return `<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Math.min(Y(x),Y(0)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,Math.abs(Y(x)-Y(0))).toFixed(1)}" rx="2" class="${x>=0?'bu':'bd'}${p.h<18?' bs':''}" data-a="stRound" data-v="${esc(p.r.id)}">${tip(p,sgn(x))}</rect>`
+      +(showV?`<text x="${X(i).toFixed(1)}" y="${(x>=0?Y(x)-4:Y(x)+11).toFixed(1)}" class="tvl ${sgCls(x)}">${sgn(x)}</text>`:'')}).join('');
+    let d='';mv.forEach((x,i)=>{if(x==null)return;d+=(d?'L':'M')+X(i).toFixed(1)+' '+Y(x).toFixed(1)});
+    if(d)body+=`<path d="${d}" class="mv"/>${mv.map((x,i)=>x==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="2.4" class="mvd"/>`).join('')}`;
+    const lm=mv.filter(x=>x!=null).pop();
+    extra=`<div class="tlg"><span><i class="bar"></i>Cada vuelta</span>${d?`<span><i class="ln"></i>Media de las últimas 3${lm!=null?': <b class="'+sgCls(lm)+'">'+sgn(lm)+'</b>':''}</span>`:''}<span>Media del periodo: <b class="${sgCls(avgOf(pts,k))}">${sgn(avgOf(pts,k))}</b></span></div>`;
+  }
+  const grid=ticks.map(g=>`<line x1="${L}" x2="${W-R}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}" class="${g===0?'tz':'tg'}"/><text x="${L-5}" y="${(Y(g)+3).toFixed(1)}" class="ty">${g===0?'0':sgn(g)}</text>`).join('');
+  const every=Math.ceil(n/7);const xl=pts.map((p,i)=>(i%every===0||i===n-1)&&!(i!==n-1&&n-1-i<every)?`<text x="${X(i).toFixed(1)}" y="${H-6}" class="tx">${lab(p)}</text>`:'').join('');
+  const tabs=`<div class="seg trs">${seg('stTr',[['all','Por áreas'],['tot','Total'],['drive','Salida'],['app','Approach'],['atg','Corto'],['putt','Putt']],k)}</div>`;
+  return `${tabs}<svg viewBox="0 0 ${W} ${H}" class="tchart" role="img" aria-label="Golpes ganados por vuelta">${grid}${body}${xl}</svg>${extra}
+   <p class="hint">${k==='all'?'Cada barra es una vuelta, partida en las cuatro áreas: lo que está por encima de 0 son golpes ganados, lo de abajo, perdidos. El punto negro es el total de la vuelta.':'Barras: cada vuelta. Línea: media de las 3 últimas vueltas.'} Por 18 hoyos; las vueltas de menos de 18 hoyos salen más claras. ${base==='me'?'0 es tu media en las vueltas del filtro.':''} Toca una barra para abrir la vuelta.</p>`}
 function robustMax(arr){const a=arr.filter(v=>v!=null&&Number.isFinite(v)).map(Math.abs).sort((x,y)=>x-y);if(!a.length)return 1;const q=a[Math.min(a.length-1,Math.floor(a.length*.9))];return Math.max(1,q)}
 function avgOf(pts,c){let s=0,h=0;pts.forEach(p=>{const v=c==='tot'?p.tot:p.sg[c]/p.h*18;if(v!=null){s+=v*p.h;h+=p.h}});return h?s/h:null}
 const sgCls=(v,d=1)=>{if(v==null||!Number.isFinite(v))return '';const r=+v.toFixed(d);return r>0?'pos':r<0?'neg':''};
@@ -268,7 +278,7 @@ function tbTable(lie,smp,lev){const rows=TB_ROWS[lie],mine=smp.filter(o=>o.lie==
     return `<tr><th>${fmtD(m)}<small>${last?'más de '+fr(a):fr(a)+'–'+fr(b)}</small></th><td>${dec(t,2)}</td><td>${dec(f,2)}</td><td class="${est?'est':''}">${est?'≈ '+dec(me,2):`<b>${dec(me,2)}</b>`}<small>${!n?'estimado':est?n+(n===1?' golpe':' golpes'):n+' golpes'}${n?'<br>real '+dec(raw,2):''}</small></td><td class="${sgCls(gain,2)}${est?' est':''}">${sgn2(gain)}</td></tr>`}).join('');
   return `<div class="tblw"><table class="sgtab tbt"><thead><tr><th>Desde</th><th>Tour PGA</th><th>Pro fem.</th><th>Tú</th><th>Tú vs pro</th></tr></thead><tbody>${tr}</tbody></table></div>`}
 function tbExample(smp){const ok=smp.filter(o=>!o.x.putt&&o.x.sg!=null&&o.x.next&&o.d>=40);const o=ok[0]||smp.find(o=>o.x.sg!=null&&o.x.next);if(!o)return '';
-  const x=o.x,nx=x.next,ref=buildRef(),adj=ref(x),cl=x.s&&x.s.club?clubLab(x.s.club)+' ':'';
+  const x=o.x,nx=x.next,ref=buildRef(refRounds()),adj=ref(x),cl=x.s&&x.s.club?clubLab(x.s.club)+' ':'';
   const e=(l,d,k)=>expStrokes(l,d,k),pen=x.pen?' − 1 (penalidad)':'';
   const line=(lab,k)=>{const a=e(x.lie,x.d,k),b=e(nx.lie,nx.d,k),g=a-b-1-x.pen;return `<tr><th>${lab}</th><td>${dec(a,2)}</td><td>${dec(b,2)}</td><td class="${sgCls(g,2)}"><b>${sgn2(g)}</b></td></tr>`};
   const gf=e(x.lie,x.d,K_FEM)-e(nx.lie,nx.d,K_FEM)-1-x.pen,gm=gf-adj;
@@ -282,11 +292,11 @@ function tbExample(smp){const ok=smp.filter(o=>!o.x.putt&&o.x.sg!=null&&o.x.next
 function refLabel(key){const [c,i]=key.split('|'),B={app:BUCK_S,atg:BUCK_G,putt:BUCK_P}[c];
   const base={drive:'Salida',app:'Approach',atg:'Juego corto',putt:'Putt'}[c]||c;
   if(!B)return base;if(i==='n')return base+' (sin distancia)';return base+' '+B[+i][2]+(c==='app'?' m':'')}
-function tbRefCard(){const ref=buildRef();const keys=[['drive|0'],...BUCK_S.map((b,i)=>['app|'+i]),...BUCK_G.map((b,i)=>['atg|'+i]),...BUCK_P.map((b,i)=>['putt|'+i])].map(a=>a[0]);
+function tbRefCard(){const ref=buildRef(refRounds());const keys=[['drive|0'],...BUCK_S.map((b,i)=>['app|'+i]),...BUCK_G.map((b,i)=>['atg|'+i]),...BUCK_P.map((b,i)=>['putt|'+i])].map(a=>a[0]);
   const rows=keys.map(k=>{const n=ref.cnt[k]||0,raw=n?ref.sum[k]/n:null,v=ref.val(k);const c=k.split('|')[0];if(!n&&!ref.cc[c])return '';
     return `<tr><th class="lft">${esc(refLabel(k))}</th><td>${n}</td><td class="${raw==null?'mut':sgCls(raw,2)}">${raw==null?'–':sgn2(raw)}</td><td class="${sgCls(v,2)}"><b>${sgn2(v)}</b></td></tr>`}).join('');
   return `<section class="card"><h2>Qué es «Tu media»</h2>
-   <p class="lbl">Para cada tipo de golpe y distancia, lo que ganas o pierdes de media contra la pro femenina (todas tus vueltas: ${ref.rounds}). Ese número se le resta a cada golpe cuando eliges «Tu media».</p>
+   <p class="lbl">Para cada tipo de golpe y distancia, lo que ganas o pierdes de media contra la pro femenina (las ${ref.rounds} vueltas del filtro). Ese número se le resta a cada golpe cuando eliges «Tu media».</p>
    <div class="tblw"><table class="sgtab tbt"><thead><tr><th class="lft">Golpe</th><th>Golpes</th><th>Media real</th><th>Se usa</th></tr></thead><tbody>${rows}</tbody></table></div>
    <p class="hint">«Se usa» mezcla la media real con tu media de ese tipo de golpe como si fueran ${TB_K} golpes más: con pocos golpes en un tramo, un par de días raros no lo deciden. Con muchos, manda la media real.</p></section>`}
 function tablasTab(rs){const lie=S.st.tbLie||'fairway',smp=tbSamples(rs),lev=tbLevel(smp),L=lev.lies[lie];
@@ -302,7 +312,7 @@ function tablasTab(rs){const lie=S.st.tbLie||'fairway',smp=tbSamples(rs),lev=tbL
    <p class="lbl"><b>Tour PGA</b>: medias reales de millones de golpes del PGA Tour 2003–2010 (Mark Broadie, el que inventó los golpes ganados).</p>
    <p class="lbl"><b>Pro femenina</b>: no hay una tabla LPGA pública, así que es la del PGA con las distancias al 86 % (lo que pega el drive medio del LPGA frente al del PGA). Desde 150 m una pro juega como un PGA desde 129 m. Es una aproximación: en el green y muy cerca de él casi no cambia.</p>
    <p class="lbl"><b>Tu media</b>: la pro femenina corregida con tu media en cada tipo de golpe (tabla de arriba). Sirve para ver qué días o qué golpes te salen mejor o peor de lo normal, no para compararte con nadie.</p></section>`}
-function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base),all=roundList(),rs=statRounds(),one=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
+function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base,refRounds()),all=roundList(),rs=statRounds(),one=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
   const cids=[...new Set(all.map(r=>r.courseId))];const cname=id=>(S.courses[id]&&S.courses[id].name)||(all.find(r=>r.courseId===id)||{}).course||'Campo';
   const tab=st.tab||'res';
   const head=`<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>${peekBar()}
@@ -317,16 +327,16 @@ function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base),all=roundList
   const order=k=>{const i=S.bag.indexOf(k);return i<0?99:i},ord=(a,b)=>order(a)-order(b)||a.localeCompare(b);
   let body='';
   if(tab==='res'){
-    const tot=A.sgTotH?A.sgTot/A.sgTotH*18:null;
+    const tot=A.holes?CATS.reduce((a,[c])=>a+A.sg[c],0)/A.holes*18:null;
     const pos=k=>{const ok=A.per.filter(p=>k==='tot'?p.tot!=null:true);const y=ok.filter(p=>(k==='tot'?p.tot:p.sg[k])>0).length;return[y,ok.length]};
     const best=A.shots.slice().sort((a,b)=>b.x.sg-a.x.sg).slice(0,3),worst=A.shots.slice().sort((a,b)=>a.x.sg-b.x.sg).slice(0,3);
     const fu=A.full;const ob=rs.map(roundTot).filter(t=>t.on);const obOn=ob.reduce((a,t)=>a+t.on,0),obOk=ob.reduce((a,t)=>a+t.ok,0),obD=ob.reduce((a,t)=>a+t.od,0);const k=A.kill,ktot=k.db+k.p5+k.three+k.chips+k.b150;
     const M=one?analyze(roundList().filter(x=>x.id!==rs[0].id&&!(x.type==='competicion'&&!x.done)),{k:K_FEM}):null;
     body=`${kpiCard(A,one,M)}${one?dayCard(rs[0]):trainCard(rs)}<section class="card sgc"><div class="sgh"><div><p class="eyb">Golpes ganados</p><p class="lbl">${A.rounds} vueltas · por 18 hoyos · ${BASE_L[base]}</p></div><div class="sgt"><b class="${sgCls(tot)}">${sgn(tot)}</b><small>total</small></div></div>
       ${waterfallSvg(A,tot)}
-      <p class="hint">Cada barra suma o resta desde la anterior hasta el total. Debajo: golpes medidos y, en vueltas de 9 o más hoyos, tu peor y tu mejor vuelta en esa área (cuanto más separadas, más irregular). ${base==='me'?`0 es tu nivel habitual (media de tus ${ctx.ref.rounds} vueltas). Positivo: esa parte del juego fue mejor que tu media.${ctx.ref.rounds<5?' Con pocas vueltas tu media todavía cambia mucho.':''}`:'Total = golpes esperados en cada hoyo menos tus golpes. Lo que no cuadra con la suma de las cuatro áreas son golpes sin distancia apuntada.'}</p></section>
+      <p class="hint">Cada barra suma o resta desde la anterior hasta el total. Debajo: golpes medidos y, en vueltas de 9 o más hoyos, tu peor y tu mejor vuelta en esa área (cuanto más separadas, más irregular). ${base==='me'?`0 es tu media en las ${ctx.ref.rounds} vueltas del filtro (cambia si eliges últimas 5, 10…). Positivo: mejor que esa media.${ctx.ref.rounds<5?' Con pocas vueltas la media todavía se mueve mucho.':''}`:''} Si un golpe no tiene distancia apuntada, se calcula junto con el anterior y se reparte entre los dos.</p></section>
      ${one?holeTable(rs[0],ctx):''}
-     ${one?'':`<section class="card"><h2>Tendencia</h2><p class="lbl">Golpes ganados por vuelta contra la pro femenina</p>${trendBlock(rs,A,base)}</section>
+     ${one?'':`<section class="card"><h2>Tendencia</h2><p class="lbl">Golpes ganados por vuelta ${BASE_L[base]}</p>${trendBlock(rs,A,base)}</section>
      <section class="card"><h2>Vueltas con golpes ganados positivos</h2><div class="tiles">${[['tot','Total'],...CATS].map(([c,l])=>{const[y,n]=pos(c);const p=n?y/n:0;return `<div class="tile ${p>=.5?'ok':p>=.3?'mid':'bad'}"><b>${n?Math.round(p*100)+' %':'–'}</b><span>${l}</span><small>${y}/${n}</small></div>`}).join('')}</div></section>`}
      <section class="card"><h2>Resultados</h2><div class="kpis">
       <div class="kpi"><span>Media</span><b>${(()=>{const h=A.per.reduce((a,p)=>a+p.h,0);return h?dec(A.per.reduce((a,p)=>a+p.s,0)/h*18):'–'})()}</b><small>por 18 · ${A.per.length} vueltas</small></div>
