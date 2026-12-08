@@ -389,3 +389,4 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .tlg i{width:10px;height:10px;border-radius:2px;display:inline-block}.tlg i.tmk{border-radius:50%;background:var(--ink)}.tlg i.bar{background:var(--g)}.tlg i.ln{height:2px;width:14px;border-radius:0;background:var(--ink)}
 .tlg b{color:var(--ink)}.tlg b.pos{color:var(--g)}.tlg b.neg{color:var(--flag)}
 .seg.trs button{min-height:32px;padding:4px 10px;font-size:13px}
+.bsel{margin:8px 0 2px}.bsel .fld{margin:4px 0}.bsel .fld>span{font-size:12px}.seg.wide.trs button{flex:1}
