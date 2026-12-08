@@ -60,7 +60,7 @@ function analyze(rs,ctx){
     drv:{n:0,fw:0,inplay:0,big:0,l:0,r:0,pen:0,clubs:{}},
     app:{gN:0,gY:0,n:0,in3:0,in10:0,buck:BUCK_S.map(()=>({n:0,g:0,sg:0,sgN:0,prox:[]})),m:{},clubs:{},clubD:{}},
     atg:{ud:0,udN:0,ss:0,ssN:0,sand:{sg:0,n:0},lie:{},buck:BUCK_G.map(()=>({n:0,sg:0,sgN:0,prox:[]}))},
-    pt:{n:0,three:0,buck:BUCK_P.map(()=>({n:0,y:0,sg:0,first:0,three:0,leave:[]}))}};
+    pt:{n:0,three:0,made:0,madeN:0,madeMax:0,first:0,firstN:0,buck:BUCK_P.map(()=>({n:0,y:0,sg:0,first:0,three:0,leave:[]}))}};
   for(const r of rs){let rh=0,rs_=z(),rTot=0,rTotH=0,rsc=0,rpar=0,rP=0,rG=0,rGN=0,rF=0,rFN=0;
     for(const n of r.list){const h=r.holes[n];if(!holePlayed(h))continue;const info=r.info[n-1]||{par:4},par=info.par||4,s=score(h),d=s-par;
       A.holes++;rh++;A.vs+=d;rsc+=s;rpar+=par;const pp=A.par[par];if(pp){pp[0]++;pp[1]+=s}
@@ -83,7 +83,7 @@ function analyze(rs,ctx){
         if(x.cat==='atg'){atgN++;if(x.lie==='sand'&&x.sg!=null){A.atg.sand.sg+=x.sg;A.atg.sand.n++}if(firstATG<0){firstATG=k;const rest=H.seq.length-k;A.atg.udN++;if(rest<=2)A.atg.ud++;if(x.lie==='sand'){A.atg.ssN++;if(rest<=2)A.atg.ss++}}
           const L=A.atg.lie[x.lie]||(A.atg.lie[x.lie]={n:0,sg:0,sgN:0,prox:[],miss:0});L.n++;if(x.sg!=null){L.sg+=x.sg;L.sgN++}const onG=x.endLie==='green'||x.endLie==='holed';if(onG)L.prox.push(x.endD);else L.miss++;
           const b=A.atg.buck[bucket(BUCK_G,x.d)];b.n++;if(x.sg!=null){b.sg+=x.sg;b.sgN++}if(onG)b.prox.push(x.endD)}
-        if(x.putt){const b=A.pt.buck[bucket(BUCK_P,x.d)];b.n++;if(!x.next)b.y++;if(x.sg!=null)b.sg+=x.sg;if(x.next)b.leave.push(x.next.d);if(x.j===0){b.first++;if(np>=3)b.three++}}});
+        if(x.putt){const b=A.pt.buck[bucket(BUCK_P,x.d)];b.n++;if(!x.next){b.y++;if(Number.isFinite(x.d)){A.pt.made+=x.d;A.pt.madeN++;A.pt.madeMax=Math.max(A.pt.madeMax,x.d)}}if(x.j===0&&Number.isFinite(x.d)){A.pt.first+=x.d;A.pt.firstN++}if(x.sg!=null)b.sg+=x.sg;if(x.next)b.leave.push(x.next.d);if(x.j===0){b.first++;if(np>=3)b.three++}}});
       if(atgN>=2)A.kill.chips++;
       const ap=H.seq.find((x,k)=>x.cat==='app'&&x.d!=null&&x.d<=150&&k<=par-3);if(ap&&d>=1)A.kill.b150++;}
     if(rh){A.per.push({r,h:rh,sg:rs_,tot:rTotH?rTot/rTotH*18:null,s:rsc,par:rpar,putts:rP,gir:rG,girN:rGN,fw:rF,fwN:rFN});if(rh===18)A.full.push({s:rsc,vs:rsc-rpar})}}
@@ -148,15 +148,26 @@ function dayCard(r){const T=trainItems([r],sgCtx('me'),.5);if(!T||!T.items.lengt
    <p class="hint">Número: golpes ganados (+) o perdidos (−) ese día frente a tu media${(sgCtx('me').ref||{}).rounds<5?'. Con pocas vueltas tu media todavía se mueve bastante':''}.</p></section>`}
 /* ---------- Cifras clave ---------- */
 function kpiCard(A,one,M){const p18=x=>x/A.holes*18,R=A.per.length;const m=(f)=>M&&M.holes?`<em>media ${f(M)}</em>`:'';const P=(a,b)=>b?Math.round(a/b*100)+' %':'–';
-  const fw=A.drv.n?Math.round(A.drv.fw/A.drv.n*100)+' %':'–',gir=A.app.gN?Math.round(A.app.gY/A.app.gN*100)+' %':'–',ud=A.atg.udN?Math.round(A.atg.ud/A.atg.udN*100)+' %':'–';
-  const sc=one&&R===1?String(A.per[0].s):A.full.length?dec(A.full.reduce((a,x)=>a+x.s,0)/A.full.length):'–';
+  /* Media por 18: golpes de todas las vueltas (también las de 9 o a medias) entre sus hoyos, × 18 */
+  const avg=X=>{const h=X.per.reduce((a,p)=>a+p.h,0);return h?X.per.reduce((a,p)=>a+p.s,0)/h*18:null};
+  const n9=A.per.filter(p=>p.h<18).length;
+  const long=X=>X.par[4][0]+X.par[5][0];
+  const fw18=X=>X.drv.n&&X.holes?X.drv.fw/X.drv.n*long(X)/X.holes*18:null,fwOf=X=>X.holes?long(X)/X.holes*18:null;
+  const gir18=X=>X.app.gN?X.app.gY/X.app.gN*18:null;
+  const fw=P(A.drv.fw,A.drv.n),gir=P(A.app.gY,A.app.gN),ud=P(A.atg.ud,A.atg.udN);
+  const sc=one&&R===1?String(A.per[0].s):dec(avg(A));
+  const mm=v=>v==null||!Number.isFinite(v)?'–':dec(v,v<10?1:0)+' m';
   return `<section class="card"><h2>${one?'La vuelta':'Cifras clave'}</h2><div class="kg">
-   <div><small>${one?'Golpes':'Media'}</small><b>${sc}</b><span>${sgn(p18(A.vs))} por 18</span>${m(M=>M.full.length?dec(M.full.reduce((a,x)=>a+x.s,0)/M.full.length):'–')}</div>
-   <div><small>Calles</small><b>${fw}</b><span>${A.drv.fw}/${A.drv.n}</span>${m(M=>P(M.drv.fw,M.drv.n))}</div>
-   <div><small>Greens en reg.</small><b>${gir}</b><span>${A.app.gY}/${A.app.gN}</span>${m(M=>P(M.app.gY,M.app.gN))}</div>
+   <div><small>${one?'Golpes':'Media por 18'}</small><b>${sc}</b><span>${sgn(p18(A.vs))} por 18</span><span>${one?(A.holes<18?A.holes+' hoyos':''):(n9?`${R} vueltas (${n9} corta${n9>1?'s':''})`:R+' vueltas')}</span>${m(M=>dec(avg(M)))}</div>
+   <div><small>Calles</small><b>${fw}</b><span><b class="kn">${dec(fw18(A))}</b> de ${dec(fwOf(A),0)} por 18</span><span>${A.drv.fw}/${A.drv.n}</span>${m(M=>P(M.drv.fw,M.drv.n))}</div>
+   <div><small>Greens en reg.</small><b>${gir}</b><span><b class="kn">${dec(gir18(A))}</b> de 18</span><span>${A.app.gY}/${A.app.gN}</span>${m(M=>P(M.app.gY,M.app.gN))}</div>
    <div><small>Putts / 18</small><b>${dec(p18(A.pt.n))}</b><span>${dec(p18(A.pt.three))} de 3 putts</span>${m(M=>dec(M.pt.n/M.holes*18))}</div>
+   <div><small>Metros embocados</small><b>${A.pt.madeN?dec(p18(A.pt.made),0)+' m':'–'}</b><span>por 18</span><span>más largo ${mm(A.pt.madeMax||null)}</span>${m(M=>M.pt.madeN?dec(M.pt.made/M.holes*18,0)+' m':'–')}</div>
+   <div><small>1.er putt medio</small><b>${A.pt.firstN?mm(A.pt.first/A.pt.firstN):'–'}</b><span>a bandera</span>${m(M=>M.pt.firstN?mm(M.pt.first/M.pt.firstN):'–')}</div>
    <div><small>Up &amp; down</small><b>${ud}</b><span>${A.atg.ud}/${A.atg.udN}</span>${m(M=>P(M.atg.ud,M.atg.udN))}</div>
-   <div><small>Dobles o peor</small><b>${dec(p18(A.res.db))}</b><span>por 18</span>${m(M=>dec(M.res.db/M.holes*18))}</div></div>${M&&M.holes?`<p class="hint">«media»: tus otras ${M.per.length} vueltas.</p>`:''}</section>`}
+   <div><small>Dobles o peor</small><b>${dec(p18(A.res.db))}</b><span>por 18</span>${m(M=>dec(M.res.db/M.holes*18))}</div>
+   <div><small>Hoyos</small><b>${A.holes}</b><span>${dec(A.holes/18)} vueltas de 18</span></div></div>
+   <p class="hint">Todo va pasado a 18 hoyos: las vueltas de 9 (o a medias) cuentan por los hoyos que tienen. Calles: solo pares 4 y 5. Metros embocados: la distancia del putt que entra en cada hoyo, sumada.${M&&M.holes?` «media»: tus otras ${M.per.length} vueltas.`:''}</p></section>`}
 /* ---------- Evolución ---------- */
 const EVO=[['tot','Total'],['drive','Salida'],['app','Approach'],['atg','Corto'],['putt','Putt'],['score','Golpes']];
 function evoTab(rs){const A=analyze(rs,{k:K_FEM}),per=A.per.slice().reverse();if(!per.length)return '<section class="card"><p class="mut">Sin vueltas.</p></section>';
@@ -279,7 +290,7 @@ function vStats(){const st=S.st,base=st.base||'me',ctx=sgCtx(base),all=roundList
      ${one?'':`<section class="card"><h2>Tendencia</h2><p class="lbl">Media móvil de hasta 5 vueltas, por 18 hoyos</p>${trendSvg(A.per)}</section>
      <section class="card"><h2>Vueltas con golpes ganados positivos</h2><div class="tiles">${[['tot','Total'],...CATS].map(([c,l])=>{const[y,n]=pos(c);const p=n?y/n:0;return `<div class="tile ${p>=.5?'ok':p>=.3?'mid':'bad'}"><b>${n?Math.round(p*100)+' %':'–'}</b><span>${l}</span><small>${y}/${n}</small></div>`}).join('')}</div></section>`}
      <section class="card"><h2>Resultados</h2><div class="kpis">
-      <div class="kpi"><span>Media</span><b>${fu.length?dec(fu.reduce((a,x)=>a+x.s,0)/fu.length):'–'}</b><small>${fu.length} vueltas de 18</small></div>
+      <div class="kpi"><span>Media</span><b>${(()=>{const h=A.per.reduce((a,p)=>a+p.h,0);return h?dec(A.per.reduce((a,p)=>a+p.s,0)/h*18):'–'})()}</b><small>por 18 · ${A.per.length} vueltas</small></div>
       <div class="kpi"><span>Sobre par</span><b>${sgn(p18(A.vs))}</b><small>por 18 hoyos</small></div>
       <div class="kpi"><span>Mejor – peor</span><b>${fu.length?Math.min(...fu.map(x=>x.s))+' – '+Math.max(...fu.map(x=>x.s)):'–'}</b><small>vueltas de 18</small></div></div>
       <div class="kpis">${[3,4,5].map(p=>{const[n,s]=A.par[p];return `<div class="kpi"><span>Par ${p}</span><b>${n?dec(s/n,2):'–'}</b><small>${n} hoyos</small></div>`}).join('')}</div>
