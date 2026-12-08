@@ -14,8 +14,8 @@ const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.le
 const quant=(a,p)=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)};
 const r0=x=>x==null?'–':String(Math.round(x));
 const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
-const dec=(x,d=1)=>x==null||!Number.isFinite(x)?'–':x.toFixed(d).replace('.',',');
-const sgn=x=>x==null||!Number.isFinite(x)?'–':(x>0?'+':'')+dec(x);
+const dec=(x,d=1)=>{if(x==null||!Number.isFinite(x))return '–';const r=+x.toFixed(d);return (r===0?0:r).toFixed(d).replace('.',',')};
+const sgn=(x,d=1)=>{if(x==null||!Number.isFinite(x))return '–';const r=+x.toFixed(d);return (r>0?'+':'')+dec(r,d)};
 const use=n=>window.claude&&typeof window.claude.use==='function'?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
 const HAS_AI=!!(window.claude&&window.claude.use); // leer fotos con Claude: solo dentro de Claude
 
