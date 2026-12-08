@@ -118,7 +118,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   switch(a){
   case 'tab':S.view=d.v;S.pinsView=false;if(d.v==='mas'){S.mas='main';S.edit=null}render();window.scrollTo(0,0);return;
   case 'nrType':S.nr.type=d.v;break;case 'nrTee':S.nr.tee=d.v;break;case 'nrCourse':S.nr.course=d.id;S.nr.q='';S.nr.tee='';break;case 'nrClear':S.nr.course='';S.nr.q='';render();{const q=document.getElementById('cq');if(q)q.focus()}return;
-  case 'profSex':S.prof.sex=d.v;S.bagAt=Date.now();queueSave('settings','main',60);break;case 'profPct':S.prof.pct=+d.v;S.bagAt=Date.now();queueSave('settings','main',60);break;case 'nrHoles':S.nr.holes=d.v;break;case 'nrStart':S.nr.start=d.v;break;
+  case 'profSex':S.prof.sex=d.v;S.bagAt=Date.now();queueSave('settings','main',60);break;case 'pctEdit':S.pctEdit=true;break;case 'profPct':S.prof.pct=+d.v;S.bagAt=Date.now();queueSave('settings','main',60);break;case 'nrHoles':S.nr.holes=d.v;break;case 'nrStart':S.nr.start=d.v;break;
   case 'newRound':newRound();return;
   case 'open':{const x=S.rounds[d.id];if(!x)return;S.view='jugar';S.playId=x.id;S.hole=firstOpen(x);S.pinsView=!roundStarted(x);render();window.scrollTo(0,0);return}
   case 'leave':S.playId=null;S.pinsView=false;break;

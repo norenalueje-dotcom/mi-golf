@@ -244,7 +244,8 @@ function vMas(){const cs=courseList();
   <section class="card"><h2>Tu hándicap</h2><p class="lbl">Se usa para calcular el hándicap de juego de cada barra con la fórmula de la RFEG. Si eres hándicap plus, escribe + delante.</p>
    <div class="two"><label class="fld"><span>Hándicap exacto</span><input class="in" inputmode="decimal" id="profHi" value="${esc(fmtHi(S.prof.hi))}" placeholder="p. ej. 8,4"></label>
    <div class="fld"><span>Valoración</span><div class="seg wide">${seg('profSex',[['F','Damas'],['M','Caballeros']],S.prof.sex)}</div></div></div>
-   <div class="fld"><span>Porcentaje del hándicap de juego</span><div class="seg">${seg('profPct',[['100','100 %'],['95','95 %'],['90','90 %'],['85','85 %'],['75','75 %']],String(S.prof.pct))}</div></div>
+   ${S.pctEdit||S.prof.pct!==100?`<div class="fld"><span>Porcentaje del hándicap de juego</span><div class="seg">${seg('profPct',[['100','100 %'],['95','95 %'],['90','90 %'],['85','85 %'],['75','75 %']],String(S.prof.pct))}</div><small class="hint">Solo para competiciones que juegan con un porcentaje (por ejemplo, 95 % en individual). Para jugar normal, 100 %.</small></div>`
+     :'<p class="hint">Hándicap de juego al 100 %. <button class="lnk" data-a="pctEdit">Cambiar para una competición</button></p>'}
    ${typeof hiRfegHtml==='function'?hiRfegHtml():''}</section>
   ${typeof reqCard==='function'?reqCard():''}
   <section class="card"><div class="shot-h"><h2>Campos</h2><span class="row"><button class="btn pri sm" data-a="cpRfOpen">+ De la RFEG</button><button class="btn sm" data-a="newCourse">+ A mano</button></span></div>
