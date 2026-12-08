@@ -15,7 +15,7 @@ function setMapBase(k){if(!MAP.m||!window.L)return;k=k||mapBaseKey();if(MAP.base
   MAP.base=k==='pnoa'?L.tileLayer(PNOA,{maxNativeZoom:19,maxZoom:21,attribution:'Ortofoto PNOA © Instituto Geográfico Nacional'}):L.tileLayer(ESRI,{maxNativeZoom:19,maxZoom:21,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'});
   MAP.base.addTo(MAP.m);MAP.baseK=k;mapLayBtns()}
 function mapLayBtns(){const e=document.getElementById('mapLay');if(!e)return;const k=MAP.baseK,lt=!!LS.get('golf:maplight');
-  e.innerHTML=`<button class="btn sm${k==='pnoa'?' on':''}" data-a="mapBase" data-v="pnoa" aria-pressed="${k==='pnoa'}">PNOA</button><button class="btn sm${k==='esri'?' on':''}" data-a="mapBase" data-v="esri" aria-pressed="${k==='esri'}">Esri</button><button class="btn sm${lt?' on':''}" data-a="mapLight" aria-pressed="${lt}">☀ Aclarar</button>`;
+  e.innerHTML=`<button class="btn sm${k==='pnoa'?' on':''}" data-a="mapBase" data-v="pnoa" aria-pressed="${k==='pnoa'}">PNOA</button><button class="btn sm${k==='esri'?' on':''}" data-a="mapBase" data-v="esri" aria-pressed="${k==='esri'}">Esri</button><button class="btn sm${lt?' on':''}" data-a="mapLight" aria-pressed="${lt}">☀ Aclarar</button><button class="btn sm" data-a="mapApple" aria-label="Ver este sitio en Apple Maps">Apple ↗</button>`;
   const box=document.getElementById('lmap');if(box)box.classList.toggle('light',lt)}
 const HOME={'rfeg-la-barganiza':[43.4405,-5.7515]};
 
@@ -128,7 +128,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* El mapa trabaja sobre la vuelta en juego o, desde Más › Campos, sobre un campo sin vuelta (para marcar greenes y salidas en casa) */
 const mapR=()=>MAP.r||(S.playId&&S.rounds[S.playId])||null;
 function courseMapRound(cid){const c=S.courses[cid];if(!c)return null;const N=c.n||c.holes.length||18;
-  return{id:'__map',courseId:cid,list:range(1,N),holes:{},info:range(1,N).map(n=>({par:(c.holes[n-1]||{}).par||4,hcp:(c.holes[n-1]||{}).hcp??null})),tee:(c.tees[0]||{}).name||''}}
+  return{id:'__map',courseId:cid,list:range(1,N),holes:{},info:range(1,N).map(n=>({par:(c.holes[n-1]||{}).par||4,hcp:(c.holes[n-1]||{}).hcp??null,m:((c.tees[0]||{}).m||[])[n-1]??null})),tee:(c.tees[0]||{}).name||''}}
 async function mapOpen(cid){MAP.r=cid?courseMapRound(cid):null;const r=mapR();if(!r)return;if(!courseOf(r)){toast('No encuentro el campo de esta vuelta');return}
   MAP.open=true;MAP.n=MAP.r?(r.list.find(n=>!(greenPts(r,n)||{}).c)||r.list[0]):S.hole;const g=greenPts(r,MAP.n);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;MAP.follow=true;MAP.lastFit=null;
   const ov=mapEl();ov.hidden=false;document.body.classList.add('noscroll');mapPaint();gpsAfter();wakeOn();
@@ -166,12 +166,14 @@ function mapCenter(first){const r=mapR();if(!r||!MAP.m)return;const n=MAP.n,g=gr
   if(g.c){const dir=holeDir(r,n),gp=[g.c,g.f,g.b].filter(Boolean);
     if(dir&&dir.keep){if(MAP.dirN!==n){setDir(dir.base?dir.base.b:0);MAP.dirN=n}MAP.lastFit=me;frame(gp.concat(me?[me]:[]),!first);return}
     setDir(dir?dir.b:0,!first);MAP.dirN=n;
-    if(dir){MAP.lastFit=me||null;frame(gp.concat([dir.from]),!first)}else{MAP.lastFit=null;frame(gp.length>1?gp:[g.c],!first);if(gp.length===1)MAP.m.setZoom(17.5,{animate:false})}
+    if(dir){MAP.lastFit=me||null;frame(gp.concat([dir.from]),!first)}else{MAP.lastFit=null;if(gp.length>1)frame(gp,!first);else MAP.m.setView(g.c,17.5,{animate:!first})}
     return}
   setDir(0);
-  if(me&&first){MAP.m.setView(me,17);return}
+  {const t=teeOf(r,n);if(t){MAP.m.setView(t,17,{animate:!first});return}}
+  if(!first&&LOC[r.courseId]){MAP.locShown=null}
+  if(me&&first&&!LOC[r.courseId]){MAP.m.setView(me,17);return}
   const prev=r.list.map(k=>greenPts(r,k)).filter(x=>x&&x.c).pop();
-  if(prev||HOME[r.courseId]){if(first||!prev)MAP.m.setView(prev?prev.c:HOME[r.courseId],17);return}
+  if(!LOC[r.courseId]&&(prev||HOME[r.courseId])){if(first||!prev)MAP.m.setView(prev?prev.c:HOME[r.courseId],17);return}
   /* Campo sin nada marcado: se busca en OpenStreetMap por su nombre y se encuadra entero */
   const loc=LOC[r.courseId];
   if(loc){if(first||!MAP.locShown){MAP.locShown=r.courseId;const b=loc.bb;if(b&&Math.abs(b[1]-b[0])<.06&&Math.abs(b[3]-b[2])<.08)MAP.m.fitBounds([[b[0],b[2]],[b[1],b[3]]],{animate:false});else MAP.m.setView(loc.c,16)}return}
@@ -240,6 +242,7 @@ function gpsAct(a,d){const r=S.playId&&S.rounds[S.playId];
   case 'mapOpen':mapOpen(d.c||null);return;case 'mapClose':mapClose();return;
   case 'mapMode':MAP.mode=d.v;MAP.meas=null;mapPaint();return;
   case 'mapBase':LS.set('golf:mapsrc',d.v);setMapBase(d.v);return;
+  case 'mapApple':{if(!MAP.m)return;const c=MAP.m.getCenter(),z=Math.round(Math.min(19,MAP.m.getZoom()));window.open(`https://maps.apple.com/?ll=${c.lat.toFixed(6)},${c.lng.toFixed(6)}&z=${z}&t=k`,'_blank','noopener');return}
   case 'mapLight':LS.set('golf:maplight',LS.get('golf:maplight')?0:1);mapLayBtns();return;
   case 'mapMeasOff':MAP.meas=null;mapPaint();return;
   case 'mapFollow':MAP.follow=true;MAP.lastFit=null;mapCenter(false);mapFolBtn();return;
