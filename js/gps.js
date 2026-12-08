@@ -66,7 +66,7 @@ function shotRow(r,n,d){const h=r.holes[n]||{shots:[]},i=shotTarget(h),near=d&&d
   /* Cuánto has andado desde el último golpe marcado: para saber si ya estás cerca de la bola */
   let k=-1;for(let j=Math.min(i,h.shots.length)-1;j>=0;j--)if(h.shots[j]&&h.shots[j].at){k=j;break}
   const walk=k>=0&&me&&!(h.shots[k].pen&&h.shots[k].penT==='ob')?Math.round(hav(h.shots[k].at,me)):null;
-  return `${walk!=null&&walk>=5?`<p class="gpswalk">Desde ${k===0?'la salida':'el golpe '+(k+1)}${h.shots[k].club?' ('+esc(h.shots[k].club)+')':''}: <b>${walk} m</b></p>`:''}<div class="gpsrow"><button class="gpsbtn pri wide" data-a="gpsShot">📍 ${i===0?'Salida':'Golpe '+(i+1)} aquí</button>${near?'<button class="gpsbtn" data-a="gpsGreen">Bola en green</button>':''}</div>`}
+  return `${walk!=null&&walk>=5?`<p class="gpswalk">Desde ${k===0?'la salida':'el golpe '+(k+1)}${h.shots[k].club?' ('+esc(clubLab(h.shots[k].club))+')':''}: <b>${walk} m</b></p>`:''}<div class="gpsrow"><button class="gpsbtn pri wide" data-a="gpsShot">📍 ${i===0?'Salida':'Golpe '+(i+1)} aquí</button>${near?'<button class="gpsbtn" data-a="gpsGreen">Bola en green</button>':''}</div>`}
 
 function gpsPaint(){if(typeof PTR!=='undefined'&&PTR){clearTimeout(GPS.t);GPS.t=setTimeout(gpsPaint,300);return}const el=document.getElementById('gpsb'),r=S.playId&&S.rounds[S.playId];if(el&&r){const v=gpsInner(r,S.hole);if(el.innerHTML!==v)el.innerHTML=v}if(MAP.open){mapPaint();mapFollowTick()}}
 function gpsTick(now){clearTimeout(GPS.t);const w=800-(Date.now()-GPS.last);if(now||w<=0){GPS.last=Date.now();gpsPaint()}else GPS.t=setTimeout(()=>{GPS.last=Date.now();gpsPaint()},w)}
@@ -194,9 +194,9 @@ function mapPaint(){const r=S.rounds[S.playId];if(!r||!MAP.open)return;const n=M
   if(MAP.mode==='medir'&&MAP.meas)dot(MAP.meas,'mk-x','+');
   /* Golpes de este hoyo con ubicación: puntos numerados y la distancia de cada uno */
   const hh=r.holes[n];if(hh){const pts=hh.shots.map((x,i)=>x.at?{ll:x.at,i}:null).filter(Boolean);
-    pts.forEach((p,k)=>{const nx=hh.shots[p.i+1],to=nx&&nx.at?nx.at:(!nx&&hh.gAt?hh.gAt:null);if(to&&!hh.shots[p.i].pen){const L=shotLen(hh,p.i),cl=hh.shots[p.i].club;line([p.ll,to],[cl,L!=null?m0(L)+' m':''].filter(Boolean).join(' · ')||null,'shot')}dot(p.ll,'mk-s',String(p.i+1),20)});
+    pts.forEach((p,k)=>{const nx=hh.shots[p.i+1],to=nx&&nx.at?nx.at:(!nx&&hh.gAt?hh.gAt:null);if(to&&!hh.shots[p.i].pen){const L=shotLen(hh,p.i),cl=clubLab(hh.shots[p.i].club);line([p.ll,to],[cl,L!=null?m0(L)+' m':''].filter(Boolean).join(' · ')||null,'shot')}dot(p.ll,'mk-s',String(p.i+1),20)});
     if(hh.gAt)dot(hh.gAt,'mk-s g','●',16);
-    hh.shots.forEach((x,i)=>{const ob=obPoint(r,n,i);if(!ob)return;L.polyline([x.at,ob],{color:'#ff5b4f',weight:3,dashArray:'4 6',interactive:false}).addTo(MAP.lay).bindTooltip('Out'+(x.club?' · '+esc(x.club):''),{permanent:true,direction:'center',className:'mt'});dot(ob,'mk-ob','✕',20)})}}
+    hh.shots.forEach((x,i)=>{const ob=obPoint(r,n,i);if(!ob)return;L.polyline([x.at,ob],{color:'#ff5b4f',weight:3,dashArray:'4 6',interactive:false}).addTo(MAP.lay).bindTooltip('Out'+(x.club?' · '+esc(clubLab(x.club)):''),{permanent:true,direction:'center',className:'mt'});dot(ob,'mk-ob','✕',20)})}}
 
 function gpsAct(a,d){const r=S.playId&&S.rounds[S.playId];
   switch(a){

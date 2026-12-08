@@ -143,13 +143,13 @@ function cardShot(s,i,info,comp,h){const tee=i===0,long=tee&&info.par>=4,short=n
   const rr=S.rounds[S.playId];const di=(k,lab)=>`<label class="mini"><input class="in" inputmode="decimal" data-f="shot.${i}.${k}" value="${esc(s[k]??'')}" placeholder="–"><span${k==='es'||k==='bs'?` id="sl-${i}-${k}"`:''}>${k==='es'||k==='bs'?sugHtml(rr,S.hole,s,i,k):lab}</span></label>`;
   /* El centro de la rosa: en la salida de par 4/5 o con madera es «Calle»; si no, «Green». Debajo se puede cambiar. */
   const ctrF=!long&&isWood(s.club)&&!short;
-  return `<section class="card shot${short?' short':''}"><div class="shot-h"><h2>${tee?'Salida':short?'Juego corto':'Golpe '+(i+1)}${short&&!tee?`<small class="lbl"> · golpe ${i+1}</small>`:''}${s.club?`<span class="val">${esc(s.club)}</span>`:''}</h2>${i>0?`<button class="x" data-a="delShot" data-i="${i}" aria-label="Quitar golpe">×</button>`:''}</div>
+  return `<section class="card shot${short?' short':''}"><div class="shot-h"><h2>${tee?'Salida':short?'Juego corto':'Golpe '+(i+1)}${short&&!tee?`<small class="lbl"> · golpe ${i+1}</small>`:''}${s.club?`<span class="val">${esc(clubLab(s.club))}</span>`:''}</h2>${i>0?`<button class="x" data-a="delShot" data-i="${i}" aria-label="Quitar golpe">×</button>`:''}</div>
   ${s.at?`<p class="shot-gps">📍 Ubicación guardada${(()=>{const L=shotLenX(h,i);return L?` · recorrió <b>${L.est?'≈ ':''}${Math.round(L.m)} m</b>${L.est?(L.err>1?` (± ${Math.round(L.err)} m: no sé si quedó larga, corta o a un lado)`:' (con el primer putt)'):''}`:''})()}</p>`:''}
   ${short?`<div class="kinds" role="group" aria-label="Tipo de golpe">${KINDS.map(([v,l])=>`<button class="ck" data-a="kind" data-i="${i}" data-v="${v}" aria-pressed="${s.kind===v}">${l}</button>`).join('')}</div>`:''}
   ${short?`<div class="dist"><div class="drow one"><span class="dl">A bandera</span>${di('b','metros')}</div></div>`
    :showD?`<div class="dist"><div class="drow${comp?' one':''}"><span class="dl">Entrada</span>${di('e',comp?'metros':'sin slope')}${comp?'':di('es','con slope')}</div><div class="drow${comp?' one':''}"><span class="dl">Bandera</span>${di('b',comp?'metros':'sin slope')}${comp?'':di('bs','con slope')}</div></div>`:`<button class="link" data-a="showD" data-i="${i}">+ Distancias</button>`}
-  ${i>0&&!short?(()=>{const cur=lieAt(h.shots,i);return `<div class="lies"><span class="lbl">Desde</span>${LIES.filter(([v])=>v!=='tee'||cur==='tee').map(([v,l])=>`<button class="ck sm${s.lie?'':' auto'}" data-a="lie" data-i="${i}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`})():''}
-  <div class="clubs">${S.bag.map(c=>`<button class="ck" data-a="club" data-i="${i}" data-v="${esc(c)}" aria-pressed="${s.club===c}">${esc(c)}</button>`).join('')}</div>
+  ${i>0&&s.kind!=='putt'?(()=>{const cur=lieAt(h.shots,i);return `<div class="lies"><span class="lbl">Desde</span>${LIES.filter(([v])=>(v!=='tee'||cur==='tee')&&(v!=='green'||!short||cur==='green')&&(v!=='fringe'||short||cur==='fringe')).map(([v,l])=>`<button class="ck sm lie${s.lie?'':' auto'}" data-a="lie" data-i="${i}" data-v="${v}" aria-pressed="${cur===v}">${lieIc(v,l)}${l}</button>`).join('')}</div>`})():''}
+  <div class="clubs">${S.bag.map(c=>`<button class="ck" data-a="club" data-i="${i}" data-v="${esc(c)}" aria-pressed="${s.club===c}">${esc(clubLab(c))}</button>`).join('')}</div>
   <div class="missbox"><div class="rosewrap"><small>Largo</small>${rose('miss',s.miss==='F'?'O':s.miss,'miss',i,long||ctrF?'Calle':'Green',ctrF?'F':'O')}<small>Corto</small></div>
    <div class="extras"><p class="lbl">Resultado: <b>${esc(resultLab(s,long))}</b></p>
     <div class="row tight">${long?'':`<button class="ck" data-a="miss" data-i="${i}" data-v="F" aria-pressed="${s.miss==='F'}">Calle</button><button class="ck" data-a="miss" data-i="${i}" data-v="O" aria-pressed="${s.miss==='O'}">Green</button>`}<button class="ck" data-a="bunk" data-i="${i}" aria-pressed="${!!s.bunker}">Búnker</button>${short||i>0?`<button class="ck" data-a="holed" data-i="${i}" aria-pressed="${!!s.holed}">Embocada</button>`:''}</div>
@@ -176,13 +176,25 @@ function cardScore(h,info,st){const r=S.rounds[S.playId],n=S.hole,a=autoScore(h)
 /* Este hoyo en otras vueltas: salida, palos, distancias, dónde quedó, bandera, viento y resultado, para decidir rápido */
 function prevCard(r,n){const rs=roundList().filter(x=>x.id!==r.id&&x.courseId===r.courseId&&holePlayed(x.holes[n])).slice(0,3);if(!rs.length)return '';
   const info=r.info[n-1]||{par:4},g=greenPts(r,n),tNow=r.holes[n]&&r.holes[n].shots[0]&&r.holes[n].shots[0].at;
-  const teeD=x=>{const h=x.holes[n],t=h.shots[0];if(t&&t.at&&g&&g.c)return{m:Math.round(hav(t.at,g.c)),gps:true};return null};
+  const teeD=x=>{const h=x.holes[n],t=h.shots[0];if(t&&t.at&&g&&g.c)return Math.round(hav(t.at,g.c));return null};
   const now=tNow&&g&&g.c?Math.round(hav(tNow,g.c)):null;
-  const row=x=>{const h=x.holes[n],xi=x.info[n-1]||info,sh=h.shots.filter(hasData),sc=score(h),dd=sc!=null?sc-xi.par:null,td=teeD(x);
-    const shotTxt=(o,i)=>{const L=shotLenX(h,h.shots.indexOf(o));const dist=i===0?(td?td.m+' m al centro':(o.b!=null?o.b+' m a band.':'')):(o.b!=null?o.b+' m':'');
-      return `<li><span class="pn">${i===0?'S':i+1}</span><span>${esc(o.club||'¿palo?')}${dist?` · ${esc(dist)}`:''} → ${esc(resultLab(o,i===0&&xi.par>=4).toLowerCase())}${L&&!L.est?` · <b>${Math.round(L.m)} m</b>`:''}</span></li>`};
+  const dm=v=>String(Math.round(v*10)/10).replace('.',',')+' m';
+  const row=x=>{const h=x.holes[n],xi=x.info[n-1]||info,sh=h.shots.filter(hasData),sc=score(h),dd=sc!=null?sc-xi.par:null,td=teeD(x),SG=holeSG(h,xi);
+    /* Cada golpe: de dónde sale y dónde queda. Lejos: palo y metros que hizo. Cerca: a cuánto de bandera salía y a cuánto la dejó */
+    const shotTxt=(o,i)=>{const k=h.shots.indexOf(o),q=SG.seq[i]||{},nx=q.next,from=q.lie||(i===0?'tee':'fairway'),d0=i===0?null:q.d;
+      const endLie=o.pen?'pen':o.holed?'holed':nx?nx.lie:null,endD=o.holed?0:nx?nx.d:null,near=i>0&&(o.kind||d0!=null&&d0<=50);
+      const L=shotLenX(h,k),Lok=L&&!L.est&&(d0==null||L.m<=d0*1.3+15)?Math.round(L.m):null;
+      const club=`<b>${esc(o.club?clubLab(o.club):'¿palo?')}</b>`;
+      const pv=i>0?SG.seq[i-1]:null,said=pv&&!pv.s.pen&&d0!=null;/* la distancia ya sale al final del golpe anterior */
+      const left=near?`${club}${d0!=null&&!said?` desde ${dm(d0)}`:''}`:`${club}${Lok!=null?` · ${Lok} m`:d0!=null&&!said?` desde ${Math.round(d0)} m`:''}`;
+      const endNm=endLie==='holed'?'Embocada':endLie==='pen'?resultLab(o,false).replace(/^—\s*·\s*/,''):endLie?LIE_L[endLie]:'';
+      const dir=o.miss&&o.miss!=='O'&&o.miss!=='F'?'fallo '+MISS_L[o.miss].toLowerCase()+' · ':'';
+      const right=endLie==='holed'?'Embocada':endLie!=='pen'&&endLie&&endD!=null?`${dir}${endNm} a ${endD<=60?dm(endD):Math.round(endD)+' m'}`:resultLab(o,i===0&&xi.par>=4).toLowerCase();
+      return `<li><span class="pn">${i===0?'S':i+1}</span><span class="sw">${lieIc(from,LIE_L[from]||'')}<span>${left}</span><span class="ar">→</span>${endLie?lieIc(endLie,endNm):''}<span>${esc(right)}</span></span></li>`};
+    const diff=td!=null&&now!=null?now-td:null,dTxt=diff==null?'':Math.abs(diff)<=3?'hoy igual':`hoy ${Math.abs(diff)} m más ${diff>0?'largo':'corto'}`;
+    const meta=[pinTxt(h.pin)?`⚑ ${esc(pinTxt(h.pin))}`:'',windTxt(h.wind)?`viento ${esc(windTxt(h.wind))}`:'',td!=null?`<b>${td} m al centro</b>${dTxt?` <span class="${diff>3?'neg':diff<-3?'pos':'mut'}">(${dTxt})</span>`:''}`:''].filter(Boolean).join(' · ');
     return `<div class="pv"><div class="pvh"><b>${esc(fdate(x.date))}</b><span class="lbl">${esc(x.name||'')}${x.tee&&x.tee!==r.tee?' · '+esc(x.tee):''}</span>${sc!=null?`<i class="sc ${scCls(dd)}">${sc}</i>`:''}</div>
-     <p class="pvm">${pinTxt(h.pin)?`⚑ ${esc(pinTxt(h.pin))}`:''}${windTxt(h.wind)?` · viento ${esc(windTxt(h.wind))}`:''}${td&&now!=null?` · <b class="${now-td.m>3?'neg':now-td.m<-3?'pos':''}">salida ${now-td.m>0?'+':''}${now-td.m} m hoy</b>`:''}</p>
+     ${meta?`<p class="pvm">${meta}</p>`:''}
      <ol class="pvl">${sh.map(shotTxt).join('')}${h.putts.length?`<li><span class="pn">⛳</span><span>${h.putts.length} putt${h.putts.length>1?'s':''}: ${esc(h.putts.map(puttShort).join(' · '))}</span></li>`:''}</ol></div>`};
   return `<details class="card prevc" ${S.prevClosed?'':'open'}><summary><h2>Otras veces en este hoyo</h2><span class="lbl">${now!=null?`hoy ${now} m al centro`:info.m?`tarjeta ${info.m} m`:''}</span></summary>${rs.map(row).join('')}
    ${now==null?'<p class="hint">Si tocas «Salida aquí» en el tee, te digo si hoy las barras están más adelante o más atrás que otros días.</p>':''}</details>`}
@@ -193,7 +205,7 @@ function sheetRow({lab,sub,r,n}){const h=r.holes[n],info=r.info[n-1]||{par:4};
   if(!holePlayed(h))return `<tr>${head}<td colspan="13" class="mut">${h&&h.obj!=null?'objetivo '+esc(h.obj):'—'}</td></tr>`;
   const sh=h.shots.filter(hasData),t=sh[0]||{},ap=info.par===3?sh.filter((s,i)=>i>0||hasDist(s)):sh.slice(1);
   const L=f=>ap.map(f).join('<br>');const s=score(h),sm=strokesMap(r),pt=sm?ptsOf(s,info.par,sm[n]):null;
-  return `<tr>${head}<td>${esc(pinTxt(h.pin))}</td><td>${esc(windTxt(h.wind))}</td><td>${esc(t.club||'')}</td><td>${esc(missSym(t))}</td><td>${L(x=>esc(dd(x.e,x.es)))}</td><td>${L(x=>esc(dd(x.b,x.bs)))}</td><td>${L(x=>esc(x.club||''))}</td><td>${L(x=>esc(missSym(x)))}</td><td>${esc(h.putts.map(puttShort).join(', '))}</td><td>${h.putts.length}</td><td class="${h.obj==null?'':s<=h.obj?'pos':'neg'}">${h.obj??''}</td><td class="res"><i class="sc ${scCls(s-info.par)}">${s}</i></td><td>${pt??''}</td></tr>`}
+  return `<tr>${head}<td>${esc(pinTxt(h.pin))}</td><td>${esc(windTxt(h.wind))}</td><td>${esc(clubLab(t.club))}</td><td>${esc(missSym(t))}</td><td>${L(x=>esc(dd(x.e,x.es)))}</td><td>${L(x=>esc(dd(x.b,x.bs)))}</td><td>${L(x=>esc(clubLab(x.club)))}</td><td>${L(x=>esc(missSym(x)))}</td><td>${esc(h.putts.map(puttShort).join(', '))}</td><td>${h.putts.length}</td><td class="${h.obj==null?'':s<=h.obj?'pos':'neg'}">${h.obj??''}</td><td class="res"><i class="sc ${scCls(s-info.par)}">${s}</i></td><td>${pt??''}</td></tr>`}
 
 function vPlanObj(r){const sm=strokesMap(r);const hist=roundList().filter(x=>x.id!==r.id&&x.courseId===r.courseId);
   let tot=0,par=0,cnt=0;r.list.forEach(n=>{const o=(r.holes[n]||{}).obj;par+=(r.info[n-1]||{}).par||4;if(o!=null){tot+=o;cnt++}});

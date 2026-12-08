@@ -332,7 +332,7 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .rqm{list-style:none;margin:0;padding:0;display:grid;gap:8px}.rqm li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rqm li>span:first-child{flex:1;min-width:160px}
 .rq-pendiente{background:#fff4d6;color:#7a5500}.rq-aceptada{background:#e3f4e6;color:#1f6b33}.rq-rechazada{background:#fde4e1;color:#8a2a1e}
 .ri .tag{justify-self:start;margin-top:4px}
-.lic{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.licn{margin:0;flex:1;min-width:180px}.lic .srow .btn{white-space:nowrap}
+.licb{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.licn{margin:0;flex:1;min-width:180px}.licb .srow .btn{white-space:nowrap}
 .licn .lnk{background:none;border:0;color:var(--g);font:600 15px var(--body);padding:4px;cursor:pointer;text-decoration:underline}
 /* Libros de campo */
 .bkpick{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}.bkpick .chip{font-size:14px}
@@ -343,3 +343,8 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .bkth figcaption{font-size:12px;color:var(--mut)}.bkth figure.off img{opacity:.3}.bkbt{display:flex;gap:4px}.bkbt .btn{min-height:32px;padding:2px 10px}
 .bkpick .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:600 14px var(--body);color:var(--ink);cursor:pointer}.bkpick .chip.on{background:var(--g);border-color:var(--g);color:#fff}
 .chk{display:flex;gap:10px;align-items:center;font-size:15px;margin:10px 0;cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--g)}
+/* Iconos de lie */
+.lic{display:inline-flex;width:18px;height:18px;flex:0 0 18px;vertical-align:-3px}.lic svg{width:18px;height:18px;display:block;flex:none}.ck.lie .lic svg{width:16px;height:16px}
+.pvl .sw{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.pvl .ar{color:var(--mut)}
+.ck.lie{display:inline-flex;align-items:center;gap:5px}.ck.lie .lic{width:16px;height:16px;flex-basis:16px}
+.pvl li{align-items:flex-start}.pvl li>.pn{margin-top:1px}.pvl .sw{min-height:22px;line-height:1.35}.pvl .sw>*{align-self:center}

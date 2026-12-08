@@ -91,11 +91,11 @@ const csvCell=v=>v==null||v===''?'':typeof v==='number'?String(v).replace('.',',
 const base=(r,n)=>{const i=r.info[n-1]||{};return[r.id,r.date,r.course,r.tee,r.type==='competicion'?'Competición':'Entreno',n,i.par,i.hcp,i.m]};
 function csvShots(rs){const rows=[['vuelta','fecha','campo','barras','tipo','hoyo','par','hcp','metros','bandera_fondo','bandera_lateral','bandera_lado','viento_fuerza','viento_desde','golpe','palo','entrada','entrada_slope','bandera','bandera_slope','resultado','bunker','penalidad','tipo_penalidad']];
   for(const r of rs)for(const n of r.list){const h=r.holes[n];if(!holePlayed(h))continue;
-    h.shots.filter(hasData).forEach((s,i)=>rows.push([...base(r,n),h.pin.d,h.pin.l,h.pin.s,h.wind.f,h.wind.dir?WIND_L[h.wind.dir]:'',i+1,s.club,s.e,s.es,s.b,s.bs,s.miss==='O'?'Acierto':s.miss?MISS_L[s.miss]:'',s.bunker?1:0,s.pen?1:0,s.pen?(PEN_T[s.penT]||''):'']))}
+    h.shots.filter(hasData).forEach((s,i)=>rows.push([...base(r,n),h.pin.d,h.pin.l,h.pin.s,h.wind.f,h.wind.dir?WIND_L[h.wind.dir]:'',i+1,clubLab(s.club),s.e,s.es,s.b,s.bs,s.miss==='O'?'Acierto':s.miss?MISS_L[s.miss]:'',s.bunker?1:0,s.pen?1:0,s.pen?(PEN_T[s.penT]||''):'']))}
   return rows}
 function csvHoles(rs){const rows=[['vuelta','fecha','campo','barras','tipo','hoyo','par','hcp','metros','palo_salida','salida','calle','golpes_hasta_green','green_regulacion','putts','distancias_putt','primer_putt','resultado','sobre_par']];
   for(const r of rs)for(const n of r.list){const h=r.holes[n];if(!holePlayed(h))continue;const par=(r.info[n-1]||{}).par||4,sh=h.shots.filter(hasData),t=sh[0]||{},np=h.putts.length,s=score(h),stg=sh.length+pens(h),lastS=sh[sh.length-1];
-    rows.push([...base(r,n),t.club,t.miss==='O'?'Acierto':t.miss?MISS_L[t.miss]:'',par>=4&&t.miss?(t.miss==='O'?1:0):'',stg,np>0&&stg<=par-2&&!(lastS&&lastS.miss&&lastS.miss!=='O')?1:0,np,h.putts.map(puttShort).join(' '),np?(h.putts[0]==='TI'?.5:h.putts[0]):'',s,s-par])}
+    rows.push([...base(r,n),clubLab(t.club),t.miss==='O'?'Acierto':t.miss?MISS_L[t.miss]:'',par>=4&&t.miss?(t.miss==='O'?1:0):'',stg,np>0&&stg<=par-2&&!(lastS&&lastS.miss&&lastS.miss!=='O')?1:0,np,h.putts.map(puttShort).join(' '),np?(h.putts[0]==='TI'?.5:h.putts[0]):'',s,s-par])}
   return rows}
 function downloadFile(name,data,type){const b=new Blob([data],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Descargado: '+name)}
 async function exportData(kind){const rs=roundList().slice().reverse();let name,data;
@@ -177,7 +177,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'addTee':S.edit.tees.push({name:'',m:[],rating:{}});break;
   case 'delTee':S.edit.tees.splice(i,1);break;
   case 'saveCourse':saveCourse();return;
-  case 'saveBag':{const el=document.getElementById('bagIn');const b=String(el&&el.value||'').split(',').map(x=>x.trim().slice(0,8)).filter(Boolean).slice(0,24);if(!b.length){toast('Pon al menos un palo');return}S.bag=b;S.bagAt=Date.now();queueSave('settings','main',60);toast('Bolsa guardada');break}
+  case 'saveBag':{const el=document.getElementById('bagIn');const b=[...new Set(String(el&&el.value||'').split(',').map(clubCode).filter(Boolean))].slice(0,24);if(!b.length){toast('Pon al menos un palo');return}S.bag=b;S.bagAt=Date.now();queueSave('settings','main',60);toast('Bolsa guardada');break}
   case 'exp':exportData(d.v);return;
   case 'login':{const em=(document.getElementById('lgEmail')||{}).value||'',pw=(document.getElementById('lgPw')||{}).value||'';S.login.email=em.trim();
     if(!em.trim()||!pw){S.login.msg='Escribe tu email y tu contraseña.';render();return}S.login.busy=true;S.login.msg='';render();

@@ -1,5 +1,7 @@
 // Mi golf · Página para seguir la vuelta en directo (solo lectura, sin cuenta)
 'use strict';
+/* Nombres de los palos (igual que en la app) */
+const clubLab=c=>{c=String(c||'');let m;if(/^[1-9]$/.test(c))return 'H'+c;if((m=/^H([1-9])$/i.exec(c)))return 'Hb'+m[1];if((m=/^([1-9])W$/i.exec(c)))return 'M'+m[1];if(/^(4[4-9]|5\d|6[0-4])$/.test(c))return c+'°';return c};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const ARROW={N:'↑',NE:'↗',E:'→',SE:'↘',S:'↓',SW:'↙',W:'←',NW:'↖'};
@@ -42,7 +44,7 @@ function render(){const D=V.D;if(!D)return;const age=Date.now()-(D.sent||Date.pa
 function shotsList(){const D=V.D,n=V.sel,H=D.holes[n];if(!H){$('vshots').innerHTML='';return}
   const rows=H.shots.map((s,i)=>{let res;if(s.holed)res='¡embocada!';else if(s.pen)res=PEN[s.pen]+(s.miss&&MISS[s.miss]?', '+MISS[s.miss]:'')||'penalidad';else if(s.miss==='F')res='a calle';else if(s.miss==='O')res=i===0&&H.par>=4?'a calle':'a green'+(s.gdir?' ('+GDIR[s.gdir]+')':'');else if(s.miss)res='fallo '+MISS[s.miss];else res='';
     if(s.bunker)res+=(res?' · ':'')+'búnker';
-    return `<li><span class="vn">${i+1}</span><span class="vt"><b>${i===0?'Salida':'Golpe '+(i+1)}${s.club?' · '+esc(s.club):''}${s.kind?' · '+esc({putt:'putt',chip:'chip',pitch:'pitch',bunker:'búnker'}[s.kind]||''):''}</b><small>${esc(res||'—')}</small></span><span class="vm">${s.len!=null?(s.est?'≈ ':'')+s.len+' m':''}</span></li>`}).join('');
+    return `<li><span class="vn">${i+1}</span><span class="vt"><b>${i===0?'Salida':'Golpe '+(i+1)}${s.club?' · '+esc(clubLab(s.club)):''}${s.kind?' · '+esc({putt:'putt',chip:'chip',pitch:'pitch',bunker:'búnker'}[s.kind]||''):''}</b><small>${esc(res||'—')}</small></span><span class="vm">${s.len!=null?(s.est?'≈ ':'')+s.len+' m':''}</span></li>`}).join('');
   const putts=H.putts.length?`<li><span class="vn p">⛳</span><span class="vt"><b>${H.putts.length} putt${H.putts.length>1?'s':''}</b><small>${H.putts.map(p=>p==='TI'?'tap-in':String(p).replace('.',',')+' m').join(' · ')}</small></span><span class="vm"></span></li>`:'';
   const done=holeDone(n,H),d=H.score!=null?H.score-H.par:null;
   $('vshots').innerHTML=`<div class="card"><div class="shot-h"><h2>Hoyo ${n} <small class="lbl">par ${H.par}${H.m?' · '+H.m+' m':''}</small></h2>${done&&H.score!=null?`<i class="sc ${scCls(d)} big">${H.score}</i>`:''}</div>
@@ -62,9 +64,9 @@ function drawMap(){const D=V.D,n=V.sel,H=D.holes[n],box=$('vmapc');if(!window.L|
   if(g.t)dot(g.t,'mk-t def','S');if(g.f)dot(g.f,'mk-f','E');if(g.b)dot(g.b,'mk-b','F');dot(g.c,'mk-c','C');
   if(H.pinLL)L.marker(H.pinLL,{icon:L.divIcon({className:'mk-pin',html:'<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><line x1="3" y1="31" x2="3" y2="2" stroke="#fff" stroke-width="2.5"/><path d="M3 2L22 8L3 14Z" fill="#e0302a" stroke="#fff" stroke-width="1"/></svg>',iconSize:[24,32],iconAnchor:[3,31]}),interactive:false,keyboard:false}).addTo(lay);
   H.shots.forEach((s,i)=>{if(!s.at)return;const nx=H.shots[i+1];let to=nx&&nx.at?nx.at:(!nx?(H.gAt||(H.putts.length?(H.pinLL||g.c):null)):null);
-    const lab=[s.club,s.len!=null?(s.est?'≈':'')+s.len+' m':''].filter(Boolean).join(' · ');
-    if(s.ob){line([s.at,s.ob],'Out'+(s.club?' · '+s.club:''),'#ff5b4f',true);dot(s.ob,'mk-ob','✕',20)}
-    if(to&&!s.pen)line([s.at,to],lab||null,'#ffd23f',!nx&&!H.gAt);const m=dot(s.at,'mk-s',String(i+1),20);if(!to&&s.club)m.bindTooltip(esc(s.club),{permanent:true,direction:'right',offset:[12,0],className:'mt'})});
+    const lab=[s.club?clubLab(s.club):'',s.len!=null?(s.est?'≈':'')+s.len+' m':''].filter(Boolean).join(' · ');
+    if(s.ob){line([s.at,s.ob],'Out'+(s.club?' · '+clubLab(s.club):''),'#ff5b4f',true);dot(s.ob,'mk-ob','✕',20)}
+    if(to&&!s.pen)line([s.at,to],lab||null,'#ffd23f',!nx&&!H.gAt);const m=dot(s.at,'mk-s',String(i+1),20);if(!to&&s.club)m.bindTooltip(esc(clubLab(s.club)),{permanent:true,direction:'right',offset:[12,0],className:'mt'})});
   if(pos){L.circle(pos.ll,{radius:pos.acc||8,weight:1,color:'#2b7bff',fillOpacity:.15,interactive:false}).addTo(lay);dot(pos.ll,'mk-me','',18)}
   /* Orientación: de la salida (o el primer golpe) hacia el green, siempre hacia arriba */
   const from=g.t||(shots[0]&&shots[0].at)||null,pts=[g.c,g.f,g.b,from,H.pinLL,...shots.map(s=>s.at),pos&&hav(pos.ll,g.c)<700?pos.ll:null].filter(Boolean);

@@ -26,6 +26,28 @@ const WIND_L={N:'Contra',NE:'Contra dcha',E:'Dcha',SE:'Favor dcha',S:'Favor',SW:
 const MISS_L={O:'Acierto',F:'Calle',N:'Largo',NE:'Largo dcha',E:'Dcha',SE:'Corto dcha',S:'Corto',SW:'Corto izq',W:'Izq',NW:'Largo izq'};
 const FORCES=[0,.25,.5,.75,1,1.5,2];
 const fmtF=f=>({0:'0',0.25:'¼',0.5:'½',0.75:'¾',1:'1',1.5:'1½',2:'2'})[f]??String(f);
+/* Nombres de los palos. Se guardan con su código de siempre (7, H4, 52…) y se enseñan así:
+   Dr · M3 (madera) · Hb4 (híbrido) · H7 (hierro) · PW · 52° (wedges por su grado, que no depende de la marca) */
+const clubLab=c=>{c=String(c||'');let m;if(/^[1-9]$/.test(c))return 'H'+c;if((m=/^H([1-9])$/i.exec(c)))return 'Hb'+m[1];if((m=/^([1-9])W$/i.exec(c)))return 'M'+m[1];
+  if(/^(4[4-9]|5\d|6[0-4])$/.test(c))return c+'°';if(/^(pw|gw|aw|sw|lw|uw)$/i.test(c))return c.toUpperCase();return c};
+const clubCode=l=>{const x=String(l||'').trim().replace(/\s+/g,'');let m;if(!x)return '';
+  if((m=/^(?:H|I|Hierro)?([1-9])(?:i|I|H)?$/.exec(x))&&!/^[1-9]H$/.test(x))return m[1];
+  if((m=/^(?:Hb|Hy|HY|Hib|Híb|hb|hy)([1-9])$/.exec(x)||/^([1-9])(?:Hb|Hy|H)$/.exec(x)))return 'H'+m[1];
+  if((m=/^(?:M|W|Madera)([1-9])$/i.exec(x)||/^([1-9])W$/i.exec(x)))return 'M'+m[1];
+  if((m=/^(?:W|SW|GW|LW|AW)?(4[4-9]|5\d|6[0-4])[°º]?$/i.exec(x)))return m[1];
+  if(/^(dr|driver|d)$/i.test(x))return 'Dr';if(/^(pw|gw|aw|sw|lw|uw)$/i.test(x))return x.toUpperCase();return x.slice(0,8)};
+/* Iconos pequeños del sitio desde donde se pega y donde queda la bola */
+const LIE_IC={
+  tee:'<svg viewBox="0 0 20 20"><rect x="1" y="14" width="18" height="4" rx="2" fill="#7cc36a"/><path d="M6 14v-4M14 14v-4" stroke="#6b5a3e" stroke-width="1.6"/><circle cx="6" cy="8" r="2.6" fill="#e9b949" stroke="#8a6d1d"/><circle cx="14" cy="8" r="2.6" fill="#e9b949" stroke="#8a6d1d"/></svg>',
+  fairway:'<svg viewBox="0 0 20 20"><rect x="1" y="5" width="18" height="11" rx="3" fill="#8fd17c"/><path d="M1 8.6h18M1 12.3h18" stroke="#6fb85c" stroke-width="2.2"/></svg>',
+  fringe:'<svg viewBox="0 0 20 20"><rect x="1" y="5" width="18" height="11" rx="3" fill="#6fbf5a"/><path d="M4 5v11M8 5v11M12 5v11M16 5v11" stroke="#5aa648" stroke-width="1.6"/></svg>',
+  rough:'<svg viewBox="0 0 20 20"><path d="M2 17c1-5 1-8 0-12M6 17c0-5 1-9 3-12M10 17c0-5-1-8-2-11M13 17c0-4 1-8 4-11M17 17c0-4-1-7-2-9" stroke="#2f7d32" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  sand:'<svg viewBox="0 0 20 20"><path d="M2 12c0-4 4-6 8-6s8 2 8 6-4 5-8 5-8-1-8-5z" fill="#ecd59a" stroke="#c7a55a" stroke-width="1.2"/><circle cx="7" cy="11" r=".9" fill="#b8954b"/><circle cx="11" cy="9.5" r=".9" fill="#b8954b"/><circle cx="13" cy="13" r=".9" fill="#b8954b"/></svg>',
+  recovery:'<svg viewBox="0 0 20 20"><circle cx="10" cy="7.5" r="5.5" fill="#3f8f45"/><rect x="9" y="11.5" width="2.2" height="6" fill="#7a5a34"/></svg>',
+  green:'<svg viewBox="0 0 20 20"><ellipse cx="10" cy="14" rx="8.5" ry="4.5" fill="#5cc061"/><path d="M10 14V2.5" stroke="#555" stroke-width="1.3"/><path d="M10.6 2.5l6 2.4-6 2.4z" fill="#e5483b"/><ellipse cx="10" cy="14" rx="1.6" ry=".8" fill="#2d5f2f"/></svg>',
+  holed:'<svg viewBox="0 0 20 20"><ellipse cx="10" cy="14" rx="8.5" ry="4.5" fill="#5cc061"/><ellipse cx="10" cy="14" rx="3" ry="1.6" fill="#1f3d20"/><circle cx="10" cy="12.6" r="1.8" fill="#fff" stroke="#999" stroke-width=".6"/></svg>',
+  pen:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#fde4e1" stroke="#d6453a" stroke-width="1.4"/><path d="M6.5 6.5l7 7M13.5 6.5l-7 7" stroke="#d6453a" stroke-width="2" stroke-linecap="round"/></svg>'};
+const lieIc=(k,t)=>LIE_IC[k]?`<i class="lic" role="img" aria-label="${esc(t||k)}">${LIE_IC[k]}</i>`:'';
 const DEFAULT_BAG=['Dr','M3','M5','H4','5','6','7','8','9','PW','50','54','58'];
 const TEE_COL=[['blanc','#f2f2ee'],['amar','#f2c200'],['azul','#2563eb'],['roj','#d6332b'],['negr','#222222'],['verd','#1f8f4e'],['naranj','#f28c1b'],['plat','#b8bcc2'],['dorad','#c9a227'],['gris','#8a8f94']];
 const teeColor=n=>{const s=String(n||'').toLowerCase();const f=TEE_COL.find(([k])=>s.includes(k));return f?f[1]:'#9aa59e'};

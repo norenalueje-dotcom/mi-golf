@@ -137,7 +137,7 @@ async function hiOpenRfeg(){let lic=S.prof.lic||'';const el=document.getElementB
   window.open(RFEG_HCP,'_blank','noopener');render()}
 function hiRfegHtml(){licGuess();const lic=S.prof.lic,edit=!lic||S.licEdit;
   const btn=`<button class="btn" data-a="cpHi">Ver mi hándicap en la RFEG</button>`;
-  return `<div class="lic">${edit?`<div class="srow"><label class="fld grow"><span>Licencia RFEG</span><input class="in left" id="profLic" value="${esc(lic||'')}" placeholder="Tu número de licencia" autocomplete="off" autocapitalize="characters" inputmode="text"></label>${btn}</div>`
+  return `<div class="licb">${edit?`<div class="srow"><label class="fld grow"><span>Licencia RFEG</span><input class="in left" id="profLic" value="${esc(lic||'')}" placeholder="Tu número de licencia" autocomplete="off" autocapitalize="characters" inputmode="text"></label>${btn}</div>`
     :`<div class="srow"><p class="licn">Licencia RFEG <b>${esc(lic)}</b> <button class="lnk" data-a="cpLicEdit">Cambiar</button></p>${btn}</div>`}
    <p class="hint">Se abre el buscador de la RFEG con tu licencia ya copiada: pégala, mira tu hándicap y escríbelo arriba. La RFEG no deja que otras webs lo lean solas.</p></div>`}
 
