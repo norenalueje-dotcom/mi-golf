@@ -197,8 +197,9 @@ function prevCard(r,n){const rs=roundList().filter(x=>x.id!==r.id&&x.courseId===
         :odd?[dir,endNm].filter(Boolean).join(' · ')+(dir||endNm?' · ':'')+`¿${dTxt}? (GPS dudoso)`
         :[dir,[endNm,dTxt].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
       return `<li><span class="pn">${i===0?'S':i+1}</span><span class="sw">${lieIc(from,LIE_L[from]||'')}<span>${left}</span><span class="ar">→</span>${endLie&&(known||endLie==='holed'||endLie==='pen')?lieIc(endLie,endNm):''}<span>${esc(right)}</span></span></li>`};
-    const diff=td!=null&&now!=null?now-td:null,dTxt=diff==null?'':Math.abs(diff)<=3?'hoy igual':`hoy ${Math.abs(diff)} m más ${diff>0?'largo':'corto'}`;
-    const meta=[pinTxt(h.pin)?`⚑ ${esc(pinTxt(h.pin))}`:'',windTxt(h.wind)?`viento ${esc(windTxt(h.wind))}`:'',td!=null?`<b>${td} m al centro</b>${dTxt?` <span class="${diff>3?'neg':diff<-3?'pos':'mut'}">(${dTxt})</span>`:''}`:''].filter(Boolean).join(' · ');
+    /* Cómo era ese día comparado con hoy: «4 m más largo que hoy» */
+    const diff=td!=null&&now!=null?td-now:null,dTxt=diff==null?'':Math.abs(diff)<=3?'como hoy':`${Math.abs(diff)} m más ${diff>0?'largo':'corto'} que hoy`;
+    const meta=[pinTxt(h.pin)?`⚑ ${esc(pinTxt(h.pin))}`:'',windTxt(h.wind)?`viento ${esc(windTxt(h.wind))}`:'',td!=null?`<b>${td} m al centro</b>${dTxt?` <span class="mut">(${dTxt})</span>`:''}`:''].filter(Boolean).join(' · ');
     return `<div class="pv"><div class="pvh"><b>${esc(fdate(x.date))}</b><span class="lbl">${esc(x.name||'')}${x.tee&&x.tee!==r.tee?' · '+esc(x.tee):''}</span>${sc!=null?`<i class="sc ${scCls(dd)}">${sc}</i>`:''}</div>
      ${meta?`<p class="pvm">${meta}</p>`:''}
      <ol class="pvl">${sh.map(shotTxt).join('')}${h.putts.length?`<li><span class="pn">⛳</span><span>${h.putts.length} putt${h.putts.length>1?'s':''}: ${esc(h.putts.map(puttShort).join(' · '))}</span></li>`:''}</ol></div>`};
