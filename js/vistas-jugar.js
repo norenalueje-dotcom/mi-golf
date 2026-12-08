@@ -182,15 +182,21 @@ function prevCard(r,n){const rs=roundList().filter(x=>x.id!==r.id&&x.courseId===
   const row=x=>{const h=x.holes[n],xi=x.info[n-1]||info,sh=h.shots.filter(hasData),sc=score(h),dd=sc!=null?sc-xi.par:null,td=teeD(x),SG=holeSG(h,xi);
     /* Cada golpe: de dónde sale y dónde queda. Lejos: palo y metros que hizo. Cerca: a cuánto de bandera salía y a cuánto la dejó */
     const shotTxt=(o,i)=>{const k=h.shots.indexOf(o),q=SG.seq[i]||{},nx=q.next,from=q.lie||(i===0?'tee':'fairway'),d0=i===0?null:q.d;
+      /* Dónde quedó: el sitio del golpe siguiente (si se sabe) y su distancia a bandera, o los metros del primer putt si quedó en green.
+         Si esa distancia no cuadra (más lejos de bandera que desde donde pegaste, sin penalidad), es un «aquí» mal marcado: no se da por buena. */
       const endLie=o.pen?'pen':o.holed?'holed':nx?nx.lie:null,endD=o.holed?0:nx?nx.d:null,near=i>0&&(o.kind||d0!=null&&d0<=50);
-      const L=shotLenX(h,k),Lok=L&&!L.est&&(d0==null||L.m<=d0*1.3+15)?Math.round(L.m):null;
+      const known=nx&&(nx.putt||nx.s.lie||o.miss||o.bunker),odd=endD!=null&&d0!=null&&!o.pen&&endD>d0+Math.max(25,d0*.5);
+      const L=shotLenX(h,k),Lok=L&&!L.est&&!odd&&(d0==null||L.m<=d0*1.3+15)?Math.round(L.m):null;
       const club=`<b>${esc(o.club?clubLab(o.club):'¿palo?')}</b>`;
       const pv=i>0?SG.seq[i-1]:null,said=pv&&!pv.s.pen&&d0!=null;/* la distancia ya sale al final del golpe anterior */
       const left=near?`${club}${d0!=null&&!said?` desde ${dm(d0)}`:''}`:`${club}${Lok!=null?` · ${Lok} m`:d0!=null&&!said?` desde ${Math.round(d0)} m`:''}`;
-      const endNm=endLie==='holed'?'Embocada':endLie==='pen'?resultLab(o,false).replace(/^—\s*·\s*/,''):endLie?LIE_L[endLie]:'';
-      const dir=o.miss&&o.miss!=='O'&&o.miss!=='F'?'fallo '+MISS_L[o.miss].toLowerCase()+' · ':'';
-      const right=endLie==='holed'?'Embocada':endLie!=='pen'&&endLie&&endD!=null?`${dir}${endNm} a ${endD<=60?dm(endD):Math.round(endD)+' m'}`:resultLab(o,i===0&&xi.par>=4).toLowerCase();
-      return `<li><span class="pn">${i===0?'S':i+1}</span><span class="sw">${lieIc(from,LIE_L[from]||'')}<span>${left}</span><span class="ar">→</span>${endLie?lieIc(endLie,endNm):''}<span>${esc(right)}</span></span></li>`};
+      const endNm=endLie==='holed'?'Embocada':endLie==='pen'?'Penalidad':endLie&&known?LIE_L[endLie]:'';
+      const dir=o.miss&&o.miss!=='O'&&o.miss!=='F'?'fallo '+MISS_L[o.miss].toLowerCase():'';
+      const dTxt=endD==null?'':`a ${endD<=60?dm(endD):Math.round(endD)+' m'} de bandera`;
+      const right=endLie==='holed'?'Embocada':endLie==='pen'||endD==null?resultLab(o,i===0&&xi.par>=4).toLowerCase()
+        :odd?[dir,endNm].filter(Boolean).join(' · ')+(dir||endNm?' · ':'')+`¿${dTxt}? (GPS dudoso)`
+        :[dir,[endNm,dTxt].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+      return `<li><span class="pn">${i===0?'S':i+1}</span><span class="sw">${lieIc(from,LIE_L[from]||'')}<span>${left}</span><span class="ar">→</span>${endLie&&(known||endLie==='holed'||endLie==='pen')?lieIc(endLie,endNm):''}<span>${esc(right)}</span></span></li>`};
     const diff=td!=null&&now!=null?now-td:null,dTxt=diff==null?'':Math.abs(diff)<=3?'hoy igual':`hoy ${Math.abs(diff)} m más ${diff>0?'largo':'corto'}`;
     const meta=[pinTxt(h.pin)?`⚑ ${esc(pinTxt(h.pin))}`:'',windTxt(h.wind)?`viento ${esc(windTxt(h.wind))}`:'',td!=null?`<b>${td} m al centro</b>${dTxt?` <span class="${diff>3?'neg':diff<-3?'pos':'mut'}">(${dTxt})</span>`:''}`:''].filter(Boolean).join(' · ');
     return `<div class="pv"><div class="pvh"><b>${esc(fdate(x.date))}</b><span class="lbl">${esc(x.name||'')}${x.tee&&x.tee!==r.tee?' · '+esc(x.tee):''}</span>${sc!=null?`<i class="sc ${scCls(dd)}">${sc}</i>`:''}</div>
