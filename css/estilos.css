@@ -358,3 +358,4 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .tbt tbody th{text-align:left;padding-left:4px}.tbt .lft{text-align:left;white-space:normal;font-size:12px}
 .tbt td.mut,.tbt td.mut b{color:var(--mut);font-weight:400}
 .seg.tbl6{flex-wrap:wrap;margin:6px 0 8px}
+.tbt td.est{font-style:italic}.tbt td.est:not(.pos):not(.neg){color:var(--ink)}

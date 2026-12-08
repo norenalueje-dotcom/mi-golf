@@ -43,7 +43,7 @@ const refKey=x=>x.cat+'|'+(x.d==null?'n':x.cat==='app'?bucket(BUCK_S,x.d):x.cat=
 function buildRef(){const rs=roundList().filter(r=>!(r.type==='competicion'&&!r.done)),sum={},cnt={},cs={},cc={};let rounds=0;
   for(const r of rs){let any=false;for(const n of r.list){const h=r.holes[n];if(!holePlayed(h))continue;any=true;
     holeSG(h,r.info[n-1]||{par:4},{k:K_FEM}).seq.forEach(x=>{if(x.sg==null)return;const key=refKey(x);sum[key]=(sum[key]||0)+x.sg;cnt[key]=(cnt[key]||0)+1;cs[x.cat]=(cs[x.cat]||0)+x.sg;cc[x.cat]=(cc[x.cat]||0)+1})}if(any)rounds++}
-  const val=key=>{const c=key.split('|')[0],cm=cc[c]?cs[c]/cc[c]:0,n=cnt[key]||0;return((sum[key]||0)+5*cm)/(n+5)};
+  const val=key=>{const c=key.split('|')[0],cm=cc[c]?cs[c]/cc[c]:0,n=cnt[key]||0;return((sum[key]||0)+TB_K*cm)/(n+TB_K)};
   const f=x=>val(refKey(x));f.rounds=rounds;f.val=val;f.sum=sum;f.cnt=cnt;f.cs=cs;f.cc=cc;return f}
 function sgCtx(base){if(base==='tour')return{k:1};if(base==='fem')return{k:K_FEM};return{k:K_FEM,ref:buildRef()}}
 const CATS=[['drive','Salida'],['app','Approach'],['atg','Juego corto'],['putt','Putt']];
@@ -105,7 +105,7 @@ function trendSvg(per){const pts=per.slice().reverse();if(pts.length<2)return '<
   return `<svg viewBox="0 0 ${W} ${H}" class="trend" aria-hidden="true"><line x1="${pd}" x2="${W-8}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/><text x="2" y="${Y(0)+4}">0</text><text x="2" y="${Y(hi)+8}">${dec(hi)}</text><text x="2" y="${Y(lo)}">${dec(lo)}</text>
    ${ser.map(s=>`<path d="${path(s)}" stroke="${s.c}" class="ln${s.k==='tot'?' tot':''}"/>`).join('')}</svg>
    <div class="key">${ser.map(s=>{const l=s.v.filter(v=>v!=null).pop();return `<span><i style="background:${s.c}"></i>${s.l} ${l!=null?sgn(l):''}</span>`}).join('')}</div>`}
-const sgCls=v=>v==null?'':v>=0?'pos':'neg';
+const sgCls=v=>v==null?'':v>0.005?'pos':v<-0.005?'neg':'';
 const sg2=v=>v==null||!Number.isFinite(v)?'–':(v>0?'+':'')+v.toFixed(2).replace('.',',');
 /* Una vuelta: golpes ganados hoyo a hoyo y por tipo de golpe */
 function holeTable(r,ctx){const rows=[];const t={drive:0,app:0,atg:0,putt:0,tot:0};
@@ -188,6 +188,7 @@ const TB_ROWS={
   recovery:[[0,50,30],[50,100,75],[100,150,125],[150,300,190]],
   green:[[0,1,.6],[1,2,1.5],[2,3,2.5],[3,5,4],[5,8,6.5],[8,12,10],[12,18,15],[18,60,25]]};
 const TB_LIES=[['tee','Salida'],['fairway','Calle'],['rough','Rough'],['sand','Bunker'],['recovery','Recup.'],['green','Green']];
+const pctTxt=r=>{if(r==null)return '–';const p=Math.round((r-1)*100);return p===0?'lo mismo':Math.abs(p)+' % '+(p>0?'más golpes':'menos golpes')};
 const sgn2=x=>x==null||!Number.isFinite(x)?'–':(x>0?'+':'')+dec(x,2);
 const tbLie=l=>l==='fringe'?'fairway':l;
 /* Golpes reales hasta embocar desde cada golpe (con penalidades), solo en hoyos completos. */
@@ -197,14 +198,24 @@ function tbSamples(rs){const out=[];
     const tot=seq.reduce((a,x)=>a+1+x.pen,0);if(tot!==score(h))continue;if(!seq[seq.length-1].putt&&h.putts.length)continue;
     let left=tot;seq.forEach(x=>{if(x.d!=null)out.push({lie:tbLie(x.lie),d:x.d,left,x,r,n});left-=1+x.pen})}
   return out}
-function tbTable(lie,smp){const rows=TB_ROWS[lie],mine=smp.filter(o=>o.lie===lie),gm=lie==='green';
+/* Estimación mientras no hay golpes suficientes (encogimiento bayesiano en tres niveles):
+   1) Tu nivel general: golpes reales / golpes de la pro en todas tus vueltas (sin datos, 1 + hándicap/72).
+   2) Tu nivel desde ese sitio (calle, bunker…): su cociente real, mezclado con el general como si este fueran TB_K golpes.
+   3) Cada fila: tu media real allí, mezclada con «la pro × tu nivel desde ese sitio» como si esto fueran TB_K golpes.
+   Con 10 golpes en una fila, mitad y mitad; con 40, manda lo real (80 %). */
+const TB_K=10;
+function tbLevel(smp){const all=tbSamples(roundList().filter(r=>!(r.type==='competicion'&&!r.done)));
+  const hi=Number(S.prof&&S.prof.hi),g0=Number.isFinite(hi)?1+Math.max(-5,Math.min(54,hi))/72:1.1;
+  const rat=(L,prior)=>{let a=0,e=0,n=0;L.forEach(o=>{const x=expStrokes(o.lie,o.d,K_FEM);if(x==null)return;a+=o.left;e+=x;n++});if(!n)return{f:prior,n:0,raw:null};const em=e/n;return{f:(a+TB_K*em*prior)/(e+TB_K*em),n,raw:a/e}};
+  const G=rat(all,g0),lies={};TB_LIES.forEach(([l])=>{lies[l]=rat(smp.filter(o=>o.lie===l),G.f)});return{G,lies,g0,hi:Number.isFinite(hi)?hi:null}}
+function tbTable(lie,smp,lev){const rows=TB_ROWS[lie],mine=smp.filter(o=>o.lie===lie),gm=lie==='green',fl=lev.lies[lie].f;
   const fmtD=v=>gm?dec(v,v<2?1:0)+' m':Math.round(v)+' m';
   const fr=v=>gm?dec(v,v%1?1:0):String(v);
   const tr=rows.map(([a,b,m],ri)=>{const last=ri===rows.length-1;const t=expStrokes(lie,m,1),f=expStrokes(lie,m,K_FEM);
     const S_=mine.filter(o=>o.d>=a&&o.d<b);let me=null;
-    if(S_.length)me=S_.reduce((acc,o)=>acc+(o.left-expStrokes(lie,o.d,K_FEM)),0)/S_.length+f;
-    const few=S_.length&&S_.length<3,gain=me==null?null:f-me;
-    return `<tr><th>${fmtD(m)}<small>${last?'más de '+fr(a):fr(a)+'–'+fr(b)}</small></th><td>${dec(t,2)}</td><td>${dec(f,2)}</td><td class="${few?'mut':''}">${me==null?'–':`<b>${dec(me,2)}</b>`}<small>${S_.length?S_.length+(S_.length===1?' golpe':' golpes'):''}</small></td><td class="${gain==null||few?'mut':sgCls(gain)}">${gain==null?'–':sgn2(gain)}</td></tr>`}).join('');
+    const n=S_.length,raw=n?S_.reduce((acc,o)=>acc+(o.left-expStrokes(lie,o.d,K_FEM)),0)/n+f:null,prior=f*fl;
+    me=n?(n*raw+TB_K*prior)/(n+TB_K):prior;const est=n<TB_K,gain=f-me;
+    return `<tr><th>${fmtD(m)}<small>${last?'más de '+fr(a):fr(a)+'–'+fr(b)}</small></th><td>${dec(t,2)}</td><td>${dec(f,2)}</td><td class="${est?'est':''}">${est?'≈ '+dec(me,2):`<b>${dec(me,2)}</b>`}<small>${!n?'estimado':est?n+(n===1?' golpe':' golpes'):n+' golpes'}${n?'<br>real '+dec(raw,2):''}</small></td><td class="${sgCls(gain)}${est?' est':''}">${sgn2(gain)}</td></tr>`}).join('');
   return `<div class="tblw"><table class="sgtab tbt"><thead><tr><th>Desde</th><th>Tour PGA</th><th>Pro fem.</th><th>Tú</th><th>Tú vs pro</th></tr></thead><tbody>${tr}</tbody></table></div>`}
 function tbExample(smp){const ok=smp.filter(o=>!o.x.putt&&o.x.sg!=null&&o.x.next&&o.d>=40);const o=ok[0]||smp.find(o=>o.x.sg!=null&&o.x.next);if(!o)return '';
   const x=o.x,nx=x.next,ref=buildRef(),adj=ref(x),cl=x.s&&x.s.club?clubLab(x.s.club)+' ':'';
@@ -227,14 +238,15 @@ function tbRefCard(){const ref=buildRef();const keys=[['drive|0'],...BUCK_S.map(
   return `<section class="card"><h2>Qué es «Tu media»</h2>
    <p class="lbl">Para cada tipo de golpe y distancia, lo que ganas o pierdes de media contra la pro femenina (todas tus vueltas: ${ref.rounds}). Ese número se le resta a cada golpe cuando eliges «Tu media».</p>
    <div class="tblw"><table class="sgtab tbt"><thead><tr><th class="lft">Golpe</th><th>Golpes</th><th>Media real</th><th>Se usa</th></tr></thead><tbody>${rows}</tbody></table></div>
-   <p class="hint">«Se usa» mezcla la media real con tu media de ese tipo de golpe como si fueran 5 golpes más: con pocos golpes en un tramo, un par de días raros no lo deciden. Con muchos, manda la media real.</p></section>`}
-function tablasTab(rs){const lie=S.st.tbLie||'fairway',smp=tbSamples(rs);
+   <p class="hint">«Se usa» mezcla la media real con tu media de ese tipo de golpe como si fueran ${TB_K} golpes más: con pocos golpes en un tramo, un par de días raros no lo deciden. Con muchos, manda la media real.</p></section>`}
+function tablasTab(rs){const lie=S.st.tbLie||'fairway',smp=tbSamples(rs),lev=tbLevel(smp),L=lev.lies[lie];
   const lieTxt={tee:'Desde la salida (par 3: la distancia al green; par 4 y 5: la longitud del hoyo).',fairway:'Desde la calle (incluye el antegreen).',rough:'Desde el rough.',sand:'Desde el bunker (de green y de calle).',recovery:'Desde recuperación: árboles, sin golpe limpio a green.',green:'En el green, putts por distancia.'}[lie];
   return `<section class="card"><h2>Golpes esperados para embocar</h2>
    <p class="lbl">Cada vara es una tabla: desde aquí, ¿cuántos golpes se tarda de media en meterla? ${lieTxt}</p>
    <div class="seg tbl6">${seg('stTbLie',TB_LIES,lie)}</div>
-   ${tbTable(lie,smp)}
-   <p class="hint"><b>Tú</b>: los golpes que de verdad necesitas desde ahí (con penalidades), en las vueltas del filtro. <b>Tú vs pro</b>: pro − tú, o sea los golpes que ganas (+) o pierdes (−) desde ese sitio hasta embocar. En gris, menos de 3 golpes: aún no es fiable.</p></section>
+   ${tbTable(lie,smp,lev)}
+   <p class="hint"><b>Tú</b>: los golpes que de verdad necesitas desde ahí (con penalidades), en las vueltas del filtro. <b>Tú vs pro</b>: pro − tú, o sea los golpes que ganas (+) o pierdes (−) desde ese sitio hasta embocar. Verde si ganas, rojo si pierdes.</p>
+   <p class="hint"><b>Cómo se calcula «Tú»</b>: se mezcla lo real con lo que harías según tu nivel desde ${esc((LIE_L[lie]||'').toLowerCase()==='salida'?'la salida':'ese sitio')}: ahora necesitas ${pctTxt(L.f)} que la pro${L.n?` (${L.n} golpes; real ${pctTxt(L.raw)})`:''}; en general, ${pctTxt(lev.G.f)}${lev.G.n?'':lev.hi!=null?' (por tu hándicap)':''}. Con ${TB_K} golpes en la fila cuenta mitad y mitad; con ${TB_K*4}, un 80 % lo real. Con ≈, menos de ${TB_K} golpes: pesa más la estimación.</p></section>
    ${tbExample(smp)}${tbRefCard()}
    <section class="card"><h2>De dónde sale cada tabla</h2>
    <p class="lbl"><b>Tour PGA</b>: medias reales de millones de golpes del PGA Tour 2003–2010 (Mark Broadie, el que inventó los golpes ganados).</p>
