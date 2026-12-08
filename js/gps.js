@@ -7,6 +7,16 @@ const GPS_K={t:'Salida',c:'Centro',f:'Entrada',b:'Fondo'};
 const LEAF='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
 const ROT='https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js';
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+/* Ortofoto del PNOA (Instituto Geográfico Nacional): solo España, muy nítida y casi sin sombras. Se elige con el botón del mapa */
+const PNOA='https://www.ign.es/wmts/pnoa-ma?request=GetTile&service=WMTS&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}';
+const inSpain=ll=>!!ll&&((ll[0]>35.8&&ll[0]<43.9&&ll[1]>-9.5&&ll[1]<4.4)||(ll[0]>27.5&&ll[0]<29.5&&ll[1]>-18.3&&ll[1]<-13.3));
+function mapBaseKey(){const k=LS.get('golf:mapsrc');if(k==='esri'||k==='pnoa')return k;const r=mapR(),g=r&&r.list.map(n=>greenPts(r,n)).find(x=>x&&x.c),l=r&&LOC[r.courseId];return inSpain(g?g.c:l?l.c:myLL())?'pnoa':'esri'}
+function setMapBase(k){if(!MAP.m||!window.L)return;k=k||mapBaseKey();if(MAP.baseK===k&&MAP.base)return;if(MAP.base)MAP.m.removeLayer(MAP.base);
+  MAP.base=k==='pnoa'?L.tileLayer(PNOA,{maxNativeZoom:19,maxZoom:21,attribution:'Ortofoto PNOA © Instituto Geográfico Nacional'}):L.tileLayer(ESRI,{maxNativeZoom:19,maxZoom:21,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'});
+  MAP.base.addTo(MAP.m);MAP.baseK=k;mapLayBtns()}
+function mapLayBtns(){const e=document.getElementById('mapLay');if(!e)return;const k=MAP.baseK,lt=!!LS.get('golf:maplight');
+  e.innerHTML=`<button class="btn sm${k==='pnoa'?' on':''}" data-a="mapBase" data-v="pnoa" aria-pressed="${k==='pnoa'}">PNOA</button><button class="btn sm${k==='esri'?' on':''}" data-a="mapBase" data-v="esri" aria-pressed="${k==='esri'}">Esri</button><button class="btn sm${lt?' on':''}" data-a="mapLight" aria-pressed="${lt}">☀ Aclarar</button>`;
+  const box=document.getElementById('lmap');if(box)box.classList.toggle('light',lt)}
 const HOME={'rfeg-la-barganiza':[43.4405,-5.7515]};
 
 function hav(a,b){const R=6371000,t=Math.PI/180,dLa=(b[0]-a[0])*t,dLo=(b[1]-a[1])*t;
@@ -108,7 +118,7 @@ function loadLeaflet(){if(window.L)return Promise.resolve();if(loadLeaflet.p)ret
 function mapEl(){let ov=document.getElementById('mapov');if(ov)return ov;ov=document.createElement('div');ov.id='mapov';ov.className='mapov';ov.hidden=true;
   ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Mapa del hoyo');
   ov.innerHTML=`<div class="mbar"><button class="btn sm" data-a="mapHole" data-v="-1" aria-label="Hoyo anterior">‹</button><b id="mapTitle"></b><button class="btn sm" data-a="mapHole" data-v="1" aria-label="Hoyo siguiente">›</button><button class="btn sm pri" data-a="mapClose">Cerrar</button></div>
-   <div id="mapDist"></div><div class="mwrap"><div id="lmap"><p class="hint">Cargando el mapa…</p></div><button class="btn sm mfol" id="mapFol" data-a="mapFollow" hidden>Centrar en mí</button></div>
+   <div id="mapDist"></div><div class="mwrap"><div id="lmap"><p class="hint">Cargando el mapa…</p></div><button class="btn sm mfol" id="mapFol" data-a="mapFollow" hidden>Centrar en mí</button><div class="mlay" id="mapLay"></div></div>
    <div class="seg mseg" id="mapSeg"></div><div class="minfo" id="mapInfo"></div>`;
   document.body.appendChild(ov);return ov}
 /* Mantener la pantalla encendida con el mapa abierto (si el navegador lo permite) */
@@ -126,9 +136,9 @@ async function mapOpen(cid){MAP.r=cid?courseMapRound(cid):null;const r=mapR();if
   if(!MAP.open)return;
   if(!MAP.m){const box=document.getElementById('lmap');box.innerHTML='';
     MAP.m=L.map(box,{zoomControl:false,attributionControl:true,maxZoom:21,zoomSnap:0.25,rotate:true,bearing:0,rotateControl:false,touchRotate:false,shiftKeyRotate:false,pitchDrag:false});L.control.zoom({position:'bottomright'}).addTo(MAP.m);
-    L.tileLayer(ESRI,{maxNativeZoom:19,maxZoom:21,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'}).addTo(MAP.m);
     MAP.lay=L.layerGroup().addTo(MAP.m);MAP.m.on('click',e=>mapTap([e.latlng.lat,e.latlng.lng]));
     MAP.m.on('dragstart',()=>{MAP.follow=false;mapFolBtn()})}
+  MAP.baseK=null;setMapBase();
   setTimeout(()=>{if(MAP.m){MAP.m.invalidateSize();mapCenter(true);mapPaint()}},30)}
 function mapClose(){MAP.open=false;MAP.r=null;wakeOff();const ov=document.getElementById('mapov');if(ov)ov.hidden=true;document.body.classList.remove('noscroll');gpsAfter();softRender()}
 function mapFolBtn(){const b=document.getElementById('mapFol');if(b)b.hidden=MAP.follow||!myLL()}
@@ -166,7 +176,7 @@ function mapCenter(first){const r=mapR();if(!r||!MAP.m)return;const n=MAP.n,g=gr
   const loc=LOC[r.courseId];
   if(loc){if(first||!MAP.locShown){MAP.locShown=r.courseId;const b=loc.bb;if(b&&Math.abs(b[1]-b[0])<.06&&Math.abs(b[3]-b[2])<.08)MAP.m.fitBounds([[b[0],b[2]],[b[1],b[3]]],{animate:false});else MAP.m.setView(loc.c,16)}return}
   if(first)MAP.m.setView(me||[40.4,-3.7],me?17:6);
-  const c=courseOf(r);if(c&&!MAP.locBusy){MAP.locBusy=true;findCourse(c).then(v=>{MAP.locBusy=false;const R=mapR();if(v&&MAP.open&&MAP.m&&R&&R.courseId===c.id){MAP.locShown=null;mapCenter(true)}else if(!v&&MAP.open)toast('No encuentro el campo en el mapa: muévete hasta él con el dedo')})}}
+  const c=courseOf(r);if(c&&!MAP.locBusy){MAP.locBusy=true;findCourse(c).then(v=>{MAP.locBusy=false;const R=mapR();if(v&&MAP.open&&MAP.m&&R&&R.courseId===c.id){MAP.locShown=null;setMapBase();mapCenter(true)}else if(!v&&MAP.open)toast('No encuentro el campo en el mapa: muévete hasta él con el dedo')})}}
 const LOC=LS.get('golf:loc')||{};
 async function findCourse(c){if(LOC[c.id])return LOC[c.id];
   const strip=s=>String(s||'').replace(/\b(real|club|de|golf|campo|municipal|c\.?g\.?)\b/gi,' ').replace(/\s+/g,' ').trim();
@@ -229,6 +239,8 @@ function gpsAct(a,d){const r=S.playId&&S.rounds[S.playId];
   case 'mapShotHere':if(!r||MAP.r||!MAP.meas)return;placeShot(r,MAP.n,MAP.meas,null);MAP.meas=null;render();mapPaint();return;
   case 'mapOpen':mapOpen(d.c||null);return;case 'mapClose':mapClose();return;
   case 'mapMode':MAP.mode=d.v;MAP.meas=null;mapPaint();return;
+  case 'mapBase':LS.set('golf:mapsrc',d.v);setMapBase(d.v);return;
+  case 'mapLight':LS.set('golf:maplight',LS.get('golf:maplight')?0:1);mapLayBtns();return;
   case 'mapMeasOff':MAP.meas=null;mapPaint();return;
   case 'mapFollow':MAP.follow=true;MAP.lastFit=null;mapCenter(false);mapFolBtn();return;
   /* Cambiar de hoyo en el mapa también cambia el hoyo de la vuelta */
