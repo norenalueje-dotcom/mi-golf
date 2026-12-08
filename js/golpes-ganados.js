@@ -51,9 +51,12 @@ function buildRef(rs0){const rs=rs0||roundList().filter(r=>!(r.type==='competici
     holeSG(h,r.info[n-1]||{par:4},{k:K_FEM}).seq.forEach(x=>{if(x.sg==null)return;const key=refKey(x);sum[key]=(sum[key]||0)+x.sg;cnt[key]=(cnt[key]||0)+1;cs[x.cat]=(cs[x.cat]||0)+x.sg;cc[x.cat]=(cc[x.cat]||0)+1})}if(any)rounds++}
   const val=key=>{const c=key.split('|')[0],cm=cc[c]?cs[c]/cc[c]:0,n=cnt[key]||0;return((sum[key]||0)+TB_K*cm)/(n+TB_K)};
   const f=x=>val(refKey(x));f.rounds=rounds;f.val=val;f.sum=sum;f.cnt=cnt;f.cs=cs;f.cc=cc;return f}
-function sgCtx(base,rs){if(base==='tour')return{k:1};if(base==='fem')return{k:K_FEM};return{k:K_FEM,ref:buildRef(rs)}}
+function sgCtx(base,rs){if(base==='tour')return{k:1};if(base==='fem')return{k:K_FEM};return{k:K_FEM,ref:buildRef(rs||refRounds())}}
 /* Vueltas del filtro (últimas N, tipo, campo) sin fijarse en la vuelta elegida: con ellas se calcula «tu media». */
-function refRounds(){const st=S.st,R=st.round;st.round='all';const rs=statRounds();st.round=R;return rs}
+const refLab=()=>{const N=S.st.refN||'20';return N==='all'?'todas tus vueltas':'tus últimas '+N+' vueltas'};
+function refRounds(){const st=S.st,N=st.refN||'20';let rs=roundList().filter(r=>!(r.type==='competicion'&&!r.done));
+  if(st.type&&st.type!=='all')rs=rs.filter(r=>r.type===st.type);if(st.course&&st.course!=='all')rs=rs.filter(r=>r.courseId===st.course);
+  return N==='all'?rs:rs.slice(0,+N)}
 const CATS=[['drive','Salida'],['app','Approach'],['atg','Juego corto'],['putt','Putt']];
 
 function statRounds(){const st=S.st,R=roundsSrc();if(st.round&&st.round!=='all'&&R[st.round])return[R[st.round]];let rs=roundList().filter(r=>!(r.type==='competicion'&&!r.done));
@@ -312,12 +315,12 @@ function tablasTab(rs){const lie=S.st.tbLie||'fairway',smp=tbSamples(rs),lev=tbL
    <p class="lbl"><b>Tour PGA</b>: medias reales de millones de golpes del PGA Tour 2003–2010 (Mark Broadie, el que inventó los golpes ganados).</p>
    <p class="lbl"><b>Pro femenina</b>: no hay una tabla LPGA pública, así que es la del PGA con las distancias al 86 % (lo que pega el drive medio del LPGA frente al del PGA). Desde 150 m una pro juega como un PGA desde 129 m. Es una aproximación: en el green y muy cerca de él casi no cambia.</p>
    <p class="lbl"><b>Tu media</b>: la pro femenina corregida con tu media en cada tipo de golpe (tabla de arriba). Sirve para ver qué días o qué golpes te salen mejor o peor de lo normal, no para compararte con nadie.</p></section>`}
-function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),ctx=sgCtx(base,oneSel?refRounds():undefined),all=roundList(),rs=statRounds(),one=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
+function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),ctx=sgCtx(base),all=roundList(),rs=statRounds(),one=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
   const cids=[...new Set(all.map(r=>r.courseId))];const cname=id=>(S.courses[id]&&S.courses[id].name)||(all.find(r=>r.courseId===id)||{}).course||'Campo';
   const tab=st.tab||'res';
   const head=`<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>${peekBar()}
   <div class="stabs"><div class="seg">${seg('stTab',[['res','Resumen'],['evo','Evolución'],['drv','Salida'],['app','Approach'],['atg','Corto'],['putt','Putt'],['tab','Tablas']],tab)}</div></div>
-  <section class="card filt">${tab==='evo'||tab==='tab'?'':`<div class="fld"><span>Comparar con</span><div class="seg wide">${seg('stBase',BASES,base)}</div></div>`}<div class="seg">${seg('stN',[['5','Últimas 5'],['10','10'],['20','20'],['all','Todas']],st.n)}</div><div class="seg">${seg('stType',[['all','Todas'],['entreno','Entreno'],['competicion','Competición']],st.type)}</div>
+  <section class="card filt">${tab==='evo'||tab==='tab'?'':`<div class="fld"><span>Comparar con</span><div class="seg wide">${seg('stBase',BASES,base)}</div></div>${base==='me'?`<div class="fld"><span>Tu media</span><div class="seg">${seg('stRefN',[['10','Últimas 10'],['20','20'],['50','50'],['all','Todas']],st.refN||'20')}</div></div>`:''}`}<div class="seg">${seg('stN',[['5','Últimas 5'],['10','10'],['20','20'],['all','Todas']],st.n)}</div><div class="seg">${seg('stType',[['all','Todas'],['entreno','Entreno'],['competicion','Competición']],st.type)}</div>
   <select data-c="st.course" aria-label="Campo"><option value="all">Todos los campos</option>${cids.map(id=>`<option value="${esc(id)}" ${id===st.course?'selected':''}>${esc(cname(id))}</option>`).join('')}</select>
   <select data-c="st.round" aria-label="Vuelta"><option value="all">Todas las vueltas del filtro</option>${all.map(r=>`<option value="${esc(r.id)}" ${r.id===st.round?'selected':''}>${esc(fdate(r.date)+' · '+(r.name||r.course))}${r.done?'':' (en curso)'}</option>`).join('')}</select>
   <p class="lbl">${one?'Solo esta vuelta':rs.length+' vueltas'} · ${A.holes} hoyos · golpes ganados en ${A.shotsOk} de ${A.shotsN} golpes</p></section>
@@ -334,9 +337,10 @@ function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!
     const M=one?analyze(roundList().filter(x=>x.id!==rs[0].id&&!(x.type==='competicion'&&!x.done)),{k:K_FEM}):null;
     body=`${kpiCard(A,one,M)}${one?dayCard(rs[0]):trainCard(rs)}<section class="card sgc"><div class="sgh"><div><p class="eyb">Golpes ganados</p><p class="lbl">${A.rounds} vueltas · por 18 hoyos · ${BASE_L[base]}</p></div><div class="sgt"><b class="${sgCls(tot)}">${sgn(tot)}</b><small>total</small></div></div>
       ${waterfallSvg(A,tot)}
-      <p class="hint">Cada barra suma o resta desde la anterior hasta el total. Debajo: golpes medidos y, en vueltas de 9 o más hoyos, tu peor y tu mejor vuelta en esa área (cuanto más separadas, más irregular). ${base==='me'?(one?`0 es tu media en las ${ctx.ref.rounds} vueltas del filtro: positivo, esta vuelta fue mejor que esa media.`:`0 es tu media de siempre (todas tus vueltas: ${ctx.ref.rounds}): aquí ves si estas ${A.per.length} vueltas fueron mejores o peores que tu nivel habitual.${A.per.length>=ctx.ref.rounds?' Como el filtro incluye todas tus vueltas, sale 0 por definición (te comparas contigo misma): para ver tu nivel, elige «Pro femenina»; para comparar épocas, elige «Últimas 5».':''}`):''} Si un golpe no tiene distancia apuntada, se calcula junto con el anterior y se reparte entre los dos.</p></section>
+      <p class="hint">Cada barra suma o resta desde la anterior hasta el total. Debajo: golpes medidos y, en vueltas de 9 o más hoyos, tu peor y tu mejor vuelta en esa área (cuanto más separadas, más irregular). ${base==='me'?(()=>{const R=refRounds(),ids=new Set(R.map(r=>r.id)),same=rs.every(r=>ids.has(r.id))&&R.length<=rs.length;
+        return `0 es la media de ${refLab()}${R.length<(+(S.st.refN)||1e9)&&S.st.refN!=='all'?' (tienes '+R.length+')':''}. Positivo: mejor que esa media.${same?' <b>Ahora el filtro y tu media son las mismas vueltas, así que el total sale 0 por definición</b>: la vuelta buena compensa justo las malas. Saldrá la diferencia cuando tengas más vueltas que las del filtro (por ejemplo, últimas 5 contra tus últimas 20). Mientras, para ver tu nivel elige «Pro femenina».':''}`})():''} Si un golpe no tiene distancia apuntada, se calcula junto con el anterior y se reparte entre los dos.</p></section>
      ${one?holeTable(rs[0],ctx):''}
-     ${one?'':`<section class="card"><h2>Tendencia</h2><p class="lbl">Golpes ganados por vuelta ${base==='me'?'contra tu media de estas '+rs.length+' vueltas':BASE_L[base]}</p>${trendBlock(rs,base==='me'?analyze(rs,sgCtx('me',rs)):A,base)}</section>
+     ${one?'':`<section class="card"><h2>Tendencia</h2><p class="lbl">Golpes ganados por vuelta ${base==='me'?'contra tu media ('+refLab()+')':BASE_L[base]}</p>${trendBlock(rs,A,base)}</section>
      <section class="card"><h2>Vueltas con golpes ganados positivos</h2><div class="tiles">${[['tot','Total'],...CATS].map(([c,l])=>{const[y,n]=pos(c);const p=n?y/n:0;return `<div class="tile ${p>=.5?'ok':p>=.3?'mid':'bad'}"><b>${n?Math.round(p*100)+' %':'–'}</b><span>${l}</span><small>${y}/${n}</small></div>`}).join('')}</div></section>`}
      <section class="card"><h2>Resultados</h2><div class="kpis">
       <div class="kpi"><span>Media</span><b>${(()=>{const h=A.per.reduce((a,p)=>a+p.h,0);return h?dec(A.per.reduce((a,p)=>a+p.s,0)/h*18):'–'})()}</b><small>por 18 · ${A.per.length} vueltas</small></div>
