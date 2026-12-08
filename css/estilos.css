@@ -353,3 +353,8 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .mwrap{position:relative}.mlay{position:absolute;bottom:10px;left:10px;z-index:500;display:flex;gap:6px}.mlay .btn{box-shadow:0 2px 8px rgba(0,0,0,.35);min-height:34px;padding:4px 10px}.mlay .btn.on{background:var(--g);color:#fff;border-color:var(--g)}
 #lmap.light .leaflet-tile-pane{filter:brightness(1.45) contrast(1.12) saturate(1.1)}
 .pend{display:inline-block;background:#fff4d6;color:#7a5500;font:700 17px var(--body);padding:8px 14px;border-radius:999px;margin:4px 0 8px}
+/* Tablas de golpes esperados */
+.tbt th small,.tbt td small{display:block;font:400 11px var(--body);color:var(--mut)}
+.tbt tbody th{text-align:left;padding-left:4px}.tbt .lft{text-align:left;white-space:normal;font-size:12px}
+.tbt td.mut,.tbt td.mut b{color:var(--mut);font-weight:400}
+.seg.tbl6{flex-wrap:wrap;margin:6px 0 8px}
