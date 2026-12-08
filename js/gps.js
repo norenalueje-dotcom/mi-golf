@@ -161,7 +161,21 @@ function mapCenter(first){const r=mapR();if(!r||!MAP.m)return;const n=MAP.n,g=gr
   setDir(0);
   if(me&&first){MAP.m.setView(me,17);return}
   const prev=r.list.map(k=>greenPts(r,k)).filter(x=>x&&x.c).pop();
-  if(first||!prev)MAP.m.setView(prev?prev.c:(HOME[r.courseId]||me||[40.4,-3.7]),prev||HOME[r.courseId]?17:(me?17:6))}
+  if(prev||HOME[r.courseId]){if(first||!prev)MAP.m.setView(prev?prev.c:HOME[r.courseId],17);return}
+  /* Campo sin nada marcado: se busca en OpenStreetMap por su nombre y se encuadra entero */
+  const loc=LOC[r.courseId];
+  if(loc){if(first||!MAP.locShown){MAP.locShown=r.courseId;const b=loc.bb;if(b&&Math.abs(b[1]-b[0])<.06&&Math.abs(b[3]-b[2])<.08)MAP.m.fitBounds([[b[0],b[2]],[b[1],b[3]]],{animate:false});else MAP.m.setView(loc.c,16)}return}
+  if(first)MAP.m.setView(me||[40.4,-3.7],me?17:6);
+  const c=courseOf(r);if(c&&!MAP.locBusy){MAP.locBusy=true;findCourse(c).then(v=>{MAP.locBusy=false;const R=mapR();if(v&&MAP.open&&MAP.m&&R&&R.courseId===c.id){MAP.locShown=null;mapCenter(true)}else if(!v&&MAP.open)toast('No encuentro el campo en el mapa: muévete hasta él con el dedo')})}}
+const LOC=LS.get('golf:loc')||{};
+async function findCourse(c){if(LOC[c.id])return LOC[c.id];
+  const strip=s=>String(s||'').replace(/\b(real|club|de|golf|campo|municipal|c\.?g\.?)\b/gi,' ').replace(/\s+/g,' ').trim();
+  const qs=[...new Set([c.name,c.club,'golf '+strip(c.club||c.name),'golf '+c.name].filter(x=>x&&x.replace(/golf/i,'').trim().length>2))];
+  for(let k=0;k<qs.length;k++){if(k)await new Promise(ok=>setTimeout(ok,1100));
+    try{const L=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=es&q='+encodeURIComponent(qs[k])).then(r=>r.json());
+      const hit=L.find(x=>x.type==='golf_course')||L.find(x=>/golf/i.test(x.name||''));
+      if(hit){const v={c:[+hit.lat,+hit.lon],bb:(hit.boundingbox||[]).map(Number)};LOC[c.id]=v;LS.set('golf:loc',LOC);return v}}catch(e){}}
+  return null}
 /* Al moverte, el mapa te sigue (salvo que lo hayas movido con el dedo) */
 function mapFollowTick(){if(!MAP.open||!MAP.m||!MAP.follow||MAP.mode!=='medir')return;const me=myLL();if(!me)return;
   if(!MAP.lastFit||hav(me,MAP.lastFit)>8)mapCenter(false)}
