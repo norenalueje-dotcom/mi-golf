@@ -16,8 +16,13 @@ const isAdmin=()=>!!(S.me&&S.me.is_admin);
 /* ---------- Registro y espera de aprobación ---------- */
 function vGate(){const g=S.gate,me=S.me||{};
   if(g==='blocked')return `<section class="card login"><h1>Mi golf</h1><p>Esta cuenta está bloqueada. Si crees que es un error, habla con Norena.</p><button class="btn" data-a="gateOut">Cerrar sesión</button></section>`;
-  return `<section class="card login"><h1>¡Cuenta creada!</h1><p>${me.name?esc(me.name)+', tu':'Tu'} cuenta está <b>pendiente de aprobación</b>. Norena tiene que aprobarla; en cuanto lo haga podrás entrar.</p>
-   <div class="row"><button class="btn pri" data-a="gateCheck">Ya me ha aprobado</button><button class="btn" data-a="gateOut">Cerrar sesión</button></div>${S.gateMsg?`<p class="note">${esc(S.gateMsg)}</p>`:''}</section>`}
+  gatePoll();
+  return `<section class="card login"><h1>Mi golf</h1><p class="pend">⏳ Pendiente de aprobar</p>
+   <p>${me.name?esc(me.name)+', tu':'Tu'} cuenta está creada y se ha enviado a Norena para que la apruebe. <b>No tienes que hacer nada más.</b></p>
+   <p class="lbl">Esta pantalla se comprueba sola cada minuto: en cuanto esté aprobada, entrarás directamente. También puedes cerrar la app y volver más tarde con tu email y contraseña.</p>
+   <div class="row"><button class="btn" data-a="gateCheck">Comprobar ahora</button><button class="btn ghost" data-a="gateOut">Cerrar sesión</button></div>${S.gateMsg?`<p class="note" role="status">${esc(S.gateMsg)}</p>`:''}</section>`}
+/* Mientras la cuenta espera aprobación, se vuelve a mirar cada minuto */
+let gateT=0;function gatePoll(){if(gateT)return;gateT=setInterval(()=>{if(S.gate!=='pending'){clearInterval(gateT);gateT=0;return}if(document.hidden)return;startSync()},60000)}
 function vSignup(){const L=S.login;return `<section class="card login"><h1>Crear cuenta</h1><p class="lbl">Para apuntar tus vueltas y ver tus estadísticas. Norena aprueba cada cuenta nueva.</p>
   <label class="fld"><span>Nombre</span><input class="in left" id="suName" autocomplete="name" maxlength="60" value="${esc(L.name||'')}"></label>
   <label class="fld"><span>Email</span><input class="in left" type="email" id="suEmail" autocomplete="username" value="${esc(L.email||'')}"></label>
@@ -30,7 +35,7 @@ async function doSignup(){const L=S.login,v=id=>((document.getElementById(id)||{
   L.busy=true;L.msg='';render();
   try{const st=await window.storeReady;const r=await st.auth.signUp(em,pw,name);L.busy=false;
     if(r&&r.session){S.login=null;startSync();return}
-    L.mode='in';L.msg='Te hemos enviado un correo para confirmar tu email. Después entra aquí con tu email y contraseña.';render()}
+    L.mode='in';L.msg='Cuenta creada y pendiente de aprobar. Antes, confirma tu email con el correo que te hemos enviado; después entra aquí con tu email y contraseña.';render()}
   catch(e){L.busy=false;const m=(e&&e.message)||'';L.msg=/not allowed|disabled/i.test(m)?'Ahora mismo no se pueden crear cuentas. Pídele a Norena que lo active.':/already|registered/i.test(m)?'Ya hay una cuenta con ese email. Entra con ella.':/password/i.test(m)?'Esa contraseña no vale: prueba una más larga.':'No se ha podido crear la cuenta. Revisa la conexión y prueba otra vez.';render()}}
 
 /* ---------- Panel de la administradora ---------- */
@@ -55,7 +60,7 @@ function peekBar(){return S.peek?`<section class="card peek"><div><b>Viendo los 
 function cuentasAct(a,d){switch(a){
   case 'loginMode':S.login={mode:d.v,email:(S.login||{}).email||'',msg:''};render();return true;
   case 'signup':doSignup();return true;
-  case 'gateCheck':S.gateMsg='';startSync().then(()=>{if(S.gate){S.gateMsg='Todavía está pendiente. Prueba un poco más tarde.';render()}});return true;
+  case 'gateCheck':S.gateMsg='';startSync().then(()=>{if(S.gate){S.gateMsg='Sigue pendiente de aprobar (comprobado a las '+new Date().toTimeString().slice(0,5)+').';render()}});return true;
   case 'gateOut':window.storeReady.then(st=>st.auth.signOut()).finally(()=>{['golf:cache','golf:del','golf:gurl','golf:ui','golf:gps'].forEach(k=>localStorage.removeItem(k));location.reload()});return true;
   case 'uReload':S.users=null;render();return true;
   case 'uSet':{const st=window.GolfStore;if(!st)return true;st.admin.setStatus(d.id,d.v).then(()=>{toast(d.v==='approved'?'Cuenta aprobada':'Cuenta bloqueada');loadUsers()}).catch(()=>toast('No se ha podido cambiar'));return true}
