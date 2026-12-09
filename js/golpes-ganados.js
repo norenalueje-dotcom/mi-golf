@@ -282,7 +282,8 @@ function tbSamples(rs){const out=[];
 const TB_K=10;
 /* «Tu tabla» en golpes para embocar desde cada sitio: lo de la pro + lo que pierdes tú en el primer golpe (según su tipo y distancia)
    + lo que pierdes en los golpes que suelen venir después (putts y algún chip). Así la tabla y el gráfico usan la misma vara. */
-function myExp(lie,d,ref,par){const f=expStrokes(lie,d,K_FEM);if(f==null)return null;const lv=ref.lvl,mix=.2*lv.atg+.8*lv.putt;
+function myExp(lie,d,ref,par){const v=myExp0(lie,d,ref,par);return v==null?null:Math.max(1,v)}
+function myExp0(lie,d,ref,par){const f=expStrokes(lie,d,K_FEM);if(f==null)return null;const lv=ref.lvl,mix=.2*lv.atg+.8*lv.putt;
   if(lie==='green')return f-ref.val('putt|'+bucket(BUCK_P,d))-(f-1)*lv.putt;
   if(lie==='tee'&&(par?par>=4:d>=200))return f-ref.val('drive|0')-lv.app-Math.max(0,f-2)*mix;
   if(d<=ATG_M)return f-ref.val('atg|'+bucket(BUCK_G,d))-(f-1)*lv.putt;
