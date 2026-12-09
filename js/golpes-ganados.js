@@ -68,7 +68,8 @@ function curHi(rs){const h=Number(S.prof&&S.prof.hi);if(Number.isFinite(h))retur
 function roundExtra(r,hi){if(hi==null)return null;const vc=Number(r.vc),vs=Number(r.vs);if(!(vc>0&&vs>0))return null;let h=0,ef=0;
   for(const n of r.list){const H=r.holes[n];if(!holePlayed(H))continue;const e=expStrokes('tee',(r.info[n-1]||{}).m,kMe());if(e==null)return null;h++;ef+=e}
   return h?{x:(vc+hi*vs/113)*h/18-ef,h,per18:((vc+hi*vs/113)*h/18-ef)/h*18}:null}
-function buildRef(rs0){const rs=rs0||refRounds(),sum={},cnt={},cs={},cc={};let rounds=0,H=0,ext=0,extH=0;const hi=curHi(rs);
+/* opt.hi: calcular con otro hándicap (un objetivo); opt.pure: solo lo que toca por ese hándicap, sin mezclar con tus vueltas */
+function buildRef(rs0,opt){opt=opt||{};const rs=rs0||refRounds(),sum={},cnt={},cs={},cc={};let rounds=0,H=0,ext=0,extH=0;const hi=opt.hi!==undefined?opt.hi:curHi(rs);
   for(const r of rs){let any=false,rh=0,ef=0,efOk=true;for(const n of r.list){const h=r.holes[n];if(!holePlayed(h))continue;any=true;rh++;const info=r.info[n-1]||{par:4};
     const e=expStrokes('tee',info.m,kMe());if(e==null)efOk=false;else ef+=e;
     holeSG(h,info,{k:kMe()}).seq.forEach(x=>{if(x.sg==null)return;const key=refKey(x);sum[key]=(sum[key]||0)+x.sg;cnt[key]=(cnt[key]||0)+1;cs[x.cat]=(cs[x.cat]||0)+x.sg;cc[x.cat]=(cc[x.cat]||0)+1})}
@@ -77,11 +78,11 @@ function buildRef(rs0){const rs=rs0||refRounds(),sum={},cnt={},cs={},cc={};let r
   const spr={},L={},prior={},cm={},lvl={};
   CATS.forEach(([c])=>{spr[c]=H&&cc[c]?cc[c]/H*18:SPR_DEF[c];L[c]=extra==null?null:extra*HCP_SHARE[c]/spr[c];prior[c]=L[c]==null?null:-L[c];
     cm[c]=cc[c]?cs[c]/cc[c]:null;
-    lvl[c]=prior[c]==null?(cm[c]||0):cm[c]==null?prior[c]:(rounds*cm[c]+HCP_W*prior[c])/(rounds+HCP_W)});
-  const dev=key=>{const c=key.split('|')[0],n=cnt[key]||0;if(!n||cm[c]==null)return 0;return n/(n+DEV_K)*(sum[key]/n-cm[c])};
+    lvl[c]=opt.pure?(prior[c]||0):prior[c]==null?(cm[c]||0):cm[c]==null?prior[c]:(rounds*cm[c]+HCP_W*prior[c])/(rounds+HCP_W)});
+  const dev=key=>{const c=key.split('|')[0],n=cnt[key]||0;if(opt.pure||!n||cm[c]==null)return 0;return n/(n+DEV_K)*(sum[key]/n-cm[c])};
   /* En cada vuelta, la parte del hándicap se ajusta a lo difícil que es ese campo desde esas barras (setRound). */
-  let ratio=1;const wD=prior.drive==null?1:rounds/(rounds+HCP_W);
-  const lvlR=c=>prior[c]==null?lvl[c]:(cm[c]==null?prior[c]*ratio:wD*cm[c]+(1-wD)*prior[c]*ratio);
+  let ratio=1;const wD=opt.pure?0:prior.drive==null?1:rounds/(rounds+HCP_W);
+  const lvlR=c=>opt.pure?(prior[c]||0)*ratio:prior[c]==null?lvl[c]:(cm[c]==null?prior[c]*ratio:wD*cm[c]+(1-wD)*prior[c]*ratio);
   const val=key=>lvlR(key.split('|')[0])+dev(key);
   const f=x=>val(refKey(x));
   f.setRound=r=>{ratio=1;if(!r||extra==null||extra<=0)return;const e=roundExtra(r,hi);if(e)ratio=Math.max(.3,Math.min(3,e.per18/extra))};Object.assign(f,{rounds,val,dev,sum,cnt,cs,cc,hi,extra,fromVc:!!extH,L,prior,cm,lvl,spr,H});return f}
@@ -356,8 +357,8 @@ function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!
   const cids=[...new Set(all.map(r=>r.courseId))];const cname=id=>(S.courses[id]&&S.courses[id].name)||(all.find(r=>r.courseId===id)||{}).course||'Campo';
   const tab=st.tab||'res';
   const head=`<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>${peekBar()}
-  <div class="stabs"><div class="seg">${seg('stTab',[['res','Resumen'],['evo','Evolución'],['drv','Salida'],['app','Approach'],['atg','Corto'],['putt','Putt'],['tab','Tablas']],tab)}</div></div>
-  <section class="card filt">${tab==='tab'||tab==='res'?'':baseSel(base)}<div class="seg">${seg('stN',[['5','Últimas 5'],['10','10'],['20','20'],['all','Todas']],st.n)}</div><div class="seg">${seg('stType',[['all','Todas'],['entreno','Entreno'],['competicion','Competición']],st.type)}</div>
+  <div class="stabs"><div class="seg">${seg('stTab',[['res','Resumen'],['ent','Entrenar'],['evo','Evolución'],['drv','Salida'],['app','Approach'],['atg','Corto'],['putt','Putt'],['tab','Tablas']],tab)}</div></div>
+  <section class="card filt">${tab==='tab'||tab==='res'||tab==='ent'?'':baseSel(base)}<div class="seg">${seg('stN',[['5','Últimas 5'],['10','10'],['20','20'],['all','Todas']],st.n)}</div><div class="seg">${seg('stType',[['all','Todas'],['entreno','Entreno'],['competicion','Competición']],st.type)}</div>
   <select data-c="st.course" aria-label="Campo"><option value="all">Todos los campos</option>${cids.map(id=>`<option value="${esc(id)}" ${id===st.course?'selected':''}>${esc(cname(id))}</option>`).join('')}</select>
   <select data-c="st.round" aria-label="Vuelta"><option value="all">Todas las vueltas del filtro</option>${all.map(r=>`<option value="${esc(r.id)}" ${r.id===st.round?'selected':''}>${esc(fdate(r.date)+' · '+(r.name||r.course))}${r.done?'':' (en curso)'}</option>`).join('')}</select>
   <p class="lbl">${one?'Solo esta vuelta':rs.length+' vueltas'} · ${A.holes} hoyos · golpes ganados en ${A.shotsOk} de ${A.shotsN} golpes</p></section>
@@ -372,7 +373,7 @@ function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!
     const best=A.shots.slice().sort((a,b)=>b.x.sg-a.x.sg).slice(0,3),worst=A.shots.slice().sort((a,b)=>a.x.sg-b.x.sg).slice(0,3);
     const fu=A.full;const ob=rs.map(roundTot).filter(t=>t.on);const obOn=ob.reduce((a,t)=>a+t.on,0),obOk=ob.reduce((a,t)=>a+t.ok,0),obD=ob.reduce((a,t)=>a+t.od,0);const k=A.kill,ktot=k.db+k.p5+k.three+k.chips+k.b150;
     const M=one?analyze(roundList().filter(x=>x.id!==rs[0].id&&!(x.type==='competicion'&&!x.done)),{k:K_FEM}):null;
-    body=`${kpiCard(A,one,M)}${one?dayCard(rs[0]):trainCard(rs)}<section class="card sgc"><div class="sgh"><div><p class="eyb">Golpes ganados</p><p class="lbl">${A.rounds} vueltas · por 18 hoyos · ${BASE_L[base]}</p></div><div class="sgt"><b class="${sgCls(tot)}">${sgn(tot)}</b><small>total</small></div></div>
+    body=`${kpiCard(A,one,M)}${one?dayCard(rs[0]):entCard(rs)}<section class="card sgc"><div class="sgh"><div><p class="eyb">Golpes ganados</p><p class="lbl">${A.rounds} vueltas · por 18 hoyos · ${BASE_L[base]}</p></div><div class="sgt"><b class="${sgCls(tot)}">${sgn(tot)}</b><small>total</small></div></div>
       <div class="bsel">${baseSel(base)}</div>${waterfallSvg(A,tot)}
       <p class="hint">Cada barra suma o resta desde la anterior hasta el total. Debajo: golpes medidos y, en vueltas de 9 o más hoyos, tu peor y tu mejor vuelta en esa área (cuanto más separadas, más irregular). ${base==='me'?(()=>{const R=ctx.ref;return `0 es lo que te toca por tu hándicap${R.hi!=null?' ('+dec(R.hi)+')':''} y tu juego en ${refLab()} («Tu tabla», en la pestaña Tablas): positivo, mejor de lo que te toca; negativo, peor.`})():''} Si un golpe no tiene distancia apuntada, se calcula junto con el anterior y se reparte entre los dos.</p></section>
      ${one?holeTable(rs[0],ctx):''}
@@ -387,6 +388,7 @@ function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!
      ${obOn?`<section class="card"><h2>Tus objetivos</h2>${row('Hoyos en objetivo o mejor',frac(obOk,obOn))}${row('Golpes respecto al objetivo, por 18 hoyos',`<span class="${obD<=0?'pos':'neg'}">${sgn(obD/obOn*18)}</span>`)}${row('Vueltas con objetivos',String(ob.length))}</section>`:''}
      <section class="card"><h2>Lo que más te cuesta</h2><p class="lbl">Por 18 hoyos</p>${row('Dobles bogeys o peor',dec(p18(k.db)))}${row('Bogeys en par 5',dec(p18(k.p5)))}${row('Tres putts',dec(p18(k.three)))}${row('Dos golpes de juego corto en un hoyo',dec(p18(k.chips)))}${row('Bogeys con approach desde menos de 150 m en regulación',dec(p18(k.b150)))}<div class="kv tot"><span>Total</span><b>${dec(p18(ktot))}</b></div></section>
      <section class="card"><h2>Mejores y peores golpes</h2>${A.shots.length?`<div class="bw"><div><p class="lbl">Mejores</p>${best.map(o=>shotCard(o,true)).join('')}</div><div><p class="lbl">Peores</p>${worst.map(o=>shotCard(o,false)).join('')}</div></div>`:'<p class="hint">Apunta las distancias a bandera para ver qué golpes ganan y cuáles pierden.</p>'}</section>`}
+  else if(tab==='ent'){body=entTab(rs)}
   else if(tab==='evo'){body=evoTab(rs,base)}
   else if(tab==='tab'){body=tablasTab(rs)}
   else if(tab==='drv'){const D=A.drv,cl=Object.keys(D.clubs).sort(ord);
@@ -411,7 +413,7 @@ function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!
     body=`<section class="card"><div class="shot-h"><h2>Putt</h2><b class="big ${sgCls(A.sg.putt)}">${f18(A.sg.putt)}</b></div><p class="lbl">Golpes ganados por 18 hoyos en el green</p>${row('Putts por 18 hoyos',dec(p18(T.n)))}${row('Tres putts por 18 hoyos',dec(p18(T.three)))}</section>
      ${BUCK_P.map((b,i)=>{const B=T.buck[i];return B.n?`<section class="card pb"><p class="eyb">${b[2]}</p>${row('Embocados',frac(B.y,B.n))}${row('Golpes ganados por 18',`<span class="${sgCls(B.sg)}">${sgn(p18(B.sg))}</span>`)}${row('Tres putts (si es el primero)',B.first?pct(B.three,B.first):'–')}${row('Distancia que dejas al fallar',B.leave.length?dec(median(B.leave))+' m':'–')}</section>`:''}).join('')}
      <p class="hint">Si algún día quieres saber si te quedas corta o te pasas, se puede añadir un toque de "corto / largo" en cada putt fallado.</p>`}
-  if(tab==='tab')return head+body;
+  if(tab==='tab'||tab==='ent')return head+body;
   return head+body+`<p class="hint foot">${{tour:'Referencia: PGA Tour 2003–2010 (Mark Broadie).',fem:'Referencia aproximada: tabla del PGA Tour (Broadie) con las distancias reducidas al 86 %, la relación entre el drive medio del LPGA y del PGA Tour en 2025. Putts: misma tabla.',me:`Referencia: tu tabla. Es ${proMe()==='PGA'?'el PGA':'la LPGA (aprox.)'} más lo que te toca perder por tu hándicap en cada campo y barras (valor de campo y slope), corregido con tus vueltas. Si juegas a tu hándicap, sale 0; si mejoras tu hándicap ese día, positivo.`}[base]} Juego corto: desde ${ATG_M} m o menos a bandera.</p>`;
 }
 

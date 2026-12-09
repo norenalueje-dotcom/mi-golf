@@ -426,3 +426,11 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .langpick .lpf{font-size:17px;line-height:1}.langpick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 header.haslang{position:relative;padding-right:84px}header.haslang>.langpick{position:absolute;top:6px;right:0}
 .hh-r{display:flex;align-items:center;gap:6px}.langtop{display:flex;justify-content:flex-end;margin:6px 0 -4px}
+
+/* Qué entrenar */
+.ent-l{gap:12px}.ent-l li.ent-i{display:block;padding-bottom:10px;border-bottom:1px solid var(--line,#e5e7e3)}.ent-l li.ent-i:last-child{border-bottom:0}
+.ent-h{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center}
+.ent-d{margin:8px 0 2px 38px;font-size:14px;line-height:1.4}.ent-o{margin:2px 0 0 38px;font-size:14px}
+.etr{display:inline-block;margin:6px 0 0 38px;font-size:13px;color:var(--mut)}.etr.pos{color:#1f7a4d}.etr.neg{color:#b3261e}
+.ent .eyb{margin-top:14px}table.st tr.few td{color:var(--mut)}
+table.ent-t{width:100%;font-size:14px}table.ent-t th,table.ent-t td{white-space:normal;padding-left:4px;padding-right:4px}table.ent-t td:not(:first-child),table.ent-t th:not(:first-child){text-align:right;width:15%}
