@@ -383,3 +383,5 @@ I18N_EN_RX.push(['He leído # de # hoyos. Revisa los números antes de guardar.'
  ['He leído # de # hoyos. Falta la valoración y el slope: escríbelos en cada barra. Revisa los números antes de guardar.','I read # for # holes. Rating and slope are missing: type them for each tee. Check the numbers before saving.']);
 Object.assign(I18N_EN,{'# hoyos leídos':'# holes read','hándicap de cada hoyo':'stroke index'});
 I18N_EN_RX.unshift(['# hoyos leídos: #. Revisa los números antes de guardar.','# holes read: #. Check the numbers before saving.'],['# hoyos leídos: #. Falta la valoración y el slope: escríbelos en cada barra. Revisa los números antes de guardar.','# holes read: #. Rating and slope are missing: type them for each tee. Check the numbers before saving.']);
+Object.assign(I18N_EN,{'Unidades e idioma':'Units and language','Distancias':'Distances','Yardas; en el green, pies.':'Yards; feet on the green.','Metros, también en el green.':'Metres, also on the green.',
+'Cada persona elige las suyas: los datos se guardan igual y se pueden cambiar cuando quieras.':'Everyone chooses their own: data is stored the same way and you can change it any time.'});

@@ -417,13 +417,15 @@ function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!
 
 function vMas(){const cs=courseList();
   return `<header class="hd"><h1>Más</h1>${syncLine()}</header>
+  <section class="card"><h2>Unidades e idioma</h2><div class="two"><div class="fld"><span>Distancias</span><div class="seg wide">${seg('profUnits',[['m','Metros'],['yd','Yardas']],UNITS)}</div></div>
+   <div class="fld"><span>Idioma</span><div class="seg wide notr">${seg('profLang',[['es','🇪🇸 Español'],['en','🇬🇧 English']],LANG)}</div></div></div>
+   <p class="hint">${UNITS==='yd'?'Yardas; en el green, pies.':'Metros, también en el green.'} Cada persona elige las suyas: los datos se guardan igual y se pueden cambiar cuando quieras.</p></section>
   ${usersCard()}
   <section class="card" id="liveCard">${liveCardHtml()}</section>
   <section class="card"><h2>Tu hándicap</h2><p class="lbl">Se usa para calcular el hándicap de juego de cada barra con la fórmula de la RFEG. Si eres hándicap plus, escribe + delante.</p>
    <div class="two"><label class="fld"><span>Hándicap exacto</span><input class="in" inputmode="decimal" id="profHi" value="${esc(fmtHi(S.prof.hi))}" placeholder="p. ej. 8,4"></label>
    <div class="fld"><span>Valoración</span><div class="seg wide">${seg('profSex',[['F','Damas'],['M','Caballeros']],S.prof.sex)}</div></div>
-   <div class="fld"><span>Idioma</span><div class="seg wide notr">${seg('profLang',[['es','Español'],['en','English']],LANG)}</div></div>
-   <div class="fld"><span>Unidades</span><div class="seg wide">${seg('profUnits',[['m','Metros'],['yd','Yardas']],UNITS)}</div></div></div>
+</div>
    ${S.pctEdit||S.prof.pct!==100?`<div class="fld"><span>Porcentaje del hándicap de juego</span><div class="seg">${seg('profPct',[['100','100 %'],['95','95 %'],['90','90 %'],['85','85 %'],['75','75 %']],String(S.prof.pct))}</div><small class="hint">Solo para competiciones que juegan con un porcentaje (por ejemplo, 95 % en individual). Para jugar normal, 100 %.</small></div>`
      :'<p class="hint">Hándicap de juego al 100 %. <button class="lnk" data-a="pctEdit">Cambiar para una competición</button></p>'}
    ${typeof hiRfegHtml==='function'?hiRfegHtml():''}</section>
