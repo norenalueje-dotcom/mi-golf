@@ -9,8 +9,8 @@ const BUCK_C=[[0,10,'0–10 m'],[10,ATG_M+.01,'10–30 m']];
 const ENT_K=5,ENT_MIN=4;
 function entHi(t){const hi=curHi(roundList());if(t==='pro')return null;if(t==='s0')return 0;if(hi==null)return undefined;return t==='m2'?Math.round((hi-2)*10)/10:hi}
 function entCtx(rs,t){if(t==='pro')return{k:kMe()};const hi=entHi(t);if(hi===undefined)return{k:kMe(),noHi:true};return{k:kMe(),ref:buildRef(rs,{hi,pure:true}),hi}}
-function entTargetLab(t,c){if(t==='pro')return 'una pro ('+proMe()+(proMe()==='LPGA'?' aprox.':'')+')';if(c&&c.noHi)return 'una pro (no tengo tu hándicap)';
-  const hi=c&&c.hi!=null?c.hi:entHi(t);const h=hi<0?'+'+dec(-hi):dec(hi);return t==='s0'?'una jugadora scratch (hándicap 0)':t==='m2'?'una jugadora de hándicap '+h:'una jugadora de tu hándicap ('+h+')'}
+function entTargetLab(t,c){if(t==='pro')return proMe()==='PGA'?'un pro del PGA Tour':'una pro (LPGA aprox.)';if(c&&c.noHi)return 'una pro (no tengo tu hándicap)';
+  const hi=c&&c.hi!=null?c.hi:entHi(t);const h=hi<0?'+'+dec(-hi):dec(hi),J=S.prof&&S.prof.sex==='M'?'un jugador':'una jugadora';return t==='s0'?J+' scratch (hándicap 0)':t==='m2'?J+' de hándicap '+h:J+' de tu hándicap ('+h+')'}
 function entKey(x){if(x.cat==='drive')return 'drive';if(x.d==null)return null;if(x.cat==='putt')return 'putt|'+bucket(BUCK_P,x.d);
   const lg=x.lie==='fringe'?'fairway':x.lie;
   if(x.cat==='app')return 'app|'+lg+'|'+bucket(BUCK_S,x.d);
@@ -66,7 +66,7 @@ function entTab(rs){const t=S.st.ent||'hcp',E=entItems(rs,t),lab=entTargetLab(t,
    <section class="card"><h2>Todas las situaciones</h2><p class="lbl">Ordenadas de más a menos golpes perdidos por vuelta</p><div class="scroll"><table class="st ent-t"><thead><tr><th>Situación</th><th>Golpes</th><th>Por vuelta</th><th>Por golpe</th></tr></thead><tbody>
    ${E.it.map(o=>`<tr class="${o.n<ENT_MIN?'few':''}"><td>${esc(entLab(o.k))}</td><td>${o.n}</td><td class="${sgCls(o.v)}">${sgn(o.v)}</td><td class="${sgCls(o.per,2)}">${sg2(o.per)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Sin golpes con distancia.</td></tr>'}
    </tbody></table></div><p class="hint">En gris, situaciones con menos de ${ENT_MIN} golpes: todavía poco fiables. Para ordenar se tiene en cuenta cuántos golpes hay, por eso una situación con pocos golpes puede salir por debajo de otra que pierde algo menos.</p></section>
-   <p class="hint foot"><span>Cómo se calcula: cada golpe se compara con lo que haría ${esc(lab)} desde ese mismo sitio y distancia.</span> ${t==='pro'||E.ctx.noHi?'':'<span>Lo que pierde una jugadora de ese hándicap frente a la pro sale del valor de campo y el slope de cada vuelta, repartido por áreas como en «Tu tabla» (salida 28 %, approach 40 %, juego corto 17 %, putt 15 %).</span> '}<span>Los ejercicios son orientativos: si tienes entrenador, enséñale esta lista.</span></p>`}
+   <p class="hint foot"><span>Cómo se calcula: cada golpe se compara con lo que haría ${esc(lab)} desde ese mismo sitio y distancia.</span> ${t==='pro'||E.ctx.noHi?'':'<span>Lo que pierde '+(S.prof&&S.prof.sex==='M'?'un jugador':'una jugadora')+' de ese hándicap frente '+(S.prof&&S.prof.sex==='M'?'al':'a la')+' pro sale del valor de campo y el slope de cada vuelta, repartido por áreas como en «Tu tabla» (salida 28 %, approach 40 %, juego corto 17 %, putt 15 %).</span> '}<span>Los ejercicios son orientativos: si tienes entrenador, enséñale esta lista.</span></p>`}
 /* Resumen: las 3 primeras, con enlace al plan */
 function entCard(rs){const t=S.st.ent||'hcp',E=entItems(rs,t),bad=E.it.filter(o=>o.n>=ENT_MIN&&o.v<-.05).slice(0,3);if(!bad.length)return '';
   return `<section class="card train"><h2>Qué entrenar</h2><p class="lbl">Donde más golpes pierdes por vuelta frente a ${esc(entTargetLab(t,E.ctx))}.</p><ol class="tl">${bad.map((o,k)=>entLi(o,k,false)).join('')}</ol>

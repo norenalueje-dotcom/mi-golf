@@ -387,8 +387,9 @@ Object.assign(I18N_EN,{'Unidades e idioma':'Units and language','Distancias':'Di
 'Cada persona elige las suyas: los datos se guardan igual y se pueden cambiar cuando quieras.':'Everyone chooses their own: data is stored the same way and you can change it any time.'});
 /* Qué entrenar */
 Object.assign(I18N_EN,{'Entrenar':'Practice','2 golpes menos':'2 shots better','Tus prioridades':'Your priorities','Lo que ya tienes':'What you already do well',
-'una jugadora de tu hándicap (#)':'a player of your handicap (#)','una jugadora de hándicap #':'a player of handicap #','una jugadora scratch (hándicap #)':'a scratch player (handicap #)',
-'una pro (LPGA aprox.)':'a pro (LPGA approx.)','una pro (PGA)':'a pro (PGA)','una pro (no tengo tu hándicap)':'a pro (I don’t have your handicap)','por vuelta':'per round',
+'una jugadora de tu hándicap (#)':'a player of your handicap (#)','un jugador de tu hándicap (#)':'a player of your handicap (#)','un jugador de hándicap #':'a player of handicap #','un jugador scratch (hándicap #)':'a scratch player (handicap #)',
+'Lo que pierde un jugador de ese hándicap frente al pro sale del valor de campo y el slope de cada vuelta, repartido por áreas como en «Tu tabla» (salida # %, approach # %, juego corto # %, putt # %).':'What a player of that handicap loses against the pro comes from the course rating and slope of each round, split by area as in “Your table” (tee # %, approach # %, short game # %, putting # %).','una jugadora de hándicap #':'a player of handicap #','una jugadora scratch (hándicap #)':'a scratch player (handicap #)',
+'una pro (LPGA aprox.)':'a pro (LPGA approx.)','un pro del PGA Tour':'a PGA Tour pro','una pro (no tengo tu hándicap)':'a pro (I don’t have your handicap)','por vuelta':'per round',
 'Salidas de par # y #':'Par # and # tee shots','Bunker de green':'Greenside bunker','fallos graves # %':'big misses # %','sin green # %':'green missed # %','green # %':'green # %',
 '= igual que antes':'= same as before','↗ mejorando en tus # últimas':'↗ improving in your last #','↘ peor en tus # últimas':'↘ worse in your last #',
 'Situación':'Situation','Por vuelta':'Per round','Por golpe':'Per shot','Todas las situaciones':'All situations','Ordenadas de más a menos golpes perdidos por vuelta':'From most to fewest strokes lost per round',
