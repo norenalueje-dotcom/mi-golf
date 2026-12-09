@@ -50,3 +50,12 @@ function setLang(l){if(l!=='es'&&l!=='en')return;const was=LANG;LANG=l;try{local
 document.addEventListener('DOMContentLoaded',()=>i18nStart());
 function setUnits(u){if(u!=='m'&&u!=='yd')return;const was=UNITS;UNITS=u;try{localStorage.setItem('golf:units',u)}catch(e){}
   if(S&&S.prof){S.prof.units=u;S.bagAt=Date.now();if(typeof queueSave==='function')queueSave('settings','main',200)}if(was==='yd'&&u==='m'&&LANG!=='en'){location.reload();return}i18nStart();if(typeof render==='function')render()}
+
+/* Selector de idioma arriba a la derecha en todas las pantallas (bandera + desplegable) */
+function langPick(){return `<label class="langpick notr" title="Idioma / Language"><span class="lpf" aria-hidden="true">${LANG==='en'?'🇬🇧':'🇪🇸'}</span><span class="lpc" aria-hidden="true">${LANG.toUpperCase()} ▾</span><select data-lang aria-label="Idioma / Language"><option value="es"${LANG==='es'?' selected':''}>🇪🇸 Español</option><option value="en"${LANG==='en'?' selected':''}>🇬🇧 English</option></select></label>`}
+function langMount(){const root=document.getElementById('app');if(!root)return;const h=root.querySelector('header');
+  const top=h&&h.querySelector('.hh-top');
+  if(top){const last=top.lastElementChild;const w=document.createElement('div');w.className='hh-r';w.innerHTML=langPick();if(last&&!last.classList.contains('hh-r')){top.replaceChild(w,last);w.appendChild(last)}return}
+  if(h){h.classList.add('haslang');h.insertAdjacentHTML('beforeend',langPick());return}
+  root.insertAdjacentHTML('afterbegin',`<div class="langtop">${langPick()}</div>`)}
+document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('select[data-lang]'))setLang(t.value)});

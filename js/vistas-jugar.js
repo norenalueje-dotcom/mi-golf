@@ -6,18 +6,18 @@ const syncLine=()=>`<p class="sync" id="sync">${esc(syncTxt())}</p>`;
 const TABS=[['jugar','Jugar'],['stats','Estadísticas'],['mas','Más']];
 
 function langBar(){return `<div class="langbar notr"><button class="link sm" data-a="profLang" data-v="es" aria-pressed="${LANG==='es'}">Español</button> · <button class="link sm" data-a="profLang" data-v="en" aria-pressed="${LANG==='en'}">English</button></div>`}
-function vLogin(){const L=S.login;if(L.mode==='up')return langBar()+vSignup();return langBar()+`<section class="card login"><h1>Mi golf</h1><p class="lbl">Entra con tu cuenta para ver y guardar tus vueltas en el móvil y en el ordenador.</p>
+function vLogin(){const L=S.login;if(L.mode==='up')return vSignup();return `<section class="card login"><h1>Mi golf</h1><p class="lbl">Entra con tu cuenta para ver y guardar tus vueltas en el móvil y en el ordenador.</p>
   <label class="fld"><span>Email</span><input class="in left" type="email" id="lgEmail" autocomplete="username" value="${esc(L.email||'')}"></label>
   <label class="fld"><span>Contraseña</span><input class="in left" type="password" id="lgPw" autocomplete="current-password"></label>
   ${L.msg?`<p class="err" role="alert">${esc(L.msg)}</p>`:''}<button class="btn pri big" data-a="login"${L.busy?' disabled':''}>${L.busy?'Entrando…':'Entrar'}</button><button class="link" data-a="loginMode" data-v="up">¿No tienes cuenta? Crear una</button></section>`}
-function render(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';return}if(S.gate){app.innerHTML=vGate();tabsEl.innerHTML='';return}if(S.peek&&S.view!=='stats')S.peek=null;saveUi();const keepY=window.scrollY;
+function render(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';langMount();return}if(S.gate){app.innerHTML=vGate();tabsEl.innerHTML='';langMount();return}if(S.peek&&S.view!=='stats')S.peek=null;saveUi();const keepY=window.scrollY;
   tabsEl.innerHTML=TABS.map(([v,l])=>`<button data-a="tab" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${l}</button>`).join('');
   let html;
   if(S.view==='jugar'){const r=S.playId&&S.rounds[S.playId];if(!r)S.playId=null;html=r?(S.pinsView?vPins(r):vHole(r)):vStart()}
   else if(S.view==='hoja'){S.view='jugar';html=vStart()}
   else if(S.view==='stats')html=vStats();
   else html=S.mas==='edit'&&S.edit?vEdit():S.mas==='osm'?vOsm():S.mas==='rfeg'?vRfeg():S.mas==='book'?vBook():vMas();
-  app.innerHTML=html;
+  app.innerHTML=html;langMount();
   modal.hidden=!S.confirm;
   modal.innerHTML=S.confirm?`<div class="mbox" role="dialog" aria-modal="true"><p>${esc(S.confirm.t)}</p><div class="hnav"><button class="btn" data-a="no">Cancelar</button><button class="btn danger" data-a="yes">${esc(S.confirm.ok||'Borrar')}</button></div></div>`:'';
   if(Math.abs(window.scrollY-keepY)>1)window.scrollTo(0,keepY);centerChip();if(typeof gpsAfter==='function')gpsAfter();
