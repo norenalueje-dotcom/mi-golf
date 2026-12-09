@@ -123,13 +123,12 @@ function cardPinWind(h){const p=h.pin,w=h.wind;
   return `<section class="card pw">
   <div><h2>Bandera<span class="val" id="pinTxt">${esc(pinTxt(p))}</span></h2>
    <div class="pin-wrap"><div class="gwrap"><svg class="green" id="greenSvg" viewBox="0 -4 120 164" aria-hidden="true">${greenSvg(p)}</svg>${gDims(S.hole)?`<small class="gsz">Green ${gDims(S.hole).d} × ${gDims(S.hole).w} m</small>`:''}</div>
-   <div class="pin-in"><label class="mini"><input class="in" inputmode="decimal" data-f="pin.d" value="${esc(p.d??'')}" placeholder="–"><span>m desde la entrada</span></label>
-    <label class="mini"><input class="in" inputmode="decimal" data-f="pin.l" value="${esc(p.l??'')}" placeholder="–"><span>m al borde</span></label>
+   <div class="pin-in"><div class="pin-2"><label class="mini"><input class="in" inputmode="decimal" data-f="pin.d" value="${esc(p.d??'')}" placeholder="–"><span>desde entrada</span></label>
+    <label class="mini"><input class="in" inputmode="decimal" data-f="pin.l" value="${esc(p.l??'')}" placeholder="–"><span>al borde</span></label></div>
     <div class="seg s3">${[['I','Izq'],['C','Centro'],['D','Dcha']].map(([s,l])=>`<button data-a="pinS" data-v="${s}" aria-pressed="${p.s===s}">${l}</button>`).join('')}</div></div></div></div>
   <div><h2>Viento<span class="val">${esc(windTxt(w))}</span></h2>
-   <div class="forces">${FORCES.map(f=>`<button class="ck" data-a="wf" data-v="${f}" aria-pressed="${w.f===f}">${fmtF(f)}</button>`).join('')}</div>
-   ${rose('wd',w.dir,'wind')}
-   <p class="hint">Toca de dónde viene (arriba es contra). La flecha marca hacia dónde sopla.</p></div>
+   <div class="wind-wrap">${rose('wd',w.dir,'wind')}<div><div class="forces">${FORCES.map(f=>`<button class="ck" data-a="wf" data-v="${f}" aria-pressed="${w.f===f}">${fmtF(f)}</button>`).join('')}</div>
+   <p class="hint">Fuerza (palos). En la rosa, de dónde viene: arriba, en contra.</p></div></div></div>
   </section>`}
 /* Golpes de madera, híbrido o driver: si van rectos suelen quedar en calle, no en green */
 const isWood=c=>/^(Dr|M\d|H\d|W\d|\dW|\dH)$/i.test(String(c||''));

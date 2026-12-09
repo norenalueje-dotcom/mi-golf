@@ -406,3 +406,13 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .disp .dk{font:400 8.5px var(--body);fill:var(--mut);text-anchor:middle}.disp .dk.s{text-anchor:start}
 .tdisp .lnf{fill:#dfeadf}.tdisp .tg{stroke:#d3ddd3;stroke-width:1}.tdisp .ty{font:400 9px var(--body);fill:var(--mut);text-anchor:end}
 .tdisp .tmed{stroke:var(--ink);stroke-width:2;opacity:.7}.dlg .lk.ln{width:14px;height:2px;border-radius:0;background:var(--ink)}
+/* Bandera y viento compactos */
+.pw{gap:12px}.pw>div{gap:6px}.pw h2{margin:0}
+.pw .pin-wrap{gap:10px}.pw .pin-in{gap:6px}
+.pin-2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pw .in{min-height:38px;padding:4px 6px;font-size:16px}.pw .mini span{font-size:11.5px}
+.pw .seg.s3 button{min-height:34px;padding:4px 6px;font-size:14px}
+.wind-wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.wind-wrap .rose{grid-template-columns:repeat(3,36px);gap:4px}.wind-wrap .rose button{height:36px;border-radius:9px;font-size:17px}
+.wind-wrap .forces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.wind-wrap .forces .ck{min-width:0;min-height:34px;padding:4px 2px;font-size:14px}
+.wind-wrap .hint{margin:6px 0 0;font-size:11.5px}
