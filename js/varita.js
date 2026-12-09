@@ -19,20 +19,22 @@ function vDetect(P,mpp){const {data,W,sx,sy}=P,n=W*W;
     const i=y*W+x;Y[i]=.299*r+.587*g+.114*b;U[i]=b-Y[i];V[i]=r-Y[i]}
   let mY=0,mU=0,mV=0,c=0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const i=(sy+dy)*W+sx+dx;mY+=Y[i];mU+=U[i];mV+=V[i];c++}mY/=c;mU/=c;mV/=c;
   const dist=i=>Math.sqrt(.45*(Y[i]-mY)**2+(U[i]-mU)**2+(V[i]-mV)**2);
-  const Rmax=Math.round(32/mpp),maxA=Math.round(2200/(mpp*mpp)),minA=Math.round(120/(mpp*mpp));
+  const Rmax=Math.round(32/mpp),maxA=Math.round(1300/(mpp*mpp)),minA=Math.round(120/(mpp*mpp));
   const grow=t=>{const seen=new Uint8Array(n),st=[sy*W+sx];seen[st[0]]=1;let a=0,hit=false;
     while(st.length){const i=st.pop();a++;if(a>maxA){hit=true;break}const x=i%W,y=(i-x)/W;
       if((x-sx)**2+(y-sy)**2>Rmax*Rmax){hit=true;continue}
       for(const j of [i-1,i+1,i-W,i+W]){if(j<0||j>=n||seen[j])continue;const jx=j%W;if(jx===0||jx===W-1)continue;if(dist(j)<=t){seen[j]=1;st.push(j)}}}
     return{seen,a,hit}};
   let best=null,prev=null;
-  for(let t=6;t<=46;t+=2){const g=grow(t);if(g.hit||(prev&&prev.a>minA&&g.a>prev.a*1.7))break;prev=g;if(g.a>=minA)best=g}
+  for(let t=5;t<=36;t+=1.5){const g=grow(t);if(g.hit||(prev&&prev.a>minA&&g.a>prev.a*1.35))break;prev=g;if(g.a>=minA)best=g}
   if(!best)return null;
   /* rellenar agujeros (la bandera, una mancha) */
   const m=best.seen,out=new Uint8Array(n),st=[];for(let x=0;x<W;x++){st.push(x,(W-1)*W+x)}for(let y=0;y<W;y++){st.push(y*W,y*W+W-1)}
   while(st.length){const i=st.pop();if(out[i]||m[i])continue;out[i]=1;const x=i%W;if(x>0)st.push(i-1);if(x<W-1)st.push(i+1);if(i>=W)st.push(i-W);if(i<n-W)st.push(i+W)}
+  /* quitar ~1 m de borde (el antegreen se cuela en el contorno) */
+  const er=Math.max(1,Math.round(1/mpp));for(let k=0;k<er;k++){const add=[];for(let i=W;i<n-W;i++)if(!out[i]&&(out[i-1]||out[i+1]||out[i-W]||out[i+W]))add.push(i);add.forEach(i=>out[i]=1)}
   const pts=[];let cx=0,cy=0;for(let i=0;i<n;i++)if(!out[i]){const x=i%W,y=(i-x)/W;cx+=x;cy+=y;pts.push(i)}
-  cx/=pts.length;cy/=pts.length;return{pts,cx,cy,W,area:pts.length*mpp*mpp}}
+  if(pts.length<minA/3)return null;cx/=pts.length;cy/=pts.length;return{pts,cx,cy,W,area:pts.length*mpp*mpp}}
 /* Extremos de la zona a lo largo de un eje (x a la derecha, y hacia abajo, en píxeles) */
 function vExtent(R,ax){let lo=1e9,hi=-1e9,plo=1e9,phi=-1e9;const W=R.W;for(const i of R.pts){const x=i%W,y=(i-x)/W,dx=x-R.cx,dy=y-R.cy,a=dx*ax[0]+dy*ax[1],p=-dx*ax[1]+dy*ax[0];if(a<lo)lo=a;if(a>hi)hi=a;if(p<plo)plo=p;if(p>phi)phi=p}return{lo,hi,plo,phi}}
 function vHull(R,P){const W=R.W,ps=[];const step=Math.max(1,Math.floor(R.pts.length/4000));for(let k=0;k<R.pts.length;k+=step){const i=R.pts[k];ps.push([i%W,Math.floor(i/W)])}
