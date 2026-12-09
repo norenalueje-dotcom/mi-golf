@@ -4,12 +4,13 @@
 function loadCache(){const c=LS.get('golf:cache');
   if(c){for(const id in c.courses||{}){const x=normCourse(c.courses[id]);if(x)S.courses[id]=x}
     for(const id in c.rounds||{}){const x=normRound(c.rounds[id]);if(x)S.rounds[id]=x}
+    for(const id in c.lm||{}){const x=typeof normLm==='function'?normLm(c.lm[id]):null;if(x)S.lm[id]=x}
     if(Array.isArray(c.bag)&&c.bag.length){S.bag=c.bag.map(String);S.bagAt=c.bagAt||0}if(c.prof&&typeof c.prof==='object')S.prof=Object.assign(S.prof,c.prof)}
   const u=LS.get('golf:ui');if(u){if(['jugar','hoja','stats','mas'].includes(u.view))S.view=u.view;if(u.playId)S.playId=u.playId;if(u.hole)S.hole=+u.hole||1;
     if(u.hoja)Object.assign(S.hoja,u.hoja);if(u.st)Object.assign(S.st,u.st);
     if(u.nr){S.nr.course=u.nr.course||'';S.nr.tee=u.nr.tee||'';S.nr.type=u.nr.type==='competicion'?'competicion':'entreno';S.nr.simple=!!u.nr.simple}}}
 let cacheT=0;
-const writeCache=()=>{clearTimeout(cacheT);LS.set('golf:cache',{uid:S.uid||null,courses:S.courses,rounds:S.rounds,bag:S.bag,bagAt:S.bagAt,prof:S.prof})};
+const writeCache=()=>{clearTimeout(cacheT);LS.set('golf:cache',{uid:S.uid||null,courses:S.courses,rounds:S.rounds,lm:S.lm,bag:S.bag,bagAt:S.bagAt,prof:S.prof})};
 function cacheSoon(){clearTimeout(cacheT);cacheT=setTimeout(writeCache,250)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')writeCache()});window.addEventListener('pagehide',writeCache);
 function saveUi(){LS.set('golf:ui',{view:S.view,playId:S.playId,hole:S.hole,hoja:S.hoja,st:S.st,nr:{course:S.nr.course,tee:S.nr.tee,type:S.nr.type,simple:!!S.nr.simple}})}
@@ -17,7 +18,7 @@ const SYNC={cargando:'Conectando…',ok:'Guardado en tu cuenta',guardando:'Guard
 const syncTxt=()=>SYNC[S.sync]||'';
 function setSync(s){S.sync=s;const el=document.getElementById('sync');if(el)el.textContent=syncTxt()}
 const Q={};
-function objFor(col,id){return col==='rounds'?S.rounds[id]:col==='courses'?S.courses[id]:col==='settings'?{bag:S.bag,prof:S.prof,updatedAt:S.bagAt}:null}
+function objFor(col,id){return col==='rounds'?S.rounds[id]:col==='courses'?S.courses[id]:col==='lm'?S.lm[id]:col==='settings'?{bag:S.bag,prof:S.prof,updatedAt:S.bagAt}:null}
 function queueSave(col,id,delay=700){cacheSoon();if(!db)return;const k=col+'/'+id;const q=Q[k]||(Q[k]={busy:false,again:false,t:0});clearTimeout(q.t);q.t=setTimeout(()=>flush(col,id),delay);if(S.ready)setSync('guardando')}
 async function flush(col,id,retried){const k=col+'/'+id,q=Q[k];if(q.busy){q.again=true;return}
   const o=objFor(col,id);if(!o)return;q.busy=true;const at=o.updatedAt;
@@ -34,7 +35,7 @@ function mergeDoc(col,c){const id=c.doc.id,store=S[col];
   if(c.type==='removed'){if(store[id]&&!store[id]._dirty){delete store[id];return true}return false}
   const d=c.doc.data();if(!d)return false;const loc=store[id];
   if(loc&&(loc.updatedAt||0)>=(d.updatedAt||0))return false;
-  let x=Object.assign(clone(d),{id});if(col==='rounds'){x=normRound(x);if(!x)return false}else{x=normCourse(x);if(!x)return false}
+  let x=Object.assign(clone(d),{id});if(col==='rounds'){x=normRound(x);if(!x)return false}else if(col==='lm'){x=typeof normLm==='function'?normLm(x):null;if(!x)return false}else{x=normCourse(x);if(!x)return false}
   store[id]=x;return true}
 function subscribe(){
   const first={rounds:false,courses:false};
@@ -49,6 +50,12 @@ function subscribe(){
         done()}
       if(ch){cacheSoon();softRender()}
     },()=>{clearTimeout(timer);setSync('sin conexión')});}
+  {let lmFirst=false;db.collection('lm').onSnapshot(snap=>{let ch=false;
+    for(const c of snap.docChanges())if(mergeDoc('lm',c))ch=true;
+    if(!snap.metadata.fromCache&&!lmFirst){lmFirst=true;const ids=new Set(snap.docs.map(d=>d.id));
+      for(const id in S.lm)if(!ids.has(id)&&!S.lm[id]._dirty){delete S.lm[id];ch=true}
+      for(const id in S.lm)if(S.lm[id]._dirty)queueSave('lm',id,200)}
+    if(ch){cacheSoon();softRender()}},()=>{})}
   db.doc('settings/main').onSnapshot(d=>{if(!d.exists)return;const v=d.data();
     if((v.updatedAt||0)>(S.bagAt||0)){if(Array.isArray(v.bag)&&v.bag.length)S.bag=v.bag.map(String).slice(0,24);if(v.prof&&typeof v.prof==='object')S.prof=Object.assign({hi:null,sex:'F',pct:100},v.prof);if(S.prof.lang&&S.prof.lang!==LANG)setTimeout(()=>setLang(S.prof.lang),0);if(S.prof.units&&S.prof.units!==UNITS)setTimeout(()=>setUnits(S.prof.units),0);S.bagAt=v.updatedAt;cacheSoon();softRender()}},()=>{});
 }

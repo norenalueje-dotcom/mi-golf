@@ -68,7 +68,7 @@ const BUCK_P=[[0,1,'< 1 '+MG],[1,2,'1–2 '+MG],[2,3,'2–3 '+MG],[3,5,'3–5 '+
 const bucket=(B,v)=>{const i=B.findIndex(b=>v>=b[0]&&v<b[1]);return i<0?B.length-1:i};
 const SAFE_ID=/^[A-Za-z0-9_\-~:@+]{1,80}$/;
 
-const S={courses:{},rounds:{},bag:DEFAULT_BAG.slice(),bagAt:0,view:'jugar',playId:null,hole:1,
+const S={courses:{},rounds:{},lm:{},bag:DEFAULT_BAG.slice(),bagAt:0,view:'jugar',playId:null,hole:1,
   nr:{course:'',tee:'',date:todayIso(),type:'entreno',holes:'18',start:'1',hi:'',q:''},prof:{hi:null,sex:'F',pct:100},
   hoja:{mode:'hoyo',course:'',hole:1,round:''},st:{n:'10',type:'all',course:'all'},
   mas:'main',edit:null,confirm:null,sync:'cargando',ready:false,pendingRender:false,openPrev:false};

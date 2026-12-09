@@ -99,7 +99,7 @@ function csvHoles(rs){const rows=[['vuelta','fecha','campo','barras','tipo','hoy
   return rows}
 function downloadFile(name,data,type){const b=new Blob([data],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Descargado: '+name)}
 async function exportData(kind){const rs=roundList().slice().reverse();let name,data;
-  if(kind==='json'){name=`golf-copia-${todayIso()}.json`;data=JSON.stringify({app:'mi-golf',version:1,exported:new Date().toISOString(),courses:Object.values(S.courses).map(clean),rounds:Object.values(S.rounds).map(clean),bag:S.bag,prof:S.prof})}
+  if(kind==='json'){name=`golf-copia-${todayIso()}.json`;data=JSON.stringify({app:'mi-golf',version:1,exported:new Date().toISOString(),courses:Object.values(S.courses).map(clean),rounds:Object.values(S.rounds).map(clean),lm:Object.values(S.lm||{}).map(clean),bag:S.bag,prof:S.prof})}
   else{const rows=kind==='golpes'?csvShots(rs):csvHoles(rs);if(rows.length<2){toast('Aún no hay datos que exportar');return}name=`golf-${kind}-${todayIso()}.csv`;data='﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')}
   if(!HAS_AI){downloadFile(name,data,kind==='json'?'application/json':'text/csv;charset=utf-8');return}
   const dl=await use('downloads');
@@ -109,11 +109,13 @@ async function importJson(file){try{const d=JSON.parse(await file.text());if(!d|
   for(const [col,arr] of [['courses',d.courses],['rounds',d.rounds]])for(const x of arr){if(!x||typeof x.id!=='string'||!SAFE_ID.test(x.id))continue;
     let o=clone(x);if(col==='rounds'){o=normRound(o);if(!o)continue}else if(!o.name)continue;
     const loc=S[col][o.id];if(loc&&(loc.updatedAt||0)>=(o.updatedAt||0))continue;o._dirty=true;S[col][o.id]=o;queueSave(col,o.id,150+n*120);n++}
+  if(Array.isArray(d.lm))for(const x of d.lm){if(!x||typeof x.id!=='string'||!SAFE_ID.test(x.id))continue;const o=typeof normLm==='function'?normLm(clone(x)):null;if(!o)continue;const loc=S.lm[o.id];if(loc&&(loc.updatedAt||0)>=(o.updatedAt||0))continue;o._dirty=true;S.lm[o.id]=o;queueSave('lm',o.id,150+n*120);n++}
   if(Array.isArray(d.bag)&&d.bag.length){S.bag=d.bag.map(String).slice(0,24);S.bagAt=Date.now();queueSave('settings','main',100)}
   if(d.prof&&typeof d.prof==='object'){S.prof=Object.assign({hi:null,sex:'F',pct:100},S.prof,d.prof);S.bagAt=Date.now();queueSave('settings','main',100)}
   toast(n?`Restaurados ${n} campos y vueltas`:'No había nada nuevo que restaurar');render()}catch(e){toast('Ese archivo no es una copia de esta app')}}
 
 function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.hole):null,i=d.i!=null?+d.i:null,s=h&&i!=null?h.shots[i]:null;
+  if(/^lm[A-Z]/.test(a)&&typeof lmAct==='function'){lmAct(a,d);return}
   if(h&&h.done===undefined&&!r.done&&!h.putts.length&&/^(club|miss|bunk|pen|lie|kind|addShot|sc|puttQ|puttAdd|gdir|sugUse)$/.test(a))h.done=false;
   switch(a){
   case 'tab':S.view=d.v;S.pinsView=false;if(d.v==='mas'){S.mas='main';S.edit=null}render();window.scrollTo(0,0);return;
@@ -170,7 +172,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'askDel':S.confirm={t:'¿Borrar esta vuelta? No se puede deshacer.',a:'delRound',id:d.id};break;
   case 'askDelCourse':{const id=S.edit&&S.edit.id,shared=typeof catHas==='function'&&catHas(id);S.confirm={t:shared?'¿Borrar este campo? Desaparece también para el resto de cuentas. Las vueltas ya jugadas se conservan.':'¿Borrar este campo? Las vueltas que ya jugaste en él se conservan.',a:'delCourse',id};break}
   case 'no':S.confirm=null;break;
-  case 'yes':{const c=S.confirm;S.confirm=null;if(!c)break;if(c.a==='logout2'){writeCache();window.storeReady.then(st=>st.auth.signOut()).finally(()=>{['golf:cache','golf:del','golf:gurl','golf:ui','golf:gps'].forEach(k=>localStorage.removeItem(k));location.reload()});return}if(c.a==='delRound'){remove('rounds',c.id);if(S.playId===c.id)S.playId=null;toast('Vuelta borrada')}else if(c.a==='cpRevert2'){revertCourse(c.id);return}else if(c.a==='lbDel2'){bkDelete(c.id);return}else{if(typeof catHas==='function'&&catHas(c.id)&&canEditCat(c.id)&&window.GolfStore&&window.GolfStore.catalog){window.GolfStore.catalog.del(c.id).catch(()=>{});S.catOwn.delete(c.id);S.catData.delete(c.id)}remove('courses',c.id);S.edit=null;S.mas='main';toast('Campo borrado')}break}
+  case 'yes':{const c=S.confirm;S.confirm=null;if(!c)break;if(c.a==='logout2'){writeCache();window.storeReady.then(st=>st.auth.signOut()).finally(()=>{['golf:cache','golf:del','golf:gurl','golf:ui','golf:gps'].forEach(k=>localStorage.removeItem(k));location.reload()});return}if(c.a==='delRound'){remove('rounds',c.id);if(S.playId===c.id)S.playId=null;toast('Vuelta borrada')}else if(c.a==='cpRevert2'){revertCourse(c.id);return}else if(c.a==='lbDel2'){bkDelete(c.id);return}else if(/^lm/.test(c.a)&&typeof lmAct==='function'){lmAct(c.a,c);return}else{if(typeof catHas==='function'&&catHas(c.id)&&canEditCat(c.id)&&window.GolfStore&&window.GolfStore.catalog){window.GolfStore.catalog.del(c.id).catch(()=>{});S.catOwn.delete(c.id);S.catData.delete(c.id)}remove('courses',c.id);S.edit=null;S.mas='main';toast('Campo borrado')}break}
   case 'hojaMode':S.hoja.mode=d.v;break;case 'hojaHole':S.hoja.hole=+d.n;break;
   case 'stN':S.st.n=d.v;break;case 'stBase':S.st.base=d.v;break;case 'stTab':S.st.tab=d.v;render();window.scrollTo(0,0);return;case 'stTbLie':S.st.tbLie=d.v;break;case 'stTr':S.st.tr=d.v;break;case 'stEnt':S.st.ent=d.v;break;case 'dpB':S.st.dpB=d.v;break;case 'stRefN':S.st.refN=d.v;break;case 'stEv':S.st.ev=d.v;break;case 'stRound':S.st.round=d.v;S.st.tab='res';render();window.scrollTo(0,0);return;case 'stType':S.st.type=d.v;break;
   case 'newCourse':S.view='mas';S.mas='edit';S.edit=newCourseState();render();window.scrollTo(0,0);return;

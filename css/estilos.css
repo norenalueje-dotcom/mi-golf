@@ -434,3 +434,13 @@ header.haslang{position:relative;padding-right:84px}header.haslang>.langpick{pos
 .etr{display:inline-block;margin:6px 0 0 38px;font-size:13px;color:var(--mut)}.etr.pos{color:#1f7a4d}.etr.neg{color:#b3261e}
 .ent .eyb{margin-top:14px}table.st tr.few td{color:var(--mut)}
 table.ent-t{width:100%;font-size:14px}table.ent-t th,table.ent-t td{white-space:normal;padding-left:4px;padding-right:4px}table.ent-t td:not(:first-child),table.ent-t th:not(:first-child){text-align:right;width:15%}
+
+/* Prácticas (launch monitor) */
+.lmsc .lmdot{fill:#9fb7c9;fill-opacity:.55;stroke:#fff;stroke-width:.6}.lmsc .lmdot.last{fill:#1f5f8b;fill-opacity:.95}
+.lk.lmk{background:#9fb7c9}.lk.lmk.last{background:#1f5f8b}
+.lmsc .tmed,.lmtr .tmed{stroke:#e4572e;stroke-width:1.6;stroke-dasharray:5 4}
+.lmtr .lmband{fill:#1f5f8b;fill-opacity:.14}.lmtr .lmln{fill:none;stroke:#1f5f8b;stroke-width:2}.lmtr .lmpt{fill:#1f5f8b}
+.lmcl{flex-wrap:wrap}table.lmt tr{cursor:pointer}table.lmt tr.sel td{background:var(--soft,#eef2ec)}
+details.lmd{margin-top:10px}details.lmd summary{cursor:pointer;font-weight:600;padding:6px 0}
+.lmmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.lmmap select{width:100%}
+li.lms{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line,#e5e7e3)}li.lms span{display:grid;line-height:1.25}li.lms small{color:var(--mut);font-size:13px}

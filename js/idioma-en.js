@@ -434,3 +434,14 @@ I18N_EN_RX.unshift(['Golpes por vuelta frente a #, en estas # vueltas (# hoyos).
 ['No pierdes golpes en ninguna situación con datos suficientes frente a #. Prueba con un objetivo más exigente.','You don’t lose strokes in any situation with enough data against #. Try a tougher target.'],
 ['Cómo se calcula: cada golpe se compara con lo que haría # desde ese mismo sitio y distancia.','How it works: each shot is compared with what # would do from the same place and distance.']);
 Object.assign(I18N_WORDS_EN,{'calle':'fairway','rough':'rough','bunker':'bunker','recuperación':'recovery','salida':'tee'});
+/* Prácticas (launch monitor) */
+Object.assign(I18N_EN,{'Prácticas':'Practice','Prácticas con launch monitor':'Launch monitor practice','Ver dispersión ›':'See dispersion ›','Importar CSV':'Import CSV',
+'Importa los CSV de FlightScope (en myflightscope.com, cada sesión → «Export table to CSV»). Puedes elegir muchos a la vez; los que ya estén no se repiten.':'Import your FlightScope CSV files (on myflightscope.com, each session → “Export table to CSV”). You can pick many at once; sessions already imported are skipped.',
+'Palos del CSV y de tu bolsa':'CSV clubs and your bag','Cada palo del launch monitor se cuenta como el palo de tu bolsa que elijas. Cambiarlo no borra nada.':'Each launch monitor club counts as the club in your bag you choose. Changing it deletes nothing.',
+'Sesiones':'Sessions','Borrar':'Delete','Borrar todas':'Delete all','Carry':'Carry','Total':'Total','Dirección media':'Average direction','Ancho':'Width','Largo':'Depth','recta':'straight',
+'8 de cada 10 golpes':'8 out of 10 shots','Última sesión':'Last session','Anteriores':'Earlier','Mediana':'Median','Completo':'Full','Tus distancias':'Your distances','Objetivo':'Target','Diferencia':'Difference','8 de 10 entre':'8 of 10 between',
+'Cada objetivo de la sesión frente al carry real':'Each session target against the real carry','Sin golpes con este filtro.':'No shots with this filter.',
+'Aún no has importado sesiones de launch monitor.':'You haven’t imported any launch monitor sessions yet.','Importar en Más':'Import in More',
+'# golpes. Arriba, más lejos; a los lados, cuánto se abre la bola respecto a la línea de tiro.':'# shots. Up is longer; sideways is how far the ball strays from the target line.',
+'# sesiones · # golpes · del # al #.':'# sessions · # shots · from # to #.','# sesiones importadas':'# sessions imported','# sesión importada':'# session imported','# ya estaba':'# already there','# ya estaban':'# already there'});
+I18N_EN_RX.unshift(['Dispersión · #','Dispersion · #'],['Control de distancias · #','Distance control · #'],['Evolución · #','Trend · #'],['la mitad entre # y #','half between # and #'],['Medianas en # · toca un palo para ver su dispersión','Medians in # · tap a club to see its dispersion']);
