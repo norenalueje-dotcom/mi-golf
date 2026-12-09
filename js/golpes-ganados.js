@@ -377,7 +377,7 @@ function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!
   else if(tab==='tab'){body=tablasTab(rs)}
   else if(tab==='drv'){const D=A.drv,cl=Object.keys(D.clubs).sort(ord);
     body=`<section class="card"><div class="shot-h"><h2>Salida</h2><b class="big ${sgCls(A.sg.drive)}">${f18(A.sg.drive)}</b></div><p class="lbl">Golpes ganados por 18 hoyos en las salidas de par 4 y par 5</p>
-      ${row('Calles',frac(D.fw,D.n))}${row('En juego',frac(D.inplay,D.n))}${row('Fallos graves (penalidad o recuperación)',frac(D.big,D.n))}${row('Fallos a la izquierda',frac(D.l,D.n))}${row('Fallos a la derecha',frac(D.r,D.n))}</section>
+      ${row('Calles',frac(D.fw,D.n))}${row('En juego',frac(D.inplay,D.n))}${row('Fallos graves (penalidad o recuperación)',frac(D.big,D.n))}${row('Fallos a la izquierda',frac(D.l,D.n))}${row('Fallos a la derecha',frac(D.r,D.n))}</section>${teeDispCard(rs)}
      <section class="card"><h2>Por palo</h2>${cl.length?`<div class="scroll"><table class="st"><thead><tr><th>Palo</th><th>Salidas</th><th>Calle</th><th>GG / golpe</th><th>Fallos</th></tr></thead><tbody>${cl.map(c=>{const C=D.clubs[c];return `<tr><td><b>${esc(clubLab(c))}</b></td><td>${C.n}</td><td>${pct(C.fw,C.n)}</td><td class="${sgCls(C.sgN?C.sg/C.sgN:null)}">${C.sgN?sg2(C.sg/C.sgN):'–'}</td><td>${miniRose(C.m)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="hint">Apunta el palo de salida.</p>'}</section>
      <section class="card"><h2>Distancia de salida</h2><p class="lbl">Metros del hoyo menos la distancia del segundo golpe. Barra: del 25 % al 75 % de tus salidas; raya: la mediana.</p>${distBars(D.clubs,ord)}</section>`}
   else if(tab==='app'){const P=A.app,cl=Object.keys(P.clubs).sort(ord);

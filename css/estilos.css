@@ -403,3 +403,6 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .kg.k4{grid-template-columns:repeat(2,1fr)}
 .aims{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px}.aims .lbl{margin-right:2px}
 .dlg .lk{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}.dlg .lk.lkg{background:var(--ink)}.dlg .lk.apx{background:#fff;border:2px solid var(--ink);width:9px;height:9px;box-sizing:border-box}
+.disp .dk{font:400 8.5px var(--body);fill:var(--mut);text-anchor:middle}.disp .dk.s{text-anchor:start}
+.tdisp .lnf{fill:#dfeadf}.tdisp .tg{stroke:#d3ddd3;stroke-width:1}.tdisp .ty{font:400 9px var(--body);fill:var(--mut);text-anchor:end}
+.tdisp .tmed{stroke:var(--ink);stroke-width:2;opacity:.7}.dlg .lk.ln{width:14px;height:2px;border-radius:0;background:var(--ink)}
