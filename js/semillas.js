@@ -1,0 +1,13 @@
+/* Centros de green preparados a partir de la foto aérea (PNOA) y del plano del campo, para no tener que marcarlos uno a uno.
+   Solo rellenan los hoyos que aún no tienen centro; lo que marques tú siempre manda. Se pueden afinar con la varita en el mapa. */
+const GREEN_SEEDS={
+  'rfeg-las-caldas':{1:[43.326367,-5.911111],2:[43.32737,-5.91088],3:[43.328774,-5.909006],4:[43.3309,-5.9046],5:[43.328925,-5.907808],6:[43.326724,-5.910177],
+    8:[43.325158,-5.91511],9:[43.326762,-5.913852],10:[43.32799,-5.909989],11:[43.328779,-5.915398],12:[43.330237,-5.913826],13:[43.33303,-5.910815],
+    15:[43.3276,-5.917407],16:[43.32803,-5.920686],17:[43.326682,-5.917678],18:[43.326914,-5.914299]}};
+/* Hoyos cuya posición es dudosa: el mapa avisa para revisarlos */
+const GREEN_SEED_CHECK={'rfeg-las-caldas':[3,4,5,6]};
+function seedGreens(){let any=false;
+  for(const id in GREEN_SEEDS){const c=S.courses[id];if(!c||c.seeded)continue;const G=GREEN_SEEDS[id];let ch=false;c.gps=c.gps&&typeof c.gps==='object'?c.gps:{};
+    for(const n in G){const g=c.gps[n]||{};if(g.c)continue;g.c=G[n];g.seed=1;c.gps[n]=g;ch=true}
+    c.seeded=1;if(ch){any=true;if(typeof canEditCat!=='function'||canEditCat(id)){c.updatedAt=Date.now();c._dirty=true;queueSave('courses',id,800)}}}
+  if(any&&typeof softRender==='function')softRender()}

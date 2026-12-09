@@ -6,7 +6,7 @@
 async function loadCatalog(){const st=window.GolfStore;if(!st||!st.catalog)return;let rows;try{rows=await st.catalog.list()}catch(e){return}let ch=false;
   S.catOwn=new Map(rows.map(r=>[r.id,r.owner]));S.catData=new Map(rows.filter(r=>r.data).map(r=>[r.id,r.data]));
   for(const{id,data}of rows){if(!data)continue;const cur=S.courses[id];if(cur&&(cur._dirty||(cur.updatedAt||0)>=(data.updatedAt||0)))continue;const x=normCourse(Object.assign(clone(data),{id}));if(!x)continue;x._cat=true;S.courses[id]=x;ch=true}
-  S.catIds=new Set(rows.map(r=>r.id));if(ch)cacheSoon();softRender();publishCatalog();if(typeof loadReqs==='function')loadReqs()}
+  S.catIds=new Set(rows.map(r=>r.id));if(typeof seedGreens==='function')seedGreens();if(ch)cacheSoon();softRender();publishCatalog();if(typeof loadReqs==='function')loadReqs()}
 /* Cada cuenta publica en el catálogo sus campos nuevos y los cambios de los campos que mantiene */
 async function publishCatalog(){const st=window.GolfStore;if(!st||!st.catalog||!S.catData)return;
   for(const c of Object.values(S.courses)){if(!c||!c.id||c._cat||!canEditCat(c.id))continue;const d=S.catData.get(c.id);if((d?d.updatedAt||0:-1)<(c.updatedAt||0))catPush(c.id,c)}}

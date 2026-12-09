@@ -206,7 +206,7 @@ function mapNextAuto(n){const R=mapR();if(!MAP.open||!R||MAP.n!==n||!MAP.m)retur
   const keep=MAP.m.getCenter(),nx=R.list[i+1];MAP.n=nx;const g=greenPts(R,nx);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;MAP.hull=null;MAP.follow=false;MAP.lastFit=null;render();mapPaint();
   if(g&&g.c)mapCenter(false);else MAP.m.setView(keep,17,{animate:true});toast('Hoyo '+nx+': toca el centro de su green')}
 function setGreenPt(r,n,k,ll){const c=courseOf(r);if(!c)return;c.gps=c.gps&&typeof c.gps==='object'?c.gps:{};const g=c.gps[n]=c.gps[n]||{};
-  if(ll)g[k]=[+ll[0].toFixed(6),+ll[1].toFixed(6)];else delete g[k];if(!Object.keys(g).length)delete c.gps[n];
+  if(ll)g[k]=[+ll[0].toFixed(6),+ll[1].toFixed(6)];else delete g[k];if(k==='c')delete g.seed;if(!Object.keys(g).length)delete c.gps[n];
   c.updatedAt=Date.now();c._dirty=true;queueSave('courses',c.id,300)}
 function mapPaint(){const r=mapR();if(!r||!MAP.open)return;const n=MAP.n,g=greenPts(r,n)||{},me=myLL();
   const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.innerHTML!==v)e.innerHTML=v};
@@ -222,6 +222,8 @@ function mapPaint(){const r=mapR();if(!r||!MAP.open)return;const n=MAP.n,g=green
   else info=`<p>Toca en el mapa ${MAP.mode==='t'?'la <b>salida</b> (tus barras)':MAP.mode==='c'?'el <b>centro</b>':MAP.mode==='f'?'la <b>entrada</b> (el borde delantero)':'el <b>fondo</b> (el borde de atrás)'} ${MAP.mode==='t'?'':'del green '}del hoyo ${n}. Amplía con dos dedos para afinar.</p>
     <div class="mrow">${me?`<button class="btn sm" data-a="mapHere">Usar mi posición${GPS.pos?' (±'+Math.round(GPS.pos.acc)+' m)':''}</button>`:''}${g[MAP.mode]?`<button class="btn sm danger" data-a="mapClear">Borrar ${GPS_K[MAP.mode].toLowerCase()}</button>`:''}</div>`;
   info+=`<div class="mrow">${GPS.on?`<span class="hint">${me?`GPS ±${Math.round(GPS.pos.acc)} m`:esc(GPS.err==='denied'?'Sin permiso de ubicación':GPS.err||'Buscando tu posición…')}</span><button class="btn sm" data-a="gpsOff">Apagar GPS</button>`:`<button class="btn sm pri" data-a="gpsOn">Activar GPS</button>`}</div>`;
+  if(g.seed){const c=courseOf(r),chk=typeof GREEN_SEED_CHECK!=='undefined'&&c&&(GREEN_SEED_CHECK[c.id]||[]).includes(+n);
+    info=`<p class="note sm">${chk?'<b>Revisa este hoyo</b>: el centro lo he situado con la foto aérea y el plano, pero no estoy segura de que sea el green del hoyo '+n+'.':'Centro aproximado, situado con la foto aérea.'} Si no cae en el green bueno, elige «Centro» y toca el centro correcto: la varita calcula entrada, fondo y medidas.</p>`+info}
   set('mapInfo',info);mapFolBtn();
   if(!MAP.lay||!window.L)return;MAP.lay.clearLayers();
   const dot=(ll,cls,txt,sz=26)=>L.marker(ll,{icon:L.divIcon({className:'mk '+cls,html:txt,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]}),interactive:false,keyboard:false}).addTo(MAP.lay);
