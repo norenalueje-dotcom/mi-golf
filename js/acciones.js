@@ -17,7 +17,7 @@ function saveCourse(){const E=S.edit;const name=String(E.name||'').trim();if(!na
   const holes=range(1,N).map(n=>{const h=E.holes[n-1]||{};return{par:num(h.par)||4,hcp:num(h.hcp)}});
   const rat=t=>{const o={};for(const x of ['F','M']){const r=(t.rating||{})[x]||{},vc=num(r.vc),vs=num(r.vs);if(vc!=null&&vs!=null)o[x]={vc,vs:Math.round(vs)}}return o};
   const tees=E.tees.filter(t=>String(t.name||'').trim()).map(t=>({name:String(t.name).trim().slice(0,30),m:range(1,N).map(n=>num((t.m||[])[n-1])),rating:rat(t)}));
-  const old=S.courses[E.id]||{};S.courses[E.id]={id:E.id,name:name.slice(0,60),club:old.club||'',source:old.source||'',url:old.url||'',...(old.rfeg?{rfeg:old.rfeg}:{}),...(old.ownerName?{ownerName:old.ownerName}:{}),n:N,holes,tees,...(old.gps?{gps:old.gps}:{}),...(old.loc?{loc:old.loc}:{}),updatedAt:Date.now(),_dirty:true};
+  const old=S.courses[E.id]||{};S.courses[E.id]={id:E.id,name:name.slice(0,60),club:old.club||'',source:old.source||'',url:old.url||'',...(old.rfeg?{rfeg:old.rfeg}:{}),...(old.ownerName?{ownerName:old.ownerName}:{}),n:N,holes,tees,...(old.gps?{gps:old.gps}:{}),...(old.loc?{loc:old.loc}:{}),...(old.fixV?{fixV:old.fixV}:{}),updatedAt:Date.now(),_dirty:true};
   queueSave('courses',E.id,60);if(E.isNew)S.nr.course=E.id;S.edit=null;S.mas='main';toast('Campo guardado');render()}
 function setEdit(path,val){const E=S.edit;if(!E)return;const p=path.split('.');
   if(p[0]==='name')E.name=val;
