@@ -76,12 +76,17 @@ const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 async function search(q: string) {
   const prov = PROVS.find(p => fold(p) === fold(q));
   const all: ReturnType<typeof parseSearch> = [];
+  // La RFEG ordena los resultados al azar con una semilla (eqf_seed): para pasar de página hay que repetir la misma,
+  // o la página 2 sale con otro orden y se repiten o se pierden clubes.
+  let seed = '';
   for (let page = 1; page <= 4; page++) {
     const qs = new URLSearchParams(prov ? { licencia: '', fed: '', prov, serv: '' } : { licencia: q, fed: '', prov: '', serv: '' });
     if (page > 1) qs.set('e-page-2f94730', String(page));
+    if (seed) qs.set('eqf_seed', seed);
     const r = await fetch(`${RFEG}/jugar-golf/clubes-golf-espana?${qs}`, { headers: UA });
     if (!r.ok) throw new Error(`la RFEG respondió ${r.status}`);
     const html = await r.text();
+    if (!seed) { const sm = /eqf_seed=(\d+)/.exec(html); if (sm) seed = sm[1]; }
     const got = parseSearch(html).filter(c => !all.some(x => x.slug === c.slug));
     all.push(...got);
     const hasNext = new RegExp(`e-page-2f94730=${page + 1}\\b`).test(html);
