@@ -6,10 +6,10 @@ function newRound(){const c=S.courses[S.nr.course];if(!c){toast('Elige un campo'
   const tees=Array.isArray(c.tees)?c.tees:[];const tee=tees.find(t=>t.name===S.nr.tee)||tees[0];
   const info=range(1,N).map(n=>{const h=(c.holes||[])[n-1]||{};return{par:+h.par||4,hcp:h.hcp!=null?+h.hcp:null,m:tee&&Array.isArray(tee.m)&&tee.m[n-1]!=null?+tee.m[n-1]:null}});
   const hi=nrHi(),rt=teeRating(tee,S.prof.sex),par=list.reduce((a,n)=>a+info[n-1].par,0),hj=playHcp(hi,rt,par,list.length,S.prof.pct);
-  const now=Date.now();const r={id:uid(),date:S.nr.date||todayIso(),courseId:c.id,course:c.name,tee:tee?tee.name:'',type:S.nr.type,list,info,holes:{},done:false,
+  const now=Date.now();const r={id:uid(),date:S.nr.date||todayIso(),courseId:c.id,course:c.name,tee:tee?tee.name:'',type:S.nr.type,...(S.nr.simple?{simple:true}:{}),list,info,holes:{},done:false,
     hi,sex:S.prof.sex,pct:S.prof.pct,vc:rt?rt.vc:null,vs:rt?rt.vs:null,hj,createdAt:now,updatedAt:now,_dirty:true};
   if(hi!=null&&hi!==S.prof.hi){S.prof.hi=hi;S.bagAt=now;queueSave('settings','main',200)}
-  S.rounds[r.id]=r;queueSave('rounds',r.id,60);S.playId=r.id;S.hole=list[0];S.view='jugar';S.pinsView=true;render();window.scrollTo(0,0);toast('Vuelta preparada. Rellena el plan y, en el tee, toca «Empezar a jugar».')}
+  S.rounds[r.id]=r;queueSave('rounds',r.id,60);S.playId=r.id;S.hole=list[0];S.view='jugar';S.pinsView=!r.simple;render();window.scrollTo(0,0);toast(r.simple?'Vuelta preparada en modo simple. En el tee, toca «Empezar a jugar».':'Vuelta preparada. Rellena el plan y, en el tee, toca «Empezar a jugar».')}
 const firstOpen=r=>r.list.find(n=>!holeDone(r,n))||r.list[r.list.length-1];
 function newCourseState(){return{id:uid(),isNew:true,name:'',n:18,holes:[],tees:[{name:'Amarillas',m:[],rating:{}},{name:'Rojas',m:[],rating:{}}],busy:false,msg:''}}
 function saveCourse(){const E=S.edit;const name=String(E.name||'').trim();if(!name){toast('Ponle nombre al campo');return}
@@ -117,15 +117,16 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   if(h&&h.done===undefined&&!r.done&&!h.putts.length&&/^(club|miss|bunk|pen|lie|kind|addShot|sc|puttQ|puttAdd|gdir|sugUse)$/.test(a))h.done=false;
   switch(a){
   case 'tab':S.view=d.v;S.pinsView=false;if(d.v==='mas'){S.mas='main';S.edit=null}render();window.scrollTo(0,0);return;
-  case 'nrType':S.nr.type=d.v;break;case 'nrTee':S.nr.tee=d.v;break;case 'nrCourse':S.nr.course=d.id;S.nr.q='';S.nr.tee='';break;case 'nrClear':S.nr.course='';S.nr.q='';render();{const q=document.getElementById('cq');if(q)q.focus()}return;
+  case 'nrType':S.nr.type=d.v;break;case 'nrSimple':S.nr.simple=d.v==='1';break;case 'nrTee':S.nr.tee=d.v;break;case 'nrCourse':S.nr.course=d.id;S.nr.q='';S.nr.tee='';break;case 'nrClear':S.nr.course='';S.nr.q='';render();{const q=document.getElementById('cq');if(q)q.focus()}return;
   case 'profSex':S.prof.sex=d.v;S.bagAt=Date.now();queueSave('settings','main',60);break;case 'pctEdit':S.pctEdit=true;break;case 'profPct':S.prof.pct=+d.v;S.bagAt=Date.now();queueSave('settings','main',60);break;case 'nrHoles':S.nr.holes=d.v;break;case 'nrStart':S.nr.start=d.v;break;
   case 'newRound':newRound();return;
-  case 'open':{const x=S.rounds[d.id];if(!x)return;S.view='jugar';S.playId=x.id;S.hole=firstOpen(x);S.pinsView=!roundStarted(x);render();window.scrollTo(0,0);return}
+  case 'open':{const x=S.rounds[d.id];if(!x)return;S.view='jugar';S.playId=x.id;S.hole=firstOpen(x);S.pinsView=!x.simple&&!roundStarted(x);render();window.scrollTo(0,0);return}
   case 'leave':S.playId=null;S.pinsView=false;break;
   case 'go':if(h&&h.done===false&&h.putts.length&&+d.n!==S.hole){h.done=true;touch(r)}S.guideFull=0;S.hole=+d.n;S.pinsView=false;render();window.scrollTo(0,0);return;
   case 'sugUse':{const s=h&&h.shots[+d.i];if(!s)return;s[d.k]=Number(d.v);touch(r);break}
   case 'guide':S.guideOpen=!S.guideOpen;break;
   case 'guideFull':S.guideFull=1;break;case 'guideClose':S.guideFull=0;break;case 'guideZoom':S.guideFull=S.guideFull===2?1:2;break;
+  case 'simpleOn':if(!r)return;r.simple=true;touch(r);break;case 'simpleOff':if(!r)return;delete r.simple;touch(r);break;
   case 'pins':S.pinsView=true;S.pinMsg=null;render();window.scrollTo(0,0);return;case 'pinsBack':S.pinsView=false;render();window.scrollTo(0,0);return;
   case 'planTab':S.planTab=d.v;break;
   case 'objS':{const hh=ensureHole(r,+d.n),par=(r.info[+d.n-1]||{}).par||4;const v=(hh.obj??par)+(hh.obj==null?0:Number(d.v));hh.obj=Math.max(1,Math.min(15,v));touch(r);break}

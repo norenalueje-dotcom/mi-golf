@@ -54,6 +54,8 @@ function vStart(){
     ${hjNote}
     <div class="fld"><span>Tipo</span><div class="seg wide">${seg('nrType',[['entreno','Entreno'],['competicion','Competición']],S.nr.type)}</div></div>
     ${S.nr.type==='competicion'?'<p class="note">Modo competición: la app no te pide distancias con slope y esta vuelta no entra en las estadísticas hasta que la termines. La hoja de vueltas anteriores sí se puede consultar.</p>':''}
+    <div class="fld"><span>Modo</span><div class="seg wide">${seg('nrSimple',[['0','Completo'],['1','Simple']],S.nr.simple?'1':'0')}</div></div>
+    ${S.nr.simple?'<p class="note">Modo simple: sin banderas, viento ni plan. Apuntas solo golpes, palos, fallos y putts; el GPS da distancias al centro del green. Lo puedes cambiar durante la vuelta.</p>':''}
     ${c?'<button class="btn pri big" data-a="newRound">Empezar vuelta</button>':''}</section>`
    :`<section class="card"><h2>Primero, un campo</h2><p>Tráelo de la RFEG con su par, hándicap, metros y valoración de cada barra, o añádelo a mano.</p><button class="btn pri big" data-a="cpRfOpen" data-back="jugar">Buscar en la RFEG</button><button class="btn" data-a="newCourse">Añadir a mano</button></section>`;
   const pend=isAdmin()&&S.users?S.users.filter(u=>u.status==='pending').length:0;if(isAdmin()&&!S.users)loadUsers();
@@ -73,18 +75,18 @@ function vHole(r){
   if(!r.list.includes(S.hole))S.hole=r.list[0];
   const n=S.hole,info=r.info[n-1]||{par:4},h=ensureHole(r,n),comp=r.type==='competicion',idx=r.list.indexOf(n),prev=r.list[idx-1],next=r.list[idx+1],sm=strokesMap(r),st=sm?sm[n]:null;
   return `<header class="hh">
-   <div class="hh-top"><button class="btn ghost sm" data-a="leave">‹ Vueltas</button><div class="hh-meta"><b>${esc(rName(r))}</b><small>${esc(fdate(r.date))} · ${r.name?esc(r.course)+' · ':''}${esc(r.tee)}${r.hj!=null?' · HJ '+esc(fmtHj(r.hj)):''}${comp?' · <span class="tag comp">Competición</span>':''}</small></div><button class="btn sm" data-a="pins">Plan</button></div>
+   <div class="hh-top"><button class="btn ghost sm" data-a="leave">‹ Vueltas</button><div class="hh-meta"><b>${esc(rName(r))}</b><small>${esc(fdate(r.date))} · ${r.name?esc(r.course)+' · ':''}${esc(r.tee)}${r.hj!=null?' · HJ '+esc(fmtHj(r.hj)):''}${comp?' · <span class="tag comp">Competición</span>':''}</small></div>${r.simple?'':'<button class="btn sm" data-a="pins">Plan</button>'}</div>
    <div class="holes">${r.list.map(k=>holeChip(r,k)).join('')}</div>
    ${syncLine()}</header>
-  <div class="hb"><button class="hb-g" data-a="pins" aria-label="Abrir el plan: banderas y objetivos"><svg id="hbGreen" class="green" viewBox="0 -6 120 154" aria-hidden="true">${greenSvg(h.pin,true)}</svg><small id="hbPin">${esc(pinTxt(h.pin)||'sin bandera')}</small></button>
+  <div class="hb"><button class="hb-g" data-a="${r.simple?'simpleOff':'pins'}" aria-label="${r.simple?'Pasar a modo completo para apuntar la bandera':'Abrir el plan: banderas y objetivos'}"><svg id="hbGreen" class="green" viewBox="0 -6 120 154" aria-hidden="true">${greenSvg(h.pin,true)}</svg><small id="hbPin">${r.simple?'modo simple':esc(pinTxt(h.pin)||'sin bandera')}</small></button>
    <div class="hb-t"><p class="hb-1"><b class="hn">Hoyo ${n}</b> Par <b>${esc(info.par)}</b>${info.m?` · ${esc(info.m)} m`:''}${info.hcp?` · Hcp ${esc(info.hcp)}`:''}</p>
-    <p class="hb-2">${h.obj!=null?`Objetivo <b class="ob">${esc(h.obj)}</b>`:'<span class="mut">Sin objetivo</span>'}${st>0?` · <span class="rec">recibes ${st}</span>`:st<0?` · <span class="rec">das ${-st}</span>`:''}${windTxt(h.wind)?` · viento ${esc(windTxt(h.wind))}`:''}</p>
+    <p class="hb-2">${h.obj!=null?`Objetivo <b class="ob">${esc(h.obj)}</b>`:r.simple?'':'<span class="mut">Sin objetivo</span>'}${st>0?` · <span class="rec">recibes ${st}</span>`:st<0?` · <span class="rec">das ${-st}</span>`:''}${windTxt(h.wind)?` · viento ${esc(windTxt(h.wind))}`:''}</p>
     ${h.plan?`<p class="hb-3">${esc(h.plan)}</p>`:''}</div>
    <div class="hb-r" id="tot">${totBar(roundTot(r))}</div>${gpsStrip(r,n)}</div>
   ${roundStarted(r)?'':`<section class="card startb"><div><h2>Vuelta preparada</h2><p class="lbl">Cuando estés en el tee, empieza la vuelta.</p></div><button class="btn pri" data-a="start">Empezar a jugar</button></section>`}
   ${prevCard(r,n)}
   ${guideCard(r,n)}
-  ${cardPinWind(h)}
+  ${r.simple?`<p class="simpl">Modo simple: sin bandera ni viento. <button class="link" data-a="simpleOff">Apuntarlos</button></p>`:cardPinWind(h)}
   ${h.shots.map((s,i)=>cardShot(s,i,info,comp,h)).join('')}
   <button class="btn add" data-a="addShot">+ Añadir golpe</button>
   ${cardGreen(h)}
@@ -121,7 +123,7 @@ function rose(act,cur,kind,i,ctrL,ctrV){const di=i!=null?` data-i="${i}"`:'';
     const lab=kind==='wind'?WIND_L[g]:MISS_L[g];return `<button data-a="${act}" data-v="${g}"${di} aria-pressed="${cur===g}" aria-label="${lab}" title="${lab}">${kind==='wind'?ARROW[OPP[g]]:ARROW[g]}</button>`}).join('')}</div>`}
 function cardPinWind(h){const p=h.pin,w=h.wind;
   return `<section class="card pw">
-  <div><h2>Bandera<span class="val" id="pinTxt">${esc(pinTxt(p))}</span></h2>
+  <div><h2>Bandera<span class="val" id="pinTxt">${esc(pinTxt(p))}</span><button class="link sm simpb" data-a="simpleOn">Modo simple</button></h2>
    <div class="pin-wrap"><div class="gwrap"><svg class="green" id="greenSvg" viewBox="0 -4 120 164" aria-hidden="true">${greenSvg(p)}</svg>${gDims(S.hole)?`<small class="gsz">Green ${gDims(S.hole).d} × ${gDims(S.hole).w} m</small>`:''}</div>
    <div class="pin-in"><div class="pin-2"><label class="mini"><input class="in" inputmode="decimal" data-f="pin.d" value="${esc(p.d??'')}" placeholder="–"><span>desde entrada</span></label>
     <label class="mini"><input class="in" inputmode="decimal" data-f="pin.l" value="${esc(p.l??'')}" placeholder="–"><span>al borde</span></label></div>

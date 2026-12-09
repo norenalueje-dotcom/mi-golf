@@ -7,12 +7,12 @@ function loadCache(){const c=LS.get('golf:cache');
     if(Array.isArray(c.bag)&&c.bag.length){S.bag=c.bag.map(String);S.bagAt=c.bagAt||0}if(c.prof&&typeof c.prof==='object')S.prof=Object.assign(S.prof,c.prof)}
   const u=LS.get('golf:ui');if(u){if(['jugar','hoja','stats','mas'].includes(u.view))S.view=u.view;if(u.playId)S.playId=u.playId;if(u.hole)S.hole=+u.hole||1;
     if(u.hoja)Object.assign(S.hoja,u.hoja);if(u.st)Object.assign(S.st,u.st);
-    if(u.nr){S.nr.course=u.nr.course||'';S.nr.tee=u.nr.tee||'';S.nr.type=u.nr.type==='competicion'?'competicion':'entreno'}}}
+    if(u.nr){S.nr.course=u.nr.course||'';S.nr.tee=u.nr.tee||'';S.nr.type=u.nr.type==='competicion'?'competicion':'entreno';S.nr.simple=!!u.nr.simple}}}
 let cacheT=0;
 const writeCache=()=>{clearTimeout(cacheT);LS.set('golf:cache',{uid:S.uid||null,courses:S.courses,rounds:S.rounds,bag:S.bag,bagAt:S.bagAt,prof:S.prof})};
 function cacheSoon(){clearTimeout(cacheT);cacheT=setTimeout(writeCache,250)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')writeCache()});window.addEventListener('pagehide',writeCache);
-function saveUi(){LS.set('golf:ui',{view:S.view,playId:S.playId,hole:S.hole,hoja:S.hoja,st:S.st,nr:{course:S.nr.course,tee:S.nr.tee,type:S.nr.type}})}
+function saveUi(){LS.set('golf:ui',{view:S.view,playId:S.playId,hole:S.hole,hoja:S.hoja,st:S.st,nr:{course:S.nr.course,tee:S.nr.tee,type:S.nr.type,simple:!!S.nr.simple}})}
 const SYNC={cargando:'Conectando…',ok:'Guardado en tu cuenta',guardando:'Guardando…',local:'Guardado solo en este dispositivo','sin conexión':'Sin conexión: guardado en el móvil, se subirá luego',lento:'Aún sin conexión: trabajas en local','solo lectura':'Esta copia no puede guardar en tu cuenta',lleno:'La base de datos está llena'};
 const syncTxt=()=>SYNC[S.sync]||'';
 function setSync(s){S.sync=s;const el=document.getElementById('sync');if(el)el.textContent=syncTxt()}
