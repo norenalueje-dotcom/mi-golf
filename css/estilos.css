@@ -420,3 +420,4 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .pw h2 .simpb{float:right;font:500 12.5px var(--body);margin-top:3px}
 .mk.drag{cursor:grab;transform-origin:center}.mk.drag:active{cursor:grabbing}
 .wandq{background:#eef6ee;border:1px solid var(--g);border-radius:12px;padding:8px 10px;margin-bottom:8px}.wandq p{margin:0 0 6px}
+.langbar{text-align:center;margin:4px 0 10px;font-size:13px;color:var(--mut)}.langbar [aria-pressed=true]{font-weight:700;text-decoration:none;color:var(--ink)}

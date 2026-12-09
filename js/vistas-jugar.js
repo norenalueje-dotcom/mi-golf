@@ -5,7 +5,8 @@ const seg=(a,opts,cur)=>opts.map(([v,l])=>`<button data-a="${a}" data-v="${esc(v
 const syncLine=()=>`<p class="sync" id="sync">${esc(syncTxt())}</p>`;
 const TABS=[['jugar','Jugar'],['stats','Estadísticas'],['mas','Más']];
 
-function vLogin(){const L=S.login;if(L.mode==='up')return vSignup();return `<section class="card login"><h1>Mi golf</h1><p class="lbl">Entra con tu cuenta para ver y guardar tus vueltas en el móvil y en el ordenador.</p>
+function langBar(){return `<div class="langbar notr"><button class="link sm" data-a="profLang" data-v="es" aria-pressed="${LANG==='es'}">Español</button> · <button class="link sm" data-a="profLang" data-v="en" aria-pressed="${LANG==='en'}">English</button></div>`}
+function vLogin(){const L=S.login;if(L.mode==='up')return langBar()+vSignup();return langBar()+`<section class="card login"><h1>Mi golf</h1><p class="lbl">Entra con tu cuenta para ver y guardar tus vueltas en el móvil y en el ordenador.</p>
   <label class="fld"><span>Email</span><input class="in left" type="email" id="lgEmail" autocomplete="username" value="${esc(L.email||'')}"></label>
   <label class="fld"><span>Contraseña</span><input class="in left" type="password" id="lgPw" autocomplete="current-password"></label>
   ${L.msg?`<p class="err" role="alert">${esc(L.msg)}</p>`:''}<button class="btn pri big" data-a="login"${L.busy?' disabled':''}>${L.busy?'Entrando…':'Entrar'}</button><button class="link" data-a="loginMode" data-v="up">¿No tienes cuenta? Crear una</button></section>`}

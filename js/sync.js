@@ -50,7 +50,7 @@ function subscribe(){
       if(ch){cacheSoon();softRender()}
     },()=>{clearTimeout(timer);setSync('sin conexión')});}
   db.doc('settings/main').onSnapshot(d=>{if(!d.exists)return;const v=d.data();
-    if((v.updatedAt||0)>(S.bagAt||0)){if(Array.isArray(v.bag)&&v.bag.length)S.bag=v.bag.map(String).slice(0,24);if(v.prof&&typeof v.prof==='object')S.prof=Object.assign({hi:null,sex:'F',pct:100},v.prof);S.bagAt=v.updatedAt;cacheSoon();softRender()}},()=>{});
+    if((v.updatedAt||0)>(S.bagAt||0)){if(Array.isArray(v.bag)&&v.bag.length)S.bag=v.bag.map(String).slice(0,24);if(v.prof&&typeof v.prof==='object')S.prof=Object.assign({hi:null,sex:'F',pct:100},v.prof);if(S.prof.lang&&S.prof.lang!==LANG)setTimeout(()=>setLang(S.prof.lang),0);if(S.prof.units&&S.prof.units!==UNITS)setTimeout(()=>setUnits(S.prof.units),0);S.bagAt=v.updatedAt;cacheSoon();softRender()}},()=>{});
 }
 let PTR=false,PEND=false;
 document.addEventListener('pointerdown',()=>{PTR=true},true);

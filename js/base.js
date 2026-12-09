@@ -4,7 +4,10 @@ const app=document.getElementById('app'),tabsEl=document.getElementById('tabs'),
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const pad=n=>String(n).padStart(2,'0');
 const todayIso=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const fdate=s=>{if(!s||typeof s!=='string')return '';const p=s.split('-');return p.length<3?s:(+p[2])+'/'+(+p[1])+'/'+p[0].slice(2)};
+/* Idioma (es / en) y unidades (m / yd): se eligen en Más; se recuerdan en este dispositivo y en la cuenta */
+let LANG=(()=>{try{const v=localStorage.getItem('golf:lang');if(v==='es'||v==='en')return v}catch(e){}return /^es\b/i.test(navigator.language||'es')?'es':'en'})();
+let UNITS=(()=>{try{const v=localStorage.getItem('golf:units');if(v==='m'||v==='yd')return v}catch(e){}return LANG==='en'&&/US|LR|MM/.test(navigator.language||'')?'yd':'m'})();
+const fdate=s=>{if(!s||typeof s!=='string')return '';const p=s.split('-');if(p.length<3)return s;return LANG==='en'?(+p[1])+'/'+(+p[2])+'/'+p[0].slice(2):(+p[2])+'/'+(+p[1])+'/'+p[0].slice(2)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>{if(v==null)return null;const t=String(v).trim().replace(',','.');if(t==='')return null;const n=Number(t);return Number.isFinite(n)?n:null};
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -14,7 +17,7 @@ const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.le
 const quant=(a,p)=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)};
 const r0=x=>x==null?'–':String(Math.round(x));
 const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
-const dec=(x,d=1)=>{if(x==null||!Number.isFinite(x))return '–';const r=+x.toFixed(d);return (r===0?0:r).toFixed(d).replace('.',',')};
+const dec=(x,d=1)=>{if(x==null||!Number.isFinite(x))return '–';const r=+x.toFixed(d);return LANG==='en'?(r===0?0:r).toFixed(d):(r===0?0:r).toFixed(d).replace('.',',')};
 const sgn=(x,d=1)=>{if(x==null||!Number.isFinite(x))return '–';const r=+x.toFixed(d);return (r>0?'+':'')+dec(r,d)};
 const use=n=>window.claude&&typeof window.claude.use==='function'?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
 const HAS_AI=!!(window.claude&&window.claude.use); // leer fotos con Claude: solo dentro de Claude

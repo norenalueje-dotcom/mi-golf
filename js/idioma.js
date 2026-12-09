@@ -1,0 +1,40 @@
+/* ---------- Traducción de la pantalla ----------
+   La app se escribe en español. En inglés, cada texto que aparece en pantalla (y los avisos) se cambia por su traducción
+   de idioma-en.js: primero el texto entero; si no, con los números como comodín; si no, por partes separadas por « · ». */
+const I18N={map:null,rx:null};
+const NUM_RX=/[+−-]?\d+(?:[.,]\d+)?/g;
+function i18nInit(){if(I18N.map)return;const m=new Map();for(const k in I18N_EN)m.set(k,I18N_EN[k]);I18N.map=m;
+  const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  I18N.rx=I18N_EN_RX.map(([k,v])=>[new RegExp('^'+esc(k).replace(/#/g,'(.+?)')+'$'),v])}
+const toEnNum=x=>x.replace(/^(\d+),(\d+)$/,'$1.$2').replace(/^([+−-]\d+),(\d+)$/,'$1.$2');
+function trCore(s,deep,lvl=0){const m=I18N.map;if(m.has(s))return m.get(s);
+  const nums=[];const k=s.replace(NUM_RX,x=>{nums.push(x);return '#'});
+  if(nums.length&&m.has(k)){let i=0;return m.get(k).replace(/#/g,()=>toEnNum(nums[i++]||''))}
+  if(!deep||lvl>3)return null;
+  const W=I18N_WORDS_EN;if(W[s])return W[s];
+  {const p=s.match(/^(.*?)([.:,;!?…]+)$/);if(p&&p[1]){const a=trCore(p[1],true,lvl+1);if(a!=null)return a+p[2]}}
+  if(/ · |: | — |, | → /.test(s)){const parts=s.split(/( · |: | — |, | → )/);let any=false;const out=parts.map((x,i)=>{if(i%2)return x;const y=trCore(x.trim(),true,lvl+1);if(y!=null){any=true;return y}return x});if(any)return out.join('')}
+  for(const [re,v] of I18N.rx){const r=re.exec(s);if(r){let i=1;return v.replace(/#/g,()=>{const c=r[i++]||'';return trCore(c,true,lvl+1)??c})}}
+  return null}
+function tr(s){if(LANG!=='en'||s==null)return s;s=String(s);if(!/[A-Za-zÁÉÍÓÚáéíóúñÑ]/.test(s))return s;i18nInit();
+  const lead=s.match(/^\s*/)[0],trail=s.match(/\s*$/)[0],t=s.trim().replace(/\s+/g,' ');if(!t)return s;
+  let o=trCore(t,true);if(o==null)return s;o=o.replace(/(^|[^\d.,])1 (rounds|holes|shots|strokes|greens|pins|targets|pages|tee shots|courses)\b/g,(x,a,w)=>a+'1 '+w.replace(/s$/,'').replace(/^tee shot$/,'tee shot'));return lead+o+trail}
+/* Recorrer un trozo de página y traducir textos y atributos visibles */
+const I18N_ATTR=['placeholder','aria-label','title'];const I18N_DONE=new WeakMap();
+function trNode(n){if(n.nodeType===3){const v=n.nodeValue;if(I18N_DONE.get(n)===v)return;const p=n.parentNode;if(p&&(p.nodeName==='SCRIPT'||p.nodeName==='STYLE'||p.closest&&p.closest('[translate=no],.notr')))return;
+    const o=tr(v);if(o!==v){n.nodeValue=o}I18N_DONE.set(n,o);return}
+  if(n.nodeType!==1)return;if(n.nodeName==='SCRIPT'||n.nodeName==='STYLE'||n.getAttribute('translate')==='no'||n.classList.contains('notr'))return;
+  for(const a of I18N_ATTR){const v=n.getAttribute(a);if(v){const o=tr(v);if(o!==v)n.setAttribute(a,o)}}
+  if(n.nodeName==='INPUT'&&(n.type==='button'||n.type==='submit')&&n.value){const o=tr(n.value);if(o!==n.value)n.value=o}
+  for(let c=n.firstChild;c;c=c.nextSibling)trNode(c)}
+let i18nObs=null;
+function i18nStart(){document.documentElement.lang=LANG;if(LANG!=='en'){if(i18nObs){i18nObs.disconnect();i18nObs=null}return}
+  i18nInit();trNode(document.body);if(i18nObs)return;
+  i18nObs=new MutationObserver(ms=>{if(LANG!=='en')return;for(const m of ms){if(m.type==='characterData')trNode(m.target);else if(m.type==='attributes')trNode(m.target);else m.addedNodes.forEach(trNode)}});
+  i18nObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:I18N_ATTR})}
+function setLang(l){if(l!=='es'&&l!=='en')return;const was=LANG;LANG=l;try{localStorage.setItem('golf:lang',l)}catch(e){}
+  if(S&&S.prof){S.prof.lang=l;S.bagAt=Date.now();if(typeof queueSave==='function')queueSave('settings','main',200)}
+  if(was==='en'&&l==='es'){location.reload();return}i18nStart();if(typeof render==='function')render()}
+document.addEventListener('DOMContentLoaded',()=>i18nStart());
+function setUnits(u){if(u!=='m'&&u!=='yd')return;UNITS=u;try{localStorage.setItem('golf:units',u)}catch(e){}
+  if(S&&S.prof){S.prof.units=u;S.bagAt=Date.now();if(typeof queueSave==='function')queueSave('settings','main',200)}if(typeof render==='function')render()}
