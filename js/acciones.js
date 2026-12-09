@@ -22,16 +22,16 @@ function saveCourse(){const E=S.edit;const name=String(E.name||'').trim();if(!na
 function setEdit(path,val){const E=S.edit;if(!E)return;const p=path.split('.');
   if(p[0]==='name')E.name=val;
   else if(p[0]==='hole'){const i=+p[1];E.holes[i]=E.holes[i]||{};E.holes[i][p[2]]=val}
-  else if(p[0]==='tee'){const t=E.tees[+p[1]];if(!t)return;if(p[2]==='name')t.name=val;else if(p[2]==='r'){t.rating=t.rating||{};t.rating[p[3]]=t.rating[p[3]]||{};t.rating[p[3]][p[4]]=val}else{t.m=t.m||[];t.m[+p[3]]=val}}}
+  else if(p[0]==='tee'){const t=E.tees[+p[1]];if(!t)return;if(p[2]==='name')t.name=val;else if(p[2]==='r'){t.rating=t.rating||{};t.rating[p[3]]=t.rating[p[3]]||{};t.rating[p[3]][p[4]]=val}else{t.m=t.m||[];const v=num(val);t.m[+p[3]]=v==null?val:uOut(v)}}}
 function setField(path,val){const r=S.rounds[S.playId];if(!r)return;const h=ensureHole(r,S.hole),p=path.split('.');
-  if(p[0]==='pin')h.pin[p[1]]=num(val);
-  else if(p[0]==='shot'){const s=h.shots[+p[1]];if(!s)return;s[p[2]]=num(val)}
+  if(p[0]==='pin')h.pin[p[1]]=uOut(num(val));
+  else if(p[0]==='shot'){const s=h.shots[+p[1]];if(!s)return;s[p[2]]=uOut(num(val))}
   touch(r);updateLive(r,h)}
 function autofill(t){const m=/^shot\.(\d+)\.(e|es|b|bs)$/.exec(t.dataset.f||'');if(!m)return;const r=S.rounds[S.playId];if(!r)return;
   const h=ensureHole(r,S.hole),s=h.shots[+m[1]],dep=h.pin.d;if(!s||dep==null)return;
   const pair={e:'b',es:'bs',b:'e',bs:'es'}[m[2]],v=s[m[2]];if(v==null||s[pair]!=null)return;
   s[pair]=Math.max(0,Math.round(m[2].startsWith('b')?v-dep:v+dep));
-  const inp=app.querySelector(`[data-f="shot.${m[1]}.${pair}"]`);if(inp)inp.value=s[pair];touch(r);updateLive(r,h)}
+  const inp=app.querySelector(`[data-f="shot.${m[1]}.${pair}"]`);if(inp)inp.value=uIn(s[pair]);touch(r);updateLive(r,h)}
 function updateLive(r,h){h.shots.forEach((s,i)=>['es','bs'].forEach(k=>{const el=document.getElementById(`sl-${i}-${k}`);if(el){const v=sugHtml(r,S.hole,s,i,k);if(el.innerHTML!==v)el.innerHTML=v}}));const info=r.info[S.hole-1]||{par:4},s=score(h);const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
   const sm=strokesMap(r);set('hs',s??'–');set('hsName',s==null?'':scName(s-info.par));set('hsNet',netTxt(s,info.par,sm?sm[S.hole]:null));set('hsObj',objTxt(s,h.obj));set('pinTxt',pinTxt(h.pin));
   const g=document.getElementById('greenSvg');if(g)g.innerHTML=greenSvg(h.pin);
@@ -153,7 +153,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'showD':if(!s)return;s.showD=true;break;
   case 'addShot':h.shots.push({});touch(r);render();requestAnimationFrame(()=>{const c=app.querySelectorAll('.shot');const l=c[c.length-1];if(l)l.scrollIntoView({behavior:'smooth',block:'start'})});return;
   case 'delShot':if(i>0){h.shots.splice(i,1);touch(r)}break;
-  case 'puttAdd':{const el=document.getElementById('puttIn'),v=num(el&&el.value);if(v==null||v<0||v>80){toast('Escribe los metros del putt');return}h.putts.push(v);touch(r);render();const n=document.getElementById('puttIn');if(n)n.focus({preventScroll:true});return}
+  case 'puttAdd':{const el=document.getElementById('puttIn'),v0=num(el&&el.value),v=uOutG(v0);if(v==null||v<0||v>80){toast('Escribe la distancia del putt');return}h.putts.push(v);touch(r);render();const n=document.getElementById('puttIn');if(n)n.focus({preventScroll:true});return}
   case 'puttTI':h.putts.push('TI');h.done=true;touch(r);toast(`Hoyo ${S.hole} terminado: ${score(h)}`);break;
   case 'puttQ':{const v=Number(d.v);h.putts.push(v);touch(r);break}
   case 'holeDone':{if(!holePlayed(h))return;h.done=true;touch(r);const nx=r.list[r.list.indexOf(S.hole)+1],sc=score(h),pr=(r.info[S.hole-1]||{par:4}).par;toast(`Hoyo ${S.hole}: ${sc} (${scName(sc-pr).toLowerCase()})`);if(nx){S.hole=nx;S.guideFull=0;render();window.scrollTo(0,0);return}break}

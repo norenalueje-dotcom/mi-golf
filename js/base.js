@@ -7,6 +7,15 @@ const todayIso=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth
 /* Idioma (es / en) y unidades (m / yd): se eligen en Más; se recuerdan en este dispositivo y en la cuenta */
 let LANG=(()=>{try{const v=localStorage.getItem('golf:lang');if(v==='es'||v==='en')return v}catch(e){}return /^es\b/i.test(navigator.language||'es')?'es':'en'})();
 let UNITS=(()=>{try{const v=localStorage.getItem('golf:units');if(v==='m'||v==='yd')return v}catch(e){}return LANG==='en'&&/US|LR|MM/.test(navigator.language||'')?'yd':'m'})();
+/* Unidades: todo se guarda en metros. uIn: metros → lo que se escribe en pantalla; uOut: lo escrito → metros.
+   MG marca «metros de green» (en yardas se enseñan en pies). */
+const YD=1.0936133,FT=3.2808399,MG='m\u2060';
+const uK=()=>UNITS==='yd'?YD:1;
+const uIn=m=>m==null||m===''||!Number.isFinite(+m)?'':UNITS==='yd'?Math.round(+m*YD):m;
+const uOut=v=>v==null?null:UNITS==='yd'?Math.round(v/YD*10)/10:v;
+const uInG=m=>m==null||m===''||!Number.isFinite(+m)?'':UNITS==='yd'?Math.round(+m*FT):m;
+const uOutG=v=>v==null?null:UNITS==='yd'?Math.round(v/FT*100)/100:v;
+const uL=()=>UNITS==='yd'?'yd':'m';
 const fdate=s=>{if(!s||typeof s!=='string')return '';const p=s.split('-');if(p.length<3)return s;return LANG==='en'?(+p[1])+'/'+(+p[2])+'/'+p[0].slice(2):(+p[2])+'/'+(+p[1])+'/'+p[0].slice(2)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>{if(v==null)return null;const t=String(v).trim().replace(',','.');if(t==='')return null;const n=Number(t);return Number.isFinite(n)?n:null};
@@ -54,8 +63,8 @@ const lieIc=(k,t)=>LIE_IC[k]?`<i class="lic" role="img" aria-label="${esc(t||k)}
 const DEFAULT_BAG=['Dr','M3','M5','H4','5','6','7','8','9','PW','50','54','58'];
 const TEE_COL=[['blanc','#f2f2ee'],['amar','#f2c200'],['azul','#2563eb'],['roj','#d6332b'],['negr','#222222'],['verd','#1f8f4e'],['naranj','#f28c1b'],['plat','#b8bcc2'],['dorad','#c9a227'],['gris','#8a8f94']];
 const teeColor=n=>{const s=String(n||'').toLowerCase();const f=TEE_COL.find(([k])=>s.includes(k));return f?f[1]:'#9aa59e'};
-const BUCK_A=[[0,50,'< 50'],[50,75,'50–75'],[75,100,'75–100'],[100,125,'100–125'],[125,150,'125–150'],[150,175,'150–175'],[175,1e9,'175+']];
-const BUCK_P=[[0,1,'< 1 m'],[1,2,'1–2 m'],[2,3,'2–3 m'],[3,5,'3–5 m'],[5,8,'5–8 m'],[8,12,'8–12 m'],[12,1e9,'12+ m']];
+const BUCK_A=[[0,50,'< 50 m'],[50,75,'50–75 m'],[75,100,'75–100 m'],[100,125,'100–125 m'],[125,150,'125–150 m'],[150,175,'150–175 m'],[175,1e9,'175+ m']];
+const BUCK_P=[[0,1,'< 1 '+MG],[1,2,'1–2 '+MG],[2,3,'2–3 '+MG],[3,5,'3–5 '+MG],[5,8,'5–8 '+MG],[8,12,'8–12 '+MG],[12,1e9,'12+ '+MG]];
 const bucket=(B,v)=>{const i=B.findIndex(b=>v>=b[0]&&v<b[1]);return i<0?B.length-1:i};
 const SAFE_ID=/^[A-Za-z0-9_\-~:@+]{1,80}$/;
 

@@ -32,7 +32,7 @@ function dispShots(rs){const out=[];
       const lie=s.holed?'holed':last?(h.putts.length?'green':'green'):lieAt(sh,i+1);
       out.push({r,n,i,s,d0,x,y,exact,lie,aim:s.aim||'P',club:s.club||''})})}
   return out}
-const DISP_B=[['all','Todos'],['0','< 100'],['1','100–150'],['2','150–200'],['3','200+']];
+const DISP_B=[['all','Todos'],['0','< 100 m'],['1','100–150 m'],['2','150–200 m'],['3','200+ m']];
 const LIE_COL={green:'#2e7d4f',holed:'#2e7d4f',fringe:'#7fb069',fairway:'#7fb069',rough:'#a3893d',sand:'#d9b65d',recovery:'#8a6d5a',pen:'#b0413e'};
 function ellipse(P){const n=P.length;if(n<3)return null;const mx=P.reduce((a,p)=>a+p.x,0)/n,my=P.reduce((a,p)=>a+p.y,0)/n;
   let sxx=0,syy=0,sxy=0;P.forEach(p=>{sxx+=(p.x-mx)**2;syy+=(p.y-my)**2;sxy+=(p.x-mx)*(p.y-my)});sxx/=n-1;syy/=n-1;sxy/=n-1;
@@ -47,20 +47,20 @@ function dispCard(rs,mode){const st=S.st,all=dispShots(rs),isA=mode==='app';
   const title=isA?'Dónde quedan tus approach':'Dónde quedan tus golpes cortos';
   if(P.length<2)return `<section class="card"><h2>${title}</h2>${ctl}<p class="hint">Aún hay pocos golpes con este filtro (${P.length}). Salen de la ubicación GPS de cada golpe o, si no la hay, de los metros que quedaban y de la dirección del fallo que apuntas.</p></section>`;
   /* escala: radio redondo que cubra 9 de cada 10 golpes */
-  const ds=P.map(p=>Math.hypot(p.x,p.y)).sort((a,b)=>a-b),q=ds[Math.min(ds.length-1,Math.floor(ds.length*.9))];
+  const K=uK(),ds=P.map(p=>Math.hypot(p.x,p.y)).sort((a,b)=>a-b),q=ds[Math.min(ds.length-1,Math.floor(ds.length*.9))]*K;
   const R=[5,10,15,20,25,30,40,50,60,80,100].find(v=>v>=q*1.1)||Math.ceil(q*1.1/20)*20;
-  const W=300,C=W/2,pad=24,sc=(C-pad)/R,X=x=>C+x*sc,Y=y=>C-y*sc,cl_=v=>Math.max(-R,Math.min(R,v));
+  const W=300,C=W/2,pad=24,sc=(C-pad)/R,X=x=>C+x*K*sc,Y=y=>C-y*K*sc,RM=R/K,cl_=v=>Math.max(-RM,Math.min(RM,v));
   const rings=[R/2,R].map((v,i)=>`<circle cx="${C}" cy="${C}" r="${(v*sc).toFixed(1)}" class="dr${i?' o':''}"/>`).join('');
   const heat=P.map(p=>`<circle cx="${X(cl_(p.x)).toFixed(1)}" cy="${Y(cl_(p.y)).toFixed(1)}" r="${(R*sc*.14).toFixed(1)}" fill="url(#dheat)"/>`).join('');
-  const dots=P.map(p=>{const out=Math.abs(p.x)>R||Math.abs(p.y)>R,col=LIE_COL[p.lie]||'#777';
+  const dots=P.map(p=>{const out=Math.abs(p.x)>RM||Math.abs(p.y)>RM,col=LIE_COL[p.lie]||'#777';
     const t=`${fdate(p.r.date)} · hoyo ${p.n}${p.club?' · '+clubLab(p.club):''} desde ${Math.round(p.d0)} m: ${Math.abs(p.y)<.5?'a la altura':Math.round(Math.abs(p.y))+' m '+(p.y>0?'largo':'corto')}, ${Math.abs(p.x)<.5?'en línea':Math.round(Math.abs(p.x))+' m a la '+(p.x>0?'dcha.':'izq.')}${p.aim!=='P'?' (objetivo: '+AIM_L.find(a=>a[0]===p.aim)[1]+')':''}${p.exact?'':' · aproximado'}`;
     return `<circle cx="${X(cl_(p.x)).toFixed(1)}" cy="${Y(cl_(p.y)).toFixed(1)}" r="${p.exact?4.2:3.8}" class="dd${p.exact?'':' ap'}${out?' out':''}" style="${p.exact?'fill':'stroke'}:${col}" data-a="stRound" data-v="${esc(p.r.id)}"><title>${esc(t)}</title></circle>`}).join('');
   const E=ellipse(P);
-  const ell=E?`<ellipse cx="${X(E.mx).toFixed(1)}" cy="${Y(E.my).toFixed(1)}" rx="${(E.a*sc).toFixed(1)}" ry="${(E.b*sc).toFixed(1)}" transform="rotate(${(-E.ang*180/Math.PI).toFixed(1)} ${X(E.mx).toFixed(1)} ${Y(E.my).toFixed(1)})" class="de"/><path d="M${(X(E.mx)-5).toFixed(1)} ${Y(E.my).toFixed(1)}h10M${X(E.mx).toFixed(1)} ${(Y(E.my)-5).toFixed(1)}v10" class="dm"/>`:'';
+  const ell=E?`<ellipse cx="${X(E.mx).toFixed(1)}" cy="${Y(E.my).toFixed(1)}" rx="${(E.a*K*sc).toFixed(1)}" ry="${(E.b*K*sc).toFixed(1)}" transform="rotate(${(-E.ang*180/Math.PI).toFixed(1)} ${X(E.mx).toFixed(1)} ${Y(E.my).toFixed(1)})" class="de"/><path d="M${(X(E.mx)-5).toFixed(1)} ${Y(E.my).toFixed(1)}h10M${X(E.mx).toFixed(1)} ${(Y(E.my)-5).toFixed(1)}v10" class="dm"/>`:'';
   const svg=`<svg viewBox="0 0 ${W} ${W}" class="disp" role="img" aria-label="${title}"><defs><radialGradient id="dheat"><stop offset="0" stop-color="#e4572e" stop-opacity=".26"/><stop offset="1" stop-color="#e4572e" stop-opacity="0"/></radialGradient></defs>
     <rect x="0" y="0" width="${W}" height="${W}" rx="10" class="dbg"/>${rings}<line x1="${C}" x2="${C}" y1="${pad/2}" y2="${W-pad/2}" class="dax"/><line y1="${C}" y2="${C}" x1="${pad/2}" x2="${W-pad/2}" class="dax"/>
-    <text x="${C}" y="14" class="dt">Largo · metros</text><text x="${C}" y="${W-6}" class="dt">Corto</text><text x="12" y="${C}" class="dt" transform="rotate(-90 12 ${C})">Izq.</text><text x="${W-12}" y="${C}" class="dt" transform="rotate(90 ${W-12} ${C})">Dcha.</text>
-    ${(()=>{const st=R<=20?5:R<=50?10:R<=80?20:25;let t='';for(let v=st;v<=R+.01;v+=st){[1,-1].forEach(sg=>{const px=X(sg*v),py=Y(sg*v);
+    <text x="${C}" y="14" class="dt">${UNITS==='yd'?'Largo · yardas':'Largo · metros'}</text><text x="${C}" y="${W-6}" class="dt">Corto</text><text x="12" y="${C}" class="dt" transform="rotate(-90 12 ${C})">Izq.</text><text x="${W-12}" y="${C}" class="dt" transform="rotate(90 ${W-12} ${C})">Dcha.</text>
+    ${(()=>{const st=R<=20?5:R<=50?10:R<=80?20:25;let t='';for(let v=st;v<=R+.01;v+=st){[1,-1].forEach(sg=>{const px=C+sg*v*sc,py=C-sg*v*sc;
       t+=`<line x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${C-3}" y2="${C+3}" class="dax"/><text x="${px.toFixed(1)}" y="${C+12}" class="dk">${v}</text>`
        +`<line y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" x1="${C-3}" x2="${C+3}" class="dax"/><text x="${C+5}" y="${(py+3).toFixed(1)}" class="dk s">${v}</text>`})}return t})()}
     ${heat}${ell}<g class="flag"><line x1="${C}" x2="${C}" y1="${C}" y2="${C-14}"/><path d="M${C} ${C-14}l9 3.5-9 3.5z"/></g>${dots}</svg>`;
@@ -91,7 +91,7 @@ function teeDispCard(rs){const st=S.st,all=teeShots(rs);const clubs=[...new Set(
   const cl=st.dpT&&clubs.includes(st.dpT)?st.dpT:'',P=cl?all.filter(p=>p.club===cl):all;
   const ctl=clubs.length>1?`<select data-c="st.dpT" aria-label="Palo"><option value="">Todos los palos</option>${clubs.map(c=>`<option value="${esc(c)}" ${c===cl?'selected':''}>${esc(clubLab(c))}</option>`).join('')}</select>`:'';
   if(P.length<2)return `<section class="card"><h2>Dónde quedan tus salidas</h2>${ctl}<p class="hint">Aún hay pocas salidas de par 4 y 5 con el lado apuntado (${P.length}).</p></section>`;
-  const withL=P.filter(p=>p.L!=null),Ls=withL.map(p=>p.L);
+  const K=uK(),withL=P.filter(p=>p.L!=null),Ls=withL.map(p=>p.L*K);
   let lo=Ls.length?Math.min(...Ls):150,hi=Ls.length?Math.max(...Ls):220;const st_=20;lo=Math.floor((lo-10)/st_)*st_;hi=Math.ceil((hi+10)/st_)*st_;if(hi-lo<60){hi=lo+60}
   const W=300,H=260,T=26,B=H-22,L0=34,lane=(W-L0-8)/3,cx=k=>L0+lane*(k+1)+lane/2,Y=v=>T+(B-T)*(hi-v)/(hi-lo);
   let seed=1;const jit=()=>{seed=(seed*9301+49297)%233280;return (seed/233280-.5)*lane*.62};
@@ -101,14 +101,14 @@ function teeDispCard(rs){const st=S.st,all=teeShots(rs);const clubs=[...new Set(
   const noL=P.filter(p=>p.L==null);
   const dots=withL.map(p=>{const x=cx(p.side)+jit(),col=p.pen?'#b0413e':p.sand?LIE_COL.sand:p.side===0?LIE_COL.fairway:LIE_COL.rough;
     const t=`${fdate(p.r.date)} · hoyo ${p.n}${p.club?' · '+clubLab(p.club):''}: ${Math.round(p.L)} m${p.exact?'':' (aprox.)'}, ${p.side===0?'calle':p.side<0?'izquierda':'derecha'}${p.pen?' · penalidad':''}`;
-    return `<circle cx="${x.toFixed(1)}" cy="${Y(p.L).toFixed(1)}" r="${p.exact?4.2:3.8}" class="dd${p.exact?'':' ap'}" style="${p.exact?'fill':'stroke'}:${col}" data-a="stRound" data-v="${esc(p.r.id)}"><title>${esc(t)}</title></circle>`}).join('');
+    return `<circle cx="${x.toFixed(1)}" cy="${Y(p.L*K).toFixed(1)}" r="${p.exact?4.2:3.8}" class="dd${p.exact?'':' ap'}" style="${p.exact?'fill':'stroke'}:${col}" data-a="stRound" data-v="${esc(p.r.id)}"><title>${esc(t)}</title></circle>`}).join('');
   const med=(a)=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:null};
-  const meds=[-1,0,1].map(k=>{const a=withL.filter(p=>p.side===k).map(p=>p.L),m=med(a);return m==null?'':`<line x1="${(cx(k)-lane*.36).toFixed(1)}" x2="${(cx(k)+lane*.36).toFixed(1)}" y1="${Y(m).toFixed(1)}" y2="${Y(m).toFixed(1)}" class="tmed"/>`}).join('');
-  const svg=`<svg viewBox="0 0 ${W} ${H}" class="disp tdisp" role="img" aria-label="Dónde quedan tus salidas"><rect x="0" y="0" width="${W}" height="${H}" rx="10" class="dbg"/>${lanes}${grid}<text x="6" y="${(T+B)/2}" class="dt" transform="rotate(-90 10 ${(T+B)/2})">metros</text>${meds}${dots}</svg>`;
+  const meds=[-1,0,1].map(k=>{const a=withL.filter(p=>p.side===k).map(p=>p.L*K),m=med(a);return m==null?'':`<line x1="${(cx(k)-lane*.36).toFixed(1)}" x2="${(cx(k)+lane*.36).toFixed(1)}" y1="${Y(m).toFixed(1)}" y2="${Y(m).toFixed(1)}" class="tmed"/>`}).join('');
+  const svg=`<svg viewBox="0 0 ${W} ${H}" class="disp tdisp" role="img" aria-label="Dónde quedan tus salidas"><rect x="0" y="0" width="${W}" height="${H}" rx="10" class="dbg"/>${lanes}${grid}<text x="6" y="${(T+B)/2}" class="dt" transform="rotate(-90 10 ${(T+B)/2})">${UNITS==='yd'?'yardas':'metros'}</text>${meds}${dots}</svg>`;
   const n=P.length,cnt=k=>P.filter(p=>p.side===k).length,pc=k=>Math.round(cnt(k)/n*100);
   const kp=(lab,v,sub)=>`<div><small>${lab}</small><b>${v}</b>${sub?`<span>${sub}</span>`:''}</div>`;
   const mAll=med(Ls),mEx=med(withL.filter(p=>p.exact).map(p=>p.L));
   return `<section class="card"><h2>Dónde quedan tus salidas</h2>${ctl}${svg}
    <div class="dlg"><span><b class="lk lkg"></b>GPS (exacto)</span><span><b class="lk apx"></b>Aproximado</span><span><b class="lk" style="background:${LIE_COL.fairway}"></b>Calle</span><span><b class="lk" style="background:${LIE_COL.rough}"></b>Fuera</span><span><b class="lk" style="background:${LIE_COL.sand}"></b>Bunker</span><span><b class="lk" style="background:#b0413e"></b>Penalidad</span><span><b class="lk ln"></b>Mediana</span></div>
-   <div class="kg k4">${kp('Calle',pc(0)+' %',cnt(0)+' de '+n)}${kp('Izq. / dcha.',pc(-1)+' / '+pc(1)+' %',cnt(-1)+' / '+cnt(1))}${kp('Distancia',mAll!=null?Math.round(mAll)+' m':'–',mEx!=null?'con GPS: '+Math.round(mEx)+' m':'mitad más largas')}${kp('Penalidades',P.filter(p=>p.pen).length,'en '+n+' salidas')}</div>
+   <div class="kg k4">${kp('Calle',pc(0)+' %',cnt(0)+' de '+n)}${kp('Izq. / dcha.',pc(-1)+' / '+pc(1)+' %',cnt(-1)+' / '+cnt(1))}${kp('Distancia',mAll!=null?Math.round(mAll)+' '+uL():'–',mEx!=null?'con GPS: '+Math.round(mEx*K)+' '+uL():'mitad más largas')}${kp('Penalidades',P.filter(p=>p.pen).length,'en '+n+' salidas')}</div>
    <p class="hint">Salidas de par 4 y 5. El lado sale de lo que apuntas en la rosa (calle, izquierda, derecha); como la app no tiene dibujadas las calles, no mide los metros de lado. La distancia es la del GPS o, si no, la longitud del hoyo menos lo que quedaba a bandera (aproximada; en hoyos con dogleg sale algo corta). ${noL.length?noL.length+' salidas sin distancia no salen en el dibujo. ':''}La raya de cada carril es la mediana. Toca un punto para abrir la vuelta.</p></section>`}

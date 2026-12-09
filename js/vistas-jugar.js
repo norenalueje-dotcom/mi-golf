@@ -108,7 +108,7 @@ function slopeEst(r,n,x){if(x==null||!(x>0))return null;const M=slopePts(r,n);if
   const used=[lo,hi].filter(Boolean);return{v:Math.max(0,Math.round(x+dl)),nb:used.reduce((a,m)=>a+m.nb,0),no:used.reduce((a,m)=>a+m.no,0)}}
 function sugHtml(r,n,s,i,k){if(s[k]!=null)return 'con slope';const e=slopeEst(r,n,s[k==='es'?'e':'b']);if(!e)return 'con slope';
   const src=[e.no?`${e.no} medida${e.no>1?'s':''} tuya${e.no>1?'s':''}`:'',e.nb?'tu libro':''].filter(Boolean).join(' y ');
-  return `<button type="button" class="sug" data-a="sugUse" data-i="${i}" data-k="${k}" data-v="${e.v}" aria-label="Usar ${e.v} metros con slope, estimado con ${src}" title="Estimado con ${src}">≈ ${e.v} · usar</button>`}
+  return `<button type="button" class="sug" data-a="sugUse" data-i="${i}" data-k="${k}" data-v="${e.v}" aria-label="Usar ${uIn(e.v)} ${uL()} con slope, estimado con ${src}" title="Estimado con ${src}">≈ ${uIn(e.v)} · usar</button>`}
 function gDims(n){const r=S.rounds[S.playId],G=guideOf(r),v=G&&G.g[n];if(v)return{d:v[0],w:v[1]};const g=r&&greenPts(r,n);return g&&g.dm?{d:g.dm[0],w:g.dm[1]}:null}
 function pinXYd(p,dm){const s=Math.min(104/dm.w,122/dm.d),rx=dm.w*s/2,ry=dm.d*s/2,cy=144-ry;const y=144-Math.max(.5,Math.min(dm.d-.5,p.d))*s;
   const hw=rx*Math.sqrt(Math.max(0,1-((y-cy)/ry)**2));let x=60;if(p.s==='I'||p.s==='D'){const off=Math.min(hw,(p.l==null?hw/s/2:p.l)*s);x=p.s==='I'?60-hw+off:60+hw-off}return[x,y]}
@@ -126,8 +126,8 @@ function cardPinWind(h){const p=h.pin,w=h.wind;
   return `<section class="card pw">
   <div><h2>Bandera<span class="val" id="pinTxt">${esc(pinTxt(p))}</span><button class="link sm simpb" data-a="simpleOn">Modo simple</button></h2>
    <div class="pin-wrap"><div class="gwrap"><svg class="green" id="greenSvg" viewBox="0 -4 120 164" aria-hidden="true">${greenSvg(p)}</svg>${gDims(S.hole)?`<small class="gsz">Green ${gDims(S.hole).d} × ${gDims(S.hole).w} m</small>`:''}</div>
-   <div class="pin-in"><div class="pin-2"><label class="mini"><input class="in" inputmode="decimal" data-f="pin.d" value="${esc(p.d??'')}" placeholder="–"><span>desde entrada</span></label>
-    <label class="mini"><input class="in" inputmode="decimal" data-f="pin.l" value="${esc(p.l??'')}" placeholder="–"><span>al borde</span></label></div>
+   <div class="pin-in"><div class="pin-2"><label class="mini"><input class="in" inputmode="decimal" data-f="pin.d" value="${esc(uIn(p.d))}" placeholder="–"><span>desde entrada</span></label>
+    <label class="mini"><input class="in" inputmode="decimal" data-f="pin.l" value="${esc(uIn(p.l))}" placeholder="–"><span>al borde</span></label></div>
     <div class="seg s3">${[['I','Izq'],['C','Centro'],['D','Dcha']].map(([s,l])=>`<button data-a="pinS" data-v="${s}" aria-pressed="${p.s===s}">${l}</button>`).join('')}</div></div></div></div>
   <div><h2>Viento<span class="val">${esc(windTxt(w))}</span></h2>
    <div class="wind-wrap">${rose('wd',w.dir,'wind')}<div><div class="forces">${FORCES.map(f=>`<button class="ck" data-a="wf" data-v="${f}" aria-pressed="${w.f===f}">${fmtF(f)}</button>`).join('')}</div>
@@ -142,7 +142,7 @@ const KINDS=[['putt','Putt'],['chip','Chip'],['pitch','Pitch'],['bunker','Búnke
 function resultLab(s,long){const okL=long?'Calle':'Green';let t=s.holed?'Embocada':s.miss==='O'?okL:s.miss==='F'?'Calle':s.miss?'Fallo '+MISS_L[s.miss].toLowerCase():'—';
   if(s.bunker&&!s.holed)t+=' · búnker';if(s.pen)t+=' · '+(PEN_T[s.penT]||'penalidad')+' (+1 golpe)';return t}
 function cardShot(s,i,info,comp,h){const tee=i===0,long=tee&&info.par>=4,short=nearGreen(h,i,info),showD=!long||s.showD||hasDist(s);
-  const rr=S.rounds[S.playId];const di=(k,lab)=>`<label class="mini"><input class="in" inputmode="decimal" data-f="shot.${i}.${k}" value="${esc(s[k]??'')}" placeholder="–"><span${k==='es'||k==='bs'?` id="sl-${i}-${k}"`:''}>${k==='es'||k==='bs'?sugHtml(rr,S.hole,s,i,k):lab}</span></label>`;
+  const rr=S.rounds[S.playId];const di=(k,lab)=>`<label class="mini"><input class="in" inputmode="decimal" data-f="shot.${i}.${k}" value="${esc(uIn(s[k]))}" placeholder="–"><span${k==='es'||k==='bs'?` id="sl-${i}-${k}"`:''}>${k==='es'||k==='bs'?sugHtml(rr,S.hole,s,i,k):lab}</span></label>`;
   /* El centro de la rosa: en la salida de par 4/5 o con madera es «Calle»; si no, «Green». Debajo se puede cambiar. */
   const ctrF=!long&&isWood(s.club)&&!short;
   return `<section class="card shot${short?' short':''}"><div class="shot-h"><h2>${tee?'Salida':short?'Juego corto':'Golpe '+(i+1)}${short&&!tee?`<small class="lbl"> · golpe ${i+1}</small>`:''}${s.club?`<span class="val">${esc(clubLab(s.club))}</span>`:''}</h2>${i>0?`<button class="x" data-a="delShot" data-i="${i}" aria-label="Quitar golpe">×</button>`:''}</div>
@@ -162,12 +162,12 @@ function cardShot(s,i,info,comp,h){const tee=i===0,long=tee&&info.par>=4,short=n
   </section>`}
 /* Si cogiste green: dónde quedó respecto a la bandera (sirve para medir el golpe con el primer putt) */
 function gdirBox(s,i){return `<div class="gdir"><p class="lbl">En el green, ¿dónde quedó respecto a la bandera?</p><div class="rose sm">${GRID.map(g=>g==='C0'?`<button data-a="gdir" data-i="${i}" data-v="C" aria-pressed="${s.gdir==='C'}" aria-label="Al lado de la bandera">⚑</button>`:`<button data-a="gdir" data-i="${i}" data-v="${g}" aria-pressed="${s.gdir===g}" aria-label="${MISS_L[g]}" title="${MISS_L[g]}">${ARROW[g]}</button>`).join('')}</div><p class="hint">${s.gdir?esc(s.gdir==='C'?'Al lado de la bandera':MISS_L[s.gdir]):'Opcional. Arriba es largo, abajo corto.'}</p></div>`}
-const PUTT_Q=[.5,1,1.5,2,3,4,5,6,8,10,12,15];
+const PUTT_Q=[.5,1,1.5,2,3,4,5,6,8,10,12,15],PUTT_QF=[2,3,4,5,6,8,10,12,15,20,25,30,40,50];
 function cardGreen(h){const n=h.putts.length;return `<section class="card green-c"><div class="shot-h"><h2>Putts</h2><p class="lbl"><b id="np">${n}</b> putt${n===1?'':'s'}</p></div>
-  <div class="putts">${h.putts.map((p,i)=>`<span class="pt"><small>${i+1}º</small> ${esc(puttTxt(p))}<button data-a="puttDel" data-i="${i}" aria-label="Quitar putt ${i+1}">×</button></span>`).join('')||'<span class="hint">Toca los metros de cada putt, del primero al último. El último es el que entra.</span>'}</div>
-  <p class="lbl">${n?'Siguiente putt, metros:':'Primer putt, metros:'}</p>
-  <div class="pq">${PUTT_Q.map(v=>`<button class="ck" data-a="puttQ" data-v="${v}">${String(v).replace('.',',')}</button>`).join('')}<button class="ck" data-a="puttTI" title="Tap-in o dada: termina el hoyo">Tap-in</button></div>
-  <div class="padd"><input class="in" id="puttIn" inputmode="decimal" placeholder="otros m" enterkeyhint="done" aria-label="Metros del putt"><button class="btn" data-a="puttAdd">Añadir</button></div></section>`}
+  <div class="putts">${h.putts.map((p,i)=>`<span class="pt"><small>${i+1}º</small> ${esc(puttTxt(p))}<button data-a="puttDel" data-i="${i}" aria-label="Quitar putt ${i+1}">×</button></span>`).join('')||'<span class="hint">Toca la distancia de cada putt, del primero al último. El último es el que entra.</span>'}</div>
+  <p class="lbl">${UNITS==='yd'?(n?'Siguiente putt, pies:':'Primer putt, pies:'):(n?'Siguiente putt, metros:':'Primer putt, metros:')}</p>
+  <div class="pq">${UNITS==='yd'?PUTT_QF.map(f=>`<button class="ck" data-a="puttQ" data-v="${uOutG(f)}">${f}</button>`).join(''):PUTT_Q.map(v=>`<button class="ck" data-a="puttQ" data-v="${v}">${String(v).replace('.',LANG==='en'?'.':',')}</button>`).join('')}<button class="ck" data-a="puttTI" title="Tap-in o dada: termina el hoyo">Tap-in</button></div>
+  <div class="padd"><input class="in" id="puttIn" inputmode="decimal" placeholder="${UNITS==='yd'?'otros pies':'otros m'}" enterkeyhint="done" aria-label="Metros del putt"><button class="btn" data-a="puttAdd">Añadir</button></div></section>`}
 const objTxt=(s,o)=>s==null||o==null?'':s===o?'objetivo cumplido':s<o?`${o-s} mejor que el objetivo`:`${s-o} por encima del objetivo`;
 const netTxt=(s,par,st)=>s==null||st==null?'':`neto ${s-st} · ${ptsOf(s,par,st)} pts`;
 function cardScore(h,info,st){const r=S.rounds[S.playId],n=S.hole,a=autoScore(h),s=score(h),d=s!=null?s-info.par:null,done=holeDone(r,n),idx=r.list.indexOf(n),next=r.list[idx+1];

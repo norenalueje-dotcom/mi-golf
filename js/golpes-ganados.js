@@ -96,7 +96,7 @@ const CATS=[['drive','Salida'],['app','Approach'],['atg','Juego corto'],['putt',
 function statRounds(){const st=S.st,R=roundsSrc();if(st.round&&st.round!=='all'&&R[st.round])return[R[st.round]];let rs=roundList().filter(r=>!(r.type==='competicion'&&!r.done));
   if(st.type!=='all')rs=rs.filter(r=>r.type===st.type);if(st.course!=='all')rs=rs.filter(r=>r.courseId===st.course);
   return st.n==='all'?rs:rs.slice(0,+st.n)}
-const BUCK_S=[[0,100,'< 100'],[100,150,'100–150'],[150,200,'150–200'],[200,1e9,'200+']];
+const BUCK_S=[[0,100,'< 100 m'],[100,150,'100–150 m'],[150,200,'150–200 m'],[200,1e9,'200+ m']];
 const BUCK_G=[[0,5,'0–5 m'],[5,10,'5–10 m'],[10,15,'10–15 m'],[15,20,'15–20 m'],[20,ATG_M+.01,'20–30 m']];
 function analyze(rs,ctx){
   const z=()=>({drive:0,app:0,atg:0,putt:0});
@@ -217,8 +217,8 @@ function distBars(map,order){const ks=Object.keys(map).filter(k=>map[k].dist.len
 function trainItems(rs,ctx,minK=1){const A=analyze(rs,ctx||{k:K_FEM});if(!A.holes)return null;const R=A.holes/18,it=[];
   const add=(area,lab,sg,n,extra,min=4)=>{if(n>=Math.max(1,Math.round(min*minK)))it.push({area,lab,v:sg/R,n,extra})};
   add('Salida','Salidas de par 4 y 5',A.sg.drive,A.drv.n,A.drv.n?`calles ${Math.round(A.drv.fw/A.drv.n*100)} %`:'');
-  BUCK_S.forEach((b,i)=>{const B=A.app.buck[i];add('Approach','Approach '+b[2]+' m',B.sg,B.sgN,B.n?`green ${Math.round(B.g/B.n*100)} %${B.prox.length?' · deja a '+dec(median(B.prox))+' m':''}`:'')});
-  BUCK_G.forEach((b,i)=>{const B=A.atg.buck[i];add('Juego corto','Juego corto '+b[2],B.sg,B.sgN,B.prox.length?'deja a '+dec(median(B.prox))+' m':'',3)});
+  BUCK_S.forEach((b,i)=>{const B=A.app.buck[i];add('Approach','Approach '+b[2],B.sg,B.sgN,B.n?`green ${Math.round(B.g/B.n*100)} %${B.prox.length?' · deja a '+dec(median(B.prox))+' '+MG:''}`:'')});
+  BUCK_G.forEach((b,i)=>{const B=A.atg.buck[i];add('Juego corto','Juego corto '+b[2],B.sg,B.sgN,B.prox.length?'deja a '+dec(median(B.prox))+' '+MG:'',3)});
   add('Juego corto','Desde búnker',A.atg.sand.sg,A.atg.sand.n,A.atg.ssN?`sale y emboca en 2: ${Math.round(A.atg.ss/A.atg.ssN*100)} %`:'',3);
   BUCK_P.forEach((b,i)=>{const B=A.pt.buck[i];add('Putt','Putts de '+b[2],B.sg,B.n,B.n?`embocas ${Math.round(B.y/B.n*100)} %`:'',3)});
   it.sort((a,b)=>a.v-b.v);return{items:it,R,A}}
@@ -243,13 +243,13 @@ function kpiCard(A,one,M){const p18=x=>x/A.holes*18,R=A.per.length;const m=(f)=>
   const gir18=X=>X.app.gN?X.app.gY/X.app.gN*18:null;
   const fw=P(A.drv.fw,A.drv.n),gir=P(A.app.gY,A.app.gN),ud=P(A.atg.ud,A.atg.udN);
   const sc=one&&R===1?String(A.per[0].s):dec(avg(A));
-  const mm=v=>v==null||!Number.isFinite(v)?'–':dec(v,v<10?1:0)+' m';
+  const mm=v=>v==null||!Number.isFinite(v)?'–':dec(v,v<10?1:0)+' '+MG;
   return `<section class="card"><h2>${one?'La vuelta':'Cifras clave'}</h2><div class="kg">
    <div><small>${one?'Golpes':'Media por 18'}</small><b>${sc}</b><span>${sgn(p18(A.vs))} por 18</span><span>${one?(A.holes<18?A.holes+' hoyos':''):(n9?`${R} vueltas (${n9} corta${n9>1?'s':''})`:R+' vueltas')}</span>${m(M=>dec(avg(M)))}</div>
    <div><small>Calles</small><b>${fw}</b><span><b class="kn">${dec(fw18(A))}</b> de 14</span><span>${A.drv.fw}/${A.drv.n}</span>${m(M=>P(M.drv.fw,M.drv.n))}</div>
    <div><small>Greens en reg.</small><b>${gir}</b><span><b class="kn">${dec(gir18(A))}</b> de 18</span><span>${A.app.gY}/${A.app.gN}</span>${m(M=>P(M.app.gY,M.app.gN))}</div>
    <div><small>Putts / 18</small><b>${dec(p18(A.pt.n))}</b><span>${dec(p18(A.pt.three))} de 3 putts</span>${m(M=>dec(M.pt.n/M.holes*18))}</div>
-   <div><small>Metros embocados</small><b>${A.pt.madeN?dec(p18(A.pt.made),0)+' m':'–'}</b><span>por 18</span><span>más largo ${mm(A.pt.madeMax||null)}</span>${m(M=>M.pt.madeN?dec(M.pt.made/M.holes*18,0)+' m':'–')}</div>
+   <div><small>Metros embocados</small><b>${A.pt.madeN?dec(p18(A.pt.made),0)+' '+MG:'–'}</b><span>por 18</span><span>más largo ${mm(A.pt.madeMax||null)}</span>${m(M=>M.pt.madeN?dec(M.pt.made/M.holes*18,0)+' '+MG:'–')}</div>
    <div><small>Putts por green en reg.</small><b>${A.app.gY?dec(A.app.gP/A.app.gY,2):'–'}</b><span>en ${A.app.gY} greens</span>${m(M=>M.app.gY?dec(M.app.gP/M.app.gY,2):'–')}</div>
    <div><small>Up &amp; down</small><b>${ud}</b><span>${A.atg.ud}/${A.atg.udN}</span>${m(M=>P(M.atg.ud,M.atg.udN))}</div>
    <div><small>Dobles o peor</small><b>${dec(p18(A.res.db))}</b><span>por 18</span>${m(M=>dec(M.res.db/M.holes*18))}</div>
@@ -305,11 +305,11 @@ function myExp0(lie,d,ref,par){const f=expStrokes(lie,d,kMe());if(f==null)return
   if(d<=ATG_M)return f-ref.val('atg|'+bucket(BUCK_G,d))-(f-1)*lv.putt;
   return f-ref.val('app|'+bucket(BUCK_S,d))-(f-1)*mix}
 function tbTable(lie,smp,ref){const rows=TB_ROWS[lie],mine=smp.filter(o=>o.lie===lie),gm=lie==='green';
-  const fmtD=v=>gm?dec(v,v<2?1:0)+' m':Math.round(v)+' m';
+  const fmtD=v=>gm?dec(v,v<2?1:0)+' '+MG:Math.round(v)+' m';
   const fr=v=>gm?dec(v,v%1?1:0):String(v);
   const km=kMe();const tr=rows.map(([a,b,m],ri)=>{const last=ri===rows.length-1;const t=expStrokes(lie,m,1),f=expStrokes(lie,m,K_FEM),pb=expStrokes(lie,m,km),me=myExp(lie,m,ref);
     const S_=mine.filter(o=>o.d>=a&&o.d<b),n=S_.length,raw=n?S_.reduce((acc,o)=>acc+(o.left-expStrokes(lie,o.d,km)),0)/n+pb:null,gain=pb-me;
-    return `<tr><th>${fmtD(m)}<small>${last?'más de '+fr(a):fr(a)+'–'+fr(b)}</small></th><td>${dec(t,2)}</td><td>${dec(f,2)}</td><td><b>${dec(me,2)}</b><small>${n?'real '+dec(raw,2)+'<br>'+n+(n===1?' golpe':' golpes'):'sin golpes'}</small></td><td class="${sgCls(gain,2)}">${sgn2(gain)}</td></tr>`}).join('');
+    return `<tr><th>${fmtD(m)}<small>${last?'más de '+fr(a)+(gm?' '+MG:' m'):fr(a)+'–'+fr(b)+(gm?' '+MG:' m')}</small></th><td>${dec(t,2)}</td><td>${dec(f,2)}</td><td><b>${dec(me,2)}</b><small>${n?'real '+dec(raw,2)+'<br>'+n+(n===1?' golpe':' golpes'):'sin golpes'}</small></td><td class="${sgCls(gain,2)}">${sgn2(gain)}</td></tr>`}).join('');
   return `<div class="tblw"><table class="sgtab tbt"><thead><tr><th>Desde</th><th>PGA</th><th>LPGA<small>aprox.</small></th><th>Tu tabla</th><th>Tú vs ${proMe()}</th></tr></thead><tbody>${tr}</tbody></table></div>`}
 function tbExample(smp){const ok=smp.filter(o=>!o.x.putt&&o.x.sg!=null&&o.x.next&&o.d>=40);const o=ok[0]||smp.find(o=>o.x.sg!=null&&o.x.next);if(!o)return '';
   const x=o.x,nx=x.next,ref=buildRef(),adj=ref(x),cl=x.s&&x.s.club?clubLab(x.s.club)+' ':'';
@@ -325,7 +325,7 @@ function tbExample(smp){const ok=smp.filter(o=>!o.x.putt&&o.x.sg!=null&&o.x.next
    <p class="hint">Golpes ganados = esperados desde donde sales − esperados donde queda − 1${pen}. Lo único que cambia entre varas es la tabla de «esperados». Con «Tu tabla», 0 es el golpe que te toca por tu hándicap y tu juego: positivo, mejor; negativo, peor.</p></section>`}
 function refLabel(key){const [c,i]=key.split('|'),B={app:BUCK_S,atg:BUCK_G,putt:BUCK_P}[c];
   const base={drive:'Salida',app:'Approach',atg:'Juego corto',putt:'Putt'}[c]||c;
-  if(!B)return base;if(i==='n')return base+' (sin distancia)';return base+' '+B[+i][2]+(c==='app'?' m':'')}
+  if(!B)return base;if(i==='n')return base+' (sin distancia)';return base+' '+B[+i][2]+''}
 function tbRefCard(){const ref=buildRef();const CL={drive:'Salida',app:'Approach',atg:'Juego corto',putt:'Putt'};
   const w=Math.round(ref.rounds/(ref.rounds+HCP_W)*100);
   const rows=CATS.map(([c])=>{const n=ref.cc[c]||0;return `<tr><th class="lft">${CL[c]}</th><td>${n}</td><td class="${sgCls(ref.cm[c],2)}">${ref.cm[c]==null?'–':sgn2(ref.cm[c])}</td><td class="${sgCls(ref.prior[c],2)}">${ref.prior[c]==null?'–':sgn2(ref.prior[c])}<small>${ref.prior[c]==null?'':Math.round(HCP_SHARE[c]*100)+' % · '+dec(ref.spr[c],0)+' golpes'}</small></td><td class="${sgCls(ref.lvl[c],2)}"><b>${sgn2(ref.lvl[c])}</b></td></tr>`}).join('');
@@ -397,7 +397,7 @@ function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!
   else if(tab==='app'){const P=A.app,cl=Object.keys(P.clubs).sort(ord);
     body=`<section class="card"><div class="shot-h"><h2>Approach</h2><b class="big ${sgCls(A.sg.app)}">${f18(A.sg.app)}</b></div><p class="lbl">Golpes ganados por 18 hoyos en golpes a green desde más de ${ATG_M} m (incluye salidas de par 3)</p>
       ${row('Greens en regulación',frac(P.gY,P.gN))}${row('Dentro de 3 m',frac(P.in3,P.n))}${row('Dentro de 10 m',frac(P.in10,P.n))}</section>${dispCard(rs,'app')}
-     <section class="card"><h2>Según la distancia de salida</h2><div class="scroll"><table class="st"><thead><tr><th>Metros</th><th>Golpes</th><th>Green</th><th>GG / golpe</th><th>Cercanía</th></tr></thead><tbody>${BUCK_S.map((b,i)=>{const B=P.buck[i];return B.n?`<tr><td>${b[2]}</td><td>${B.n}</td><td>${pct(B.g,B.n)}</td><td class="${sgCls(B.sgN?B.sg/B.sgN:null)}">${B.sgN?sg2(B.sg/B.sgN):'–'}</td><td>${B.prox.length?dec(median(B.prox))+' m':'–'}</td></tr>`:''}).join('')}</tbody></table></div><p class="hint">Cercanía: mediana de la distancia a bandera donde queda la bola.</p></section>
+     <section class="card"><h2>Según la distancia de salida</h2><div class="scroll"><table class="st"><thead><tr><th>${UNITS==='yd'?'Yardas':'Metros'}</th><th>Golpes</th><th>Green</th><th>GG / golpe</th><th>Cercanía</th></tr></thead><tbody>${BUCK_S.map((b,i)=>{const B=P.buck[i];return B.n?`<tr><td>${b[2]}</td><td>${B.n}</td><td>${pct(B.g,B.n)}</td><td class="${sgCls(B.sgN?B.sg/B.sgN:null)}">${B.sgN?sg2(B.sg/B.sgN):'–'}</td><td>${B.prox.length?dec(median(B.prox))+' '+MG:'–'}</td></tr>`:''}).join('')}</tbody></table></div><p class="hint">Cercanía: mediana de la distancia a bandera donde queda la bola.</p></section>
      <section class="card"><h2>Dónde fallas</h2><div class="bigrose">${miniRose(P.m)}</div><p class="hint">Centro: green. Arriba: largo. Cada casilla, % de tus approach.</p></section>
      <section class="card"><h2>Por palo</h2>${cl.length?`<div class="scroll"><table class="st"><thead><tr><th>Palo</th><th>Golpes</th><th>Green</th><th>GG / golpe</th><th>Fallos</th></tr></thead><tbody>${cl.map(c=>{const C=P.clubs[c];return `<tr><td><b>${esc(clubLab(c))}</b></td><td>${C.n}</td><td>${pct(C.g,C.n)}</td><td class="${sgCls(C.sgN?C.sg/C.sgN:null)}">${C.sgN?sg2(C.sg/C.sgN):'–'}</td><td>${miniRose(C.m)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="hint">Apunta palo y distancia.</p>'}</section>
      <section class="card"><h2>Distancias por palo</h2><p class="lbl">Distancia a bandera de los golpes que acabaron en green (sin slope).</p>${distBars(P.clubs,ord)}</section>
@@ -406,7 +406,7 @@ function vStats(){const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!
     body=`<section class="card"><div class="shot-h"><h2>Juego corto</h2><b class="big ${sgCls(A.sg.atg)}">${f18(A.sg.atg)}</b></div><p class="lbl">Golpes ganados por 18 hoyos desde ${ATG_M} m o menos fuera del green</p>
       ${row('Up & down',frac(G.ud,G.udN))}${row('Desde bunker',frac(G.ss,G.ssN))}</section>${dispCard(rs,'atg')}
      <section class="card"><h2>Según desde dónde</h2><div class="scroll"><table class="st"><thead><tr><th>Desde</th><th>Golpes</th><th>Cercanía</th><th>GG / golpe</th><th>Sin green</th></tr></thead><tbody>${['fairway','rough','sand','recovery'].map(l=>{const L=G.lie[l];return L?`<tr><td>${LIE_L[l]}</td><td>${L.n}</td><td>${L.prox.length?dec(L.prox.reduce((a,b)=>a+b,0)/L.prox.length)+' m':'–'}</td><td class="${sgCls(L.sgN?L.sg/L.sgN:null)}">${L.sgN?sg2(L.sg/L.sgN):'–'}</td><td>${pct(L.miss,L.n)}</td></tr>`:''}).join('')||'<tr><td colspan="5" class="mut">Sin golpes de juego corto.</td></tr>'}</tbody></table></div><p class="hint">Cercanía: media de lo que dejas a bandera cuando coges green.</p></section>
-     <section class="card"><h2>Según la distancia</h2><div class="scroll"><table class="st"><thead><tr><th>Metros</th><th>Golpes</th><th>Cercanía</th><th>GG / golpe</th></tr></thead><tbody>${BUCK_G.map((b,i)=>{const B=G.buck[i];return B.n?`<tr><td>${b[2]}</td><td>${B.n}</td><td>${B.prox.length?dec(median(B.prox))+' m':'–'}</td><td class="${sgCls(B.sgN?B.sg/B.sgN:null)}">${B.sgN?sg2(B.sg/B.sgN):'–'}</td></tr>`:''}).join('')}</tbody></table></div></section>`}
+     <section class="card"><h2>Según la distancia</h2><div class="scroll"><table class="st"><thead><tr><th>${UNITS==='yd'?'Yardas':'Metros'}</th><th>Golpes</th><th>Cercanía</th><th>GG / golpe</th></tr></thead><tbody>${BUCK_G.map((b,i)=>{const B=G.buck[i];return B.n?`<tr><td>${b[2]}</td><td>${B.n}</td><td>${B.prox.length?dec(median(B.prox))+' '+MG:'–'}</td><td class="${sgCls(B.sgN?B.sg/B.sgN:null)}">${B.sgN?sg2(B.sg/B.sgN):'–'}</td></tr>`:''}).join('')}</tbody></table></div></section>`}
   else{const T=A.pt;
     body=`<section class="card"><div class="shot-h"><h2>Putt</h2><b class="big ${sgCls(A.sg.putt)}">${f18(A.sg.putt)}</b></div><p class="lbl">Golpes ganados por 18 hoyos en el green</p>${row('Putts por 18 hoyos',dec(p18(T.n)))}${row('Tres putts por 18 hoyos',dec(p18(T.three)))}</section>
      ${BUCK_P.map((b,i)=>{const B=T.buck[i];return B.n?`<section class="card pb"><p class="eyb">${b[2]}</p>${row('Embocados',frac(B.y,B.n))}${row('Golpes ganados por 18',`<span class="${sgCls(B.sg)}">${sgn(p18(B.sg))}</span>`)}${row('Tres putts (si es el primero)',B.first?pct(B.three,B.first):'–')}${row('Distancia que dejas al fallar',B.leave.length?dec(median(B.leave))+' m':'–')}</section>`:''}).join('')}
@@ -451,6 +451,6 @@ function vEdit(){const E=S.edit,N=E.n;
    <div class="teeed">${E.tees.map((t,j)=>{const rv=(x,k)=>esc(((t.rating||{})[x]||{})[k]??'');return `<div class="te"><i style="background:${teeColor(t.name)}"></i><input class="in left" data-ef="tee.${j}.name" value="${esc(t.name)}" placeholder="Color de las barras"><button class="x" data-a="delTee" data-i="${j}" aria-label="Quitar barras">×</button></div>
     <div class="rt"><label class="mini"><input class="in" inputmode="decimal" data-ef="tee.${j}.r.F.vc" value="${rv('F','vc')}"><span>Vc damas</span></label><label class="mini"><input class="in" inputmode="numeric" data-ef="tee.${j}.r.F.vs" value="${rv('F','vs')}"><span>Vs damas</span></label><label class="mini"><input class="in" inputmode="decimal" data-ef="tee.${j}.r.M.vc" value="${rv('M','vc')}"><span>Vc caballeros</span></label><label class="mini"><input class="in" inputmode="numeric" data-ef="tee.${j}.r.M.vs" value="${rv('M','vs')}"><span>Vs caballeros</span></label></div>`}).join('')||'<p class="mut">Añade al menos unas barras para tener los metros.</p>'}</div></section>
   <section class="card"><h2>Hoyos</h2><p class="lbl">Si la tarjeta da hándicap de damas y de caballeros, usa el tuyo.</p><div class="scroll"><table class="ed"><thead><tr><th>Hoyo</th><th>Par</th><th>Hcp</th>${E.tees.map(t=>`<th>${esc(t.name||'—')}</th>`).join('')}</tr></thead>
-   <tbody>${range(1,N).map(n=>{const h=E.holes[n-1]||{};return `<tr><th>${n}</th><td><input class="in" inputmode="numeric" data-ef="hole.${n-1}.par" value="${esc(h.par??'')}" aria-label="Par hoyo ${n}"></td><td><input class="in" inputmode="numeric" data-ef="hole.${n-1}.hcp" value="${esc(h.hcp??'')}" aria-label="Hándicap hoyo ${n}"></td>${E.tees.map((t,j)=>`<td><input class="in" inputmode="numeric" data-ef="tee.${j}.m.${n-1}" value="${esc((t.m||[])[n-1]??'')}" aria-label="Metros hoyo ${n}"></td>`).join('')}</tr>`}).join('')}</tbody>
+   <tbody>${range(1,N).map(n=>{const h=E.holes[n-1]||{};return `<tr><th>${n}</th><td><input class="in" inputmode="numeric" data-ef="hole.${n-1}.par" value="${esc(h.par??'')}" aria-label="Par hoyo ${n}"></td><td><input class="in" inputmode="numeric" data-ef="hole.${n-1}.hcp" value="${esc(h.hcp??'')}" aria-label="Hándicap hoyo ${n}"></td>${E.tees.map((t,j)=>`<td><input class="in" inputmode="numeric" data-ef="tee.${j}.m.${n-1}" value="${esc(uIn((t.m||[])[n-1]))}" aria-label="Metros hoyo ${n}"></td>`).join('')}</tr>`}).join('')}</tbody>
    <tfoot><tr><th></th><td>${sum(i=>(E.holes[i]||{}).par)||''}</td><td></td>${E.tees.map(t=>`<td>${sum(i=>(t.m||[])[i])||''}</td>`).join('')}</tr></tfoot></table></div></section>
   <div class="hnav">${E.isNew||(typeof catHas==='function'&&catHas(E.id)&&!canEditCat(E.id))?'<span></span>':'<button class="btn danger" data-a="askDelCourse">Borrar campo</button>'}<button class="btn pri" data-a="saveCourse">Guardar campo</button></div>`}

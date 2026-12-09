@@ -356,3 +356,6 @@ Object.assign(I18N_EN,{'Secciones':'Sections','Licencia RFEG':'RFEG licence','Ca
 Object.assign(I18N_EN,{'Por ejemplo: Berbes · marzo #':'For example: Pebble Beach · March #','pon tu':'enter your','hándicap':'handicap','Empiezas en':'Starting on','# · datos RFEG':'# · RFEG data',
 'Barras · valoración de damas':'Tees · women’s rating','Barras · valoración de caballeros':'Tees · men’s rating','damas':'women','caballeros':'men','Ida (#–#)':'Front 9 (#–#)','Vuelta (#–#)':'Back 9 (#–#)','# hoyos (#–#)':'# holes (#–#)','Primeros #':'Front #','Últimos #':'Back #'});
 I18N_EN_RX.push(['#, tu cuenta está creada y se ha enviado a Norena para que la apruebe.','#, your account has been created and sent to Norena for approval.'],['# · datos RFEG','# · RFEG data']);
+Object.assign(I18N_EN,{'Entrada≈':'Front≈','Fondo≈':'Back≈','Bandera≈':'Pin≈','Siguiente putt, pies:':'Next putt, feet:','Primer putt, pies:':'First putt, feet:','otros pies':'other ft','Largo · yardas':'Long · yards','yardas':'yards','Yardas':'Yards',
+'Toca la distancia de cada putt, del primero al último. El último es el que entra.':'Tap the distance of each putt, first to last. The last one is the one that goes in.','con GPS: #':'with GPS: #',
+'Usar # yd con slope, estimado con #':'Use # yd with slope, estimated with #','Usar # m con slope, estimado con #':'Use # m with slope, estimated with #'});

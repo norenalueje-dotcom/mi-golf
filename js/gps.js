@@ -33,7 +33,8 @@ function gpsDist(r,n,at){const g=greenPts(r,n),me=at||myLL();if(!g||!g.c||!me)re
   const f=g.f?hav(me,g.f):half!=null?c-half:null,b=g.b?hav(me,g.b):half!=null?c+half:null;
   const h=r.holes[n],pd=h&&h.pin&&h.pin.d,pl=pinLL(r,n,me);let p=null;if(pl)p=hav(me,pl);else if(pd!=null&&f!=null){p=f+pd;if(b!=null)p=Math.min(p,b)}
   return{c,f,b,p,est:!(g.f&&g.b)}}
-const distBoxes=(d,g,old)=>`<span class="gpsd${old?' old':''}" aria-live="off"><span class="gd"><small>Entrada${!g.f?'≈':''}</small><b>${m0(d.f)}</b></span><span class="gd c"><small>Centro</small><b>${m0(d.c)}</b></span><span class="gd"><small>Fondo${!g.b?'≈':''}</small><b>${m0(d.b)}</b></span>${d.p!=null?`<span class="gd p"><small>Bandera≈</small><b>${m0(d.p)}</b></span>`:''}</span>`;
+const dU=v=>v==null||!Number.isFinite(v)?'–':Math.round(v*uK());
+const distBoxes=(d,g,old)=>`<span class="gpsd${old?' old':''}" aria-live="off"><span class="gd"><small>Entrada${!g.f?'≈':''}</small><b>${dU(d.f)}</b></span><span class="gd c"><small>Centro</small><b>${dU(d.c)}</b></span><span class="gd"><small>Fondo${!g.b?'≈':''}</small><b>${dU(d.b)}</b></span>${d.p!=null?`<span class="gd p"><small>Bandera≈</small><b>${dU(d.p)}</b></span>`:''}</span>`;
 const m0=x=>x==null?'–':String(Math.max(0,Math.round(x)));
 
 function gpsInner(r,n){

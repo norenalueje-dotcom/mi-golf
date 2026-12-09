@@ -34,8 +34,8 @@ const windTxt=w=>{if(!w||(w.f==null&&!w.dir))return '';if(w.f===0)return '0';ret
 const PEN_T={ob:'Out',agua:'Agua',inj:'Injugable'};const PEN_S={ob:' OB',agua:' Agua',inj:' Inj'};
 const missSym=s=>(s.miss==='O'?'O':s.miss==='F'?'Calle':s.miss?ARROW[s.miss]||'':'')+(s.bunker?' B':'')+(s.pen?(PEN_S[s.penT]||' +1'):'');
 const dd=(a,b)=>a==null&&b==null?'':(a!=null?String(a):'–')+(b!=null?'/'+b:'');
-const puttTxt=p=>p==='TI'?'T.I.':String(p).replace('.',',')+' m';
-const puttShort=p=>p==='TI'?'T.I.':String(p).replace('.',',');
+const puttTxt=p=>p==='TI'?'T.I.':UNITS==='yd'?Math.round(p*FT)+' ft':String(p).replace('.',LANG==='en'?'.':',')+' m';
+const puttShort=p=>p==='TI'?'T.I.':UNITS==='yd'?String(Math.round(p*FT)):String(p).replace('.',LANG==='en'?'.':',');
 const parseHi=v=>{const t=String(v??'').trim();if(!t)return null;const n=num(t.replace(/^\+/,''));if(n==null)return null;return t.startsWith('+')?-Math.abs(n):n};
 const fmtHi=h=>h==null?'':h<0?'+'+String(-h).replace('.',','):String(h).replace('.',',');
 const fmtHj=h=>h==null?'':h<0?'+'+(-h):String(h);
