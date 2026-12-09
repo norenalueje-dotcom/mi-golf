@@ -108,7 +108,7 @@ function slopeEst(r,n,x){if(x==null||!(x>0))return null;const M=slopePts(r,n);if
 function sugHtml(r,n,s,i,k){if(s[k]!=null)return 'con slope';const e=slopeEst(r,n,s[k==='es'?'e':'b']);if(!e)return 'con slope';
   const src=[e.no?`${e.no} medida${e.no>1?'s':''} tuya${e.no>1?'s':''}`:'',e.nb?'tu libro':''].filter(Boolean).join(' y ');
   return `<button type="button" class="sug" data-a="sugUse" data-i="${i}" data-k="${k}" data-v="${e.v}" aria-label="Usar ${e.v} metros con slope, estimado con ${src}" title="Estimado con ${src}">≈ ${e.v} · usar</button>`}
-function gDims(n){const r=S.rounds[S.playId],G=guideOf(r),v=G&&G.g[n];return v?{d:v[0],w:v[1]}:null}
+function gDims(n){const r=S.rounds[S.playId],G=guideOf(r),v=G&&G.g[n];if(v)return{d:v[0],w:v[1]};const g=r&&greenPts(r,n);return g&&g.dm?{d:g.dm[0],w:g.dm[1]}:null}
 function pinXYd(p,dm){const s=Math.min(104/dm.w,122/dm.d),rx=dm.w*s/2,ry=dm.d*s/2,cy=144-ry;const y=144-Math.max(.5,Math.min(dm.d-.5,p.d))*s;
   const hw=rx*Math.sqrt(Math.max(0,1-((y-cy)/ry)**2));let x=60;if(p.s==='I'||p.s==='D'){const off=Math.min(hw,(p.l==null?hw/s/2:p.l)*s);x=p.s==='I'?60-hw+off:60+hw-off}return[x,y]}
 function pinXY(p){const y=Math.max(20,Math.min(134,140-p.d*3.2));const hw=52*Math.sqrt(Math.max(0,1-((y-75)/69)**2));

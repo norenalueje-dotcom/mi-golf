@@ -6,7 +6,7 @@
 const AIM_L=[['P','⚑ Bandera'],['C','Centro green'],['L','Izq. bandera'],['R','Dcha. bandera']];
 const AIM_SIDE=5;
 const DIRV={N:[0,1],NE:[.7071,.7071],E:[1,0],SE:[.7071,-.7071],S:[0,-1],SW:[-.7071,-.7071],W:[-1,0],NW:[-.7071,.7071],C:[0,0]};
-function gDimsR(r,n){const G=typeof guideOf==='function'?guideOf(r):null,v=G&&G.g&&G.g[n];return v?{d:v[0],w:v[1]}:null}
+function gDimsR(r,n){const G=typeof guideOf==='function'?guideOf(r):null,v=G&&G.g&&G.g[n];if(v)return{d:v[0],w:v[1]};const g=greenPts(r,n);return g&&g.dm?{d:g.dm[0],w:g.dm[1]}:null}
 /* Dónde está el objetivo respecto a la bandera, en la línea de tiro [lateral, largo]. ex = posiciones exactas si las hay. */
 function aimOff(r,n,s,ex){const a=s.aim||'P';if(a==='L')return[-AIM_SIDE,0];if(a==='R')return[AIM_SIDE,0];if(a!=='C')return[0,0];
   const g=greenPts(r,n);if(ex&&g&&g.c)return ex.rel(g.c);
