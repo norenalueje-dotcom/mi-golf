@@ -56,7 +56,7 @@ async function rfSearch(q){const R=rfState();q=String(q||'').trim();R.q=q;if(q.l
   try{const d=await rfCall('search',{q});R.clubs=d.clubs||[];if(!R.clubs.length)R.msg=`La RFEG no tiene ningún club con «${q}». Prueba con otra palabra del nombre (por ejemplo, sin «Club de Golf») o con la provincia.`}
   catch(e){R.msg=e&&e.message||'No se ha podido buscar en la RFEG.'}R.busy=false;render()}
 async function rfClub(slug){const R=rfState();R.busy='club:'+slug;R.msg='';render();
-  try{const d=await rfCall('club',{slug});if(!d.courses||!d.courses.length){R.msg='Ese club no tiene recorridos con tarjeta en la RFEG (o no he sabido leerla). Puedes añadirlo a mano.';R.data=null}else R.data=d}
+  try{const d=await rfCall('club',{slug});if(!d.courses||!d.courses.length){const cl=(R.clubs||[]).find(x=>x.slug===slug);R.msg=(cl&&cl.name?cl.name+': ':'')+'Ese club no tiene recorridos con tarjeta en la RFEG (o no he sabido leerla). Puedes añadirlo a mano.';R.data=null}else R.data=d}
   catch(e){R.msg=e&&e.message||'No se ha podido leer el club.'}R.busy=false;render();window.scrollTo(0,0)}
 function rfAdd(k){const R=rfState(),D=R.data;if(!D)return;const c=rfegCourse(D,k);
   if(S.courses[c.id]){rfUse(c.id);return}
