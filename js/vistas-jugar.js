@@ -16,7 +16,7 @@ function render(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';return}
   if(S.view==='jugar'){const r=S.playId&&S.rounds[S.playId];if(!r)S.playId=null;html=r?(S.pinsView?vPins(r):vHole(r)):vStart()}
   else if(S.view==='hoja'){S.view='jugar';html=vStart()}
   else if(S.view==='stats')html=vStats();
-  else html=S.mas==='edit'&&S.edit?vEdit():S.mas==='rfeg'?vRfeg():S.mas==='book'?vBook():vMas();
+  else html=S.mas==='edit'&&S.edit?vEdit():S.mas==='osm'?vOsm():S.mas==='rfeg'?vRfeg():S.mas==='book'?vBook():vMas();
   app.innerHTML=html;
   modal.hidden=!S.confirm;
   modal.innerHTML=S.confirm?`<div class="mbox" role="dialog" aria-modal="true"><p>${esc(S.confirm.t)}</p><div class="hnav"><button class="btn" data-a="no">Cancelar</button><button class="btn danger" data-a="yes">${esc(S.confirm.ok||'Borrar')}</button></div></div>`:'';
@@ -58,7 +58,7 @@ function vStart(){
     <div class="fld"><span>Modo</span><div class="seg wide">${seg('nrSimple',[['0','Completo'],['1','Simple']],S.nr.simple?'1':'0')}</div></div>
     ${S.nr.simple?'<p class="note">Modo simple: sin banderas, viento ni plan. Apuntas solo golpes, palos, fallos y putts; el GPS da distancias al centro del green. Lo puedes cambiar durante la vuelta.</p>':''}
     ${c?'<button class="btn pri big" data-a="newRound">Empezar vuelta</button>':''}</section>`
-   :`<section class="card"><h2>Primero, un campo</h2><p>Tráelo de la RFEG con su par, hándicap, metros y valoración de cada barra, o añádelo a mano.</p><button class="btn pri big" data-a="cpRfOpen" data-back="jugar">Buscar en la RFEG</button><button class="btn" data-a="newCourse">Añadir a mano</button></section>`;
+   :`<section class="card"><h2>Primero, un campo</h2><p>Búscalo en el mapa (cualquier país), tráelo de la RFEG si está en España, o añádelo a mano.</p><button class="btn pri big" data-a="osmOpen">Buscar en el mapa (cualquier país)</button><button class="btn" data-a="cpRfOpen" data-back="jugar">Buscar en la RFEG (España)</button><button class="btn" data-a="newCourse">Añadir a mano</button></section>`;
   const pend=isAdmin()&&S.users?S.users.filter(u=>u.status==='pending').length:0;if(isAdmin()&&!S.users)loadUsers();
   const welcome=S.prof.hi==null&&!roundList().length&&!isAdmin()?`<section class="card startb"><div><h2>¡Bienvenida/o!</h2><p class="lbl">Antes de la primera vuelta, pon en Más tu hándicap, si juegas con valoración de damas o caballeros y tu bolsa de palos.</p></div><button class="btn pri" data-a="tab" data-v="mas">Ir a Más</button></section>`:'';
   return `<header class="hd"><h1>Mi golf</h1>${syncLine()}</header>${pend?`<section class="card startb"><div><h2>${pend} cuenta${pend>1?'s':''} esperando</h2><p class="lbl">Alguien ha pedido entrar en la app.</p></div><button class="btn pri" data-a="tab" data-v="mas">Revisar</button></section>`:''}${typeof reqBanner==='function'?reqBanner():''}${welcome}${form}

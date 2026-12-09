@@ -182,7 +182,7 @@ function mapCenter(first){const r=mapR();if(!r||!MAP.m)return;const n=MAP.n,g=gr
   if(first)MAP.m.setView(me||[40.4,-3.7],me?17:6);
   const c=courseOf(r);if(c&&!MAP.locBusy){MAP.locBusy=true;findCourse(c).then(v=>{MAP.locBusy=false;const R=mapR();if(v&&MAP.open&&MAP.m&&R&&R.courseId===c.id){MAP.locShown=null;setMapBase();mapCenter(true)}else if(!v&&MAP.open)toast('No encuentro el campo en el mapa: muévete hasta él con el dedo')})}}
 const LOC=LS.get('golf:loc')||{};
-async function findCourse(c){if(LOC[c.id])return LOC[c.id];
+async function findCourse(c){if(LOC[c.id])return LOC[c.id];if(Array.isArray(c.loc)&&c.loc.length===2){LOC[c.id]={c:c.loc,bb:[c.loc[0]-.006,c.loc[0]+.006,c.loc[1]-.008,c.loc[1]+.008]};return LOC[c.id]}
   const strip=s=>String(s||'').replace(/\b(real|club|de|golf|campo|municipal|c\.?g\.?)\b/gi,' ').replace(/\s+/g,' ').trim();
   const qs=[...new Set([c.name,c.club,'golf '+strip(c.club||c.name),'golf '+c.name].filter(x=>x&&x.replace(/golf/i,'').trim().length>2))];
   for(let k=0;k<qs.length;k++){if(k)await new Promise(ok=>setTimeout(ok,1100));

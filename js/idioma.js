@@ -12,9 +12,9 @@ function trCore(s,deep,lvl=0){const m=I18N.map;if(m.has(s))return m.get(s);
   if(nums.length&&m.has(k)){let i=0;return m.get(k).replace(/#/g,()=>toEnNum(nums[i++]||''))}
   if(!deep||lvl>3)return null;
   const W=I18N_WORDS_EN;if(W[s])return W[s];
+  for(const [re,v] of I18N.rx){const r=re.exec(s);if(r){let i=1;return v.replace(/#/g,()=>{const c=r[i++]||'';return trCore(c,true,lvl+1)??c})}}
   {const p=s.match(/^(.*?)([.:,;!?…]+)$/);if(p&&p[1]){const a=trCore(p[1],true,lvl+1);if(a!=null)return a+p[2]}}
   if(/ · |: | — |, | → /.test(s)){const parts=s.split(/( · |: | — |, | → )/);let any=false;const out=parts.map((x,i)=>{if(i%2)return x;const y=trCore(x.trim(),true,lvl+1);if(y!=null){any=true;return y}return x});if(any)return out.join('')}
-  for(const [re,v] of I18N.rx){const r=re.exec(s);if(r){let i=1;return v.replace(/#/g,()=>{const c=r[i++]||'';return trCore(c,true,lvl+1)??c})}}
   return null}
 function tr(s){if(s==null)return s;if(UNITS==='yd')s=uConv(String(s));if(LANG!=='en')return s;s=String(s);if(!/[A-Za-zÁÉÍÓÚáéíóúñÑ]/.test(s))return s;i18nInit();
   const lead=s.match(/^\s*/)[0],trail=s.match(/\s*$/)[0],t=s.trim().replace(/\s+/g,' ');if(!t)return s;
