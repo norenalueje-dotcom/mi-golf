@@ -445,3 +445,8 @@ Object.assign(I18N_EN,{'Prácticas':'Practice','Prácticas con launch monitor':'
 '# golpes. Arriba, más lejos; a los lados, cuánto se abre la bola respecto a la línea de tiro.':'# shots. Up is longer; sideways is how far the ball strays from the target line.',
 '# sesiones · # golpes · del # al #.':'# sessions · # shots · from # to #.','# sesiones importadas':'# sessions imported','# sesión importada':'# session imported','# ya estaba':'# already there','# ya estaban':'# already there'});
 I18N_EN_RX.unshift(['Dispersión · #','Dispersion · #'],['Control de distancias · #','Distance control · #'],['Evolución · #','Trend · #'],['la mitad entre # y #','half between # and #'],['Medianas en # · toca un palo para ver su dispersión','Medians in # · tap a club to see its dispersion']);
+/* Diseñar golpe */
+Object.assign(I18N_EN,{'Golpe':'Shot','Estimado':'Estimate','En el campo':'On course','Pegar desde mi posición':'Hit from my position','Desde la salida':'From the tee','Elegir palo por la distancia':'Pick club by distance',
+'La distancia encaja con el palo.':'The distance suits the club.','Toca el mapa para cambiar a dónde apuntas; arrastra los puntos para moverlos.':'Tap the map to change your target; drag the points to move them.',
+'Estimado por tu hándicap hasta que haya golpes tuyos con ese palo.':'Estimated from your handicap until there are shots of yours with that club.','Con tus prácticas (en esterilla suele salir algo más recto).':'From your practice sessions (shots off a mat tend to be a bit straighter).','Con tus golpes en el campo.':'From your shots on the course.',
+'Ahora toca a dónde apuntas.':'Now tap where you are aiming.'});

@@ -194,6 +194,7 @@ async function findCourse(c){if(LOC[c.id])return LOC[c.id];if(Array.isArray(c.lo
 function mapFollowTick(){if(!MAP.open||!MAP.m||!MAP.follow||MAP.mode!=='medir')return;const me=myLL();if(!me)return;
   if(!MAP.lastFit||hav(me,MAP.lastFit)>8)mapCenter(false)}
 function mapTap(ll){const r=mapR();if(!r)return;
+  if(MAP.mode==='plan'){if(typeof planTap==='function')planTap(ll);return}
   if(MAP.mode==='medir'){MAP.meas=ll;mapPaint();return}
   setGreenPt(r,MAP.n,MAP.mode,ll);
   if(MAP.mode==='c'){const n=MAP.n;MAP.hull=null;MAP.prop=null;toast('Centro guardado');
@@ -212,9 +213,10 @@ function mapPaint(){const r=mapR();if(!r||!MAP.open)return;const n=MAP.n,g=green
   set('mapTitle','Hoyo '+n+' · Par '+((r.info[n-1]||{}).par||4));
   const d=g.c?gpsDist(r,n):null;
   set('mapDist',d?distBoxes(d,g,Date.now()-GPS.pos.t>30000)+(n===S.hole&&!MAP.r?shotRow(r,n,d):''):'');
-  set('mapSeg',[['medir','Medir'],['t','Salida'],['c','Centro'],['f','Entrada'],['b','Fondo']].map(([v,l])=>`<button data-a="mapMode" data-v="${v}" aria-pressed="${MAP.mode===v}">${l}${v!=='medir'&&g[v]?' ✓':''}</button>`).join(''));
+  set('mapSeg',[['medir','Medir'],['plan','Golpe'],['t','Salida'],['c','Centro'],['f','Entrada'],['b','Fondo']].map(([v,l])=>`<button data-a="mapMode" data-v="${v}" aria-pressed="${MAP.mode===v}">${l}${v!=='medir'&&v!=='plan'&&g[v]?' ✓':''}</button>`).join(''));
   let info='';
-  if(MAP.mode==='medir'){
+  if(MAP.mode==='plan')info=typeof planInfo==='function'?planInfo(r,n,g,me):'';
+  else if(MAP.mode==='medir'){
     if(MAP.meas){const toC=g.c?hav(MAP.meas,g.c):null,fromMe=me?hav(me,MAP.meas):null;
       info=`<p>${fromMe!=null?`Hasta el punto: <b>${m0(fromMe)} m</b>`:''}${fromMe!=null&&toC!=null?' · ':''}${toC!=null?`Del punto al centro: <b>${m0(toC)} m</b>`:''} <button class="link inl" data-a="mapMeasOff">Quitar</button></p><div class="mrow"${MAP.r?' hidden':''}><button class="btn sm" data-a="mapShotHere">Poner aquí ${(()=>{const hh=r.holes[n]||{shots:[]},k=shotTarget(hh);return k===0?'la salida':'el golpe '+(k+1)})()}</button></div>`}
     else info=`<p class="hint">${g.c?'Toca un punto del mapa (una calle, un búnker…) para ver cuánto hay hasta él y de él al green.':'Este green no está marcado: elige «Centro» y tócalo en el mapa.'}</p>`}
@@ -222,15 +224,15 @@ function mapPaint(){const r=mapR();if(!r||!MAP.open)return;const n=MAP.n,g=green
     <div class="mrow">${me?`<button class="btn sm" data-a="mapHere">Usar mi posición${GPS.pos?' (±'+Math.round(GPS.pos.acc)+' m)':''}</button>`:''}${g[MAP.mode]?`<button class="btn sm danger" data-a="mapClear">Borrar ${GPS_K[MAP.mode].toLowerCase()}</button>`:''}</div>`;
   info+=`<div class="mrow">${GPS.on?`<span class="hint">${me?`GPS ±${Math.round(GPS.pos.acc)} m`:esc(GPS.err==='denied'?'Sin permiso de ubicación':GPS.err||'Buscando tu posición…')}</span><button class="btn sm" data-a="gpsOff">Apagar GPS</button>`:`<button class="btn sm pri" data-a="gpsOn">Activar GPS</button>`}</div>`;
   if(MAP.prop&&MAP.prop.n===n){const W=MAP.prop.W;info=`<div class="wandq"><p>He encontrado un green de <b>${W.d} × ${W.w} m</b> (línea punteada). ¿Pongo la entrada y el fondo según ese contorno?</p><div class="mrow"><button class="btn sm pri" data-a="mapWandOk">Sí, ponerlos</button><button class="btn sm" data-a="mapWandNo">No</button></div></div>`+info}
-  if(MAP.mode!=='medir'||MAP.r)info+=`<p class="hint">Para corregir un punto, arrástralo (C, E, F o S).${MAP.r?' <button class="btn sm" data-a="mapHole" data-v="1">Siguiente hoyo ›</button>':''}</p>`;
+  if(MAP.mode!=='medir'&&MAP.mode!=='plan'||MAP.r&&MAP.mode!=='plan')info+=`<p class="hint">Para corregir un punto, arrástralo (C, E, F o S).${MAP.r?' <button class="btn sm" data-a="mapHole" data-v="1">Siguiente hoyo ›</button>':''}</p>`;
   if(g.seed){const c=courseOf(r),chk=typeof GREEN_SEED_CHECK!=='undefined'&&c&&(GREEN_SEED_CHECK[c.id]||[]).includes(+n);
     info=`<p class="note sm">${chk?'<b>Revisa este hoyo</b>: el centro lo he situado con la foto aérea y el plano, pero no estoy segura de que sea el green del hoyo '+n+'.':'Centro aproximado, situado con la foto aérea.'} Si no cae en el green bueno, elige «Centro» y toca el centro correcto: la varita calcula entrada, fondo y medidas.</p>`+info}
-  set('mapInfo',info);mapFolBtn();
+  set('mapInfo',info);mapFolBtn();if(MAP.m){const el=document.getElementById('lmap'),sz=MAP.m.getSize();if(el&&Math.abs(el.clientHeight-sz.y)>4)MAP.m.invalidateSize({pan:false})}
   if(!MAP.lay||!window.L)return;MAP.lay.clearLayers();
   const dot=(ll,cls,txt,sz=26)=>L.marker(ll,{icon:L.divIcon({className:'mk '+cls,html:txt,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]}),interactive:false,keyboard:false}).addTo(MAP.lay);
   const line=(pts,lab,cls)=>{const pl=L.polyline(pts,{color:cls==='shot'?'#ffd23f':'#fff',weight:3,opacity:.9,dashArray:cls==='solid'||cls==='shot'?null:'6 6',interactive:false}).addTo(MAP.lay);if(lab)pl.bindTooltip(lab,{permanent:true,direction:'center',className:'mt'});return pl};
   if(MAP.hull&&MAP.hull.n===n&&MAP.hull.pts.length>2)L.polygon(MAP.hull.pts,{color:'#fff',weight:2,dashArray:'4 4',fillColor:'#7CFC9A',fillOpacity:.18,interactive:false}).addTo(MAP.lay);
-  const canDrag=MAP.mode!=='medir'||!!MAP.r;
+  const canDrag=MAP.mode!=='plan'&&(MAP.mode!=='medir'||!!MAP.r);
   const ddot=(ll,cls,txt,k)=>{if(!canDrag)return dot(ll,cls,txt);const m=L.marker(ll,{icon:L.divIcon({className:'mk drag '+cls,html:txt,iconSize:[32,32],iconAnchor:[16,16]}),draggable:true,keyboard:false,autoPan:true}).addTo(MAP.lay);
     m.on('dragend',e=>{const p=e.target.getLatLng();setGreenPt(r,n,k,[p.lat,p.lng]);if(k==='c')MAP.prop=null;toast(GPS_K[k]+' movido');mapPaint()});return m};
   {const t=teeOf(r,n);if(t)ddot(t,'mk-t'+(g.t?'':' def'),'S','t')}if(g.f)ddot(g.f,'mk-f','E','f');if(g.b)ddot(g.b,'mk-b','F','b');if(g.c)ddot(g.c,'mk-c','C','c');
@@ -245,9 +247,9 @@ function mapPaint(){const r=mapR();if(!r||!MAP.open)return;const n=MAP.n,g=green
   const hh=r.holes[n];if(hh){const pts=hh.shots.map((x,i)=>x.at?{ll:x.at,i}:null).filter(Boolean);
     pts.forEach((p,k)=>{const nx=hh.shots[p.i+1],to=nx&&nx.at?nx.at:(!nx&&hh.gAt?hh.gAt:null);if(to&&!hh.shots[p.i].pen){const L=shotLen(hh,p.i),cl=clubLab(hh.shots[p.i].club);line([p.ll,to],[cl,L!=null?m0(L)+' m':''].filter(Boolean).join(' · ')||null,'shot')}dot(p.ll,'mk-s',String(p.i+1),20)});
     if(hh.gAt)dot(hh.gAt,'mk-s g','●',16);
-    hh.shots.forEach((x,i)=>{const ob=obPoint(r,n,i);if(!ob)return;L.polyline([x.at,ob],{color:'#ff5b4f',weight:3,dashArray:'4 6',interactive:false}).addTo(MAP.lay).bindTooltip('Out'+(x.club?' · '+esc(clubLab(x.club)):''),{permanent:true,direction:'center',className:'mt'});dot(ob,'mk-ob','✕',20)})}}
+    hh.shots.forEach((x,i)=>{const ob=obPoint(r,n,i);if(!ob)return;L.polyline([x.at,ob],{color:'#ff5b4f',weight:3,dashArray:'4 6',interactive:false}).addTo(MAP.lay).bindTooltip('Out'+(x.club?' · '+esc(clubLab(x.club)):''),{permanent:true,direction:'center',className:'mt'});dot(ob,'mk-ob','✕',20)})};if(MAP.mode==='plan'&&typeof planDraw==='function')planDraw(r,n)}
 
-function gpsAct(a,d){const r=S.playId&&S.rounds[S.playId];
+function gpsAct(a,d){if(/^mapPl/.test(a)){if(typeof planAct==='function')planAct(a,d);return}const r=S.playId&&S.rounds[S.playId];
   switch(a){
   case 'gpsOn':GPS.on=true;GPS.far=0;GPS.err='';GPS.help=false;LS.set('golf:gps',1);gpsUnwatch();gpsAfter();gpsTick(true);return;
   case 'gpsOff':GPS.on=false;GPS.pos=null;GPS.err='';LS.set('golf:gps',0);gpsUnwatch();gpsTick(true);return;
@@ -268,7 +270,7 @@ function gpsAct(a,d){const r=S.playId&&S.rounds[S.playId];
   case 'mapFollow':MAP.follow=true;MAP.lastFit=null;mapCenter(false);mapFolBtn();return;
   /* Cambiar de hoyo en el mapa también cambia el hoyo de la vuelta */
   case 'mapHole':{const R=mapR();if(!R)return;const i=R.list.indexOf(MAP.n)+Number(d.v);if(i<0||i>=R.list.length)return;MAP.n=R.list[i];MAP.prop=null;MAP.hull=null;if(!MAP.r){S.hole=MAP.n;S.guideFull=0;S.pinsView=false}
-    const g=greenPts(R,MAP.n);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;MAP.follow=true;MAP.lastFit=null;render();mapPaint();mapCenter(false);return}
+    const g=greenPts(R,MAP.n);MAP.mode=MAP.mode==='plan'&&g&&g.c?'plan':g&&g.c?'medir':'c';MAP.meas=null;MAP.follow=true;MAP.lastFit=null;render();mapPaint();mapCenter(false);return}
   case 'mapHere':{const me=myLL();if(!mapR()||!me)return;mapTap(me);return}
   case 'mapClear':if(!mapR())return;setGreenPt(mapR(),MAP.n,MAP.mode,null);toast(GPS_K[MAP.mode]+' borrado');mapPaint();return}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;if(/^(gps|map)/.test(a))gpsAct(a,b.dataset)});
