@@ -68,4 +68,5 @@ function planDraw(r,n){const P=MAP.plan;if(!P||P.n!==n||!P.from||!window.L)retur
   L.marker(c,{icon:L.divIcon({className:'mk mk-plc',html:esc(clubLab(P.club)),iconSize:[34,22],iconAnchor:[17,11]}),interactive:false,keyboard:false}).addTo(MAP.lay);
   mk(P.to,'mk-plt','◎','to');
   /* Encuadrar el golpe entero (salida, objetivo y óvalo) cuando cambia algo, sin pelearse con el zoom de la jugadora */
-  const key=JSON.stringify([P.n,P.from,P.to,P.club,M.src,P.m]);if(MAP.plFit!==key&&typeof frame==='function'){MAP.plFit=key;MAP.m.invalidateSize({pan:false});MAP.follow=false;frame([at(0,-15),P.to,...outer.filter((_,i)=>i%6===0),...(E?[at(E.mx,E.my+Math.max(E.a,E.b)*PL_K90*1.35)]:[])],true)}}
+  /* Encuadre solo la primera vez que el golpe tiene origen y destino; después el zoom y la posición son los que tú dejes */
+  if(!P.fitted&&typeof frame==='function'){P.fitted=true;MAP.m.invalidateSize({pan:false});MAP.follow=false;frame([at(0,-15),P.to,...outer.filter((_,i)=>i%6===0),...(E?[at(E.mx,E.my+Math.max(E.a,E.b)*PL_K90*1.35)]:[])],true)}}
