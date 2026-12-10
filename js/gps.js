@@ -62,9 +62,10 @@ function shotLenX(h,i){const L=shotLen(h,i);if(L!=null)return{m:L,est:false};con
   const dir=s.miss==='O'?(s.gdir==='C'?'E':s.gdir):s.miss,c={N:1,S:-1,NE:.7071,NW:.7071,SE:-.7071,SW:-.7071,E:0,W:0}[dir];const m=c==null?s.b:Math.sqrt(Math.max(0,s.b*s.b+p*p+2*s.b*p*c));return{m,est:true,err:c==null?p:1}}
 /* Out: por dónde se fue, aproximado. Desde donde pegaste, en la dirección del hoyo girada según el fallo, a la distancia típica del palo. */
 const CLUB_M={Dr:200,M3:180,M5:170,M7:160,H3:165,H4:160,H5:150,'4':150,'5':145,'6':140,'7':130,'8':120,'9':110,PW:100,'48':90,'50':85,'52':80,'54':70,'56':65,'58':55,'60':50};
-function clubM(c){const A=typeof analyzeReal==='function'?analyzeReal():null;const v=A&&A[c];return v||CLUB_M[c]||150}
+/* Distancia típica del palo hoy: tu mediana equalizada (o la de la tabla) llevada a las condiciones de ahora */
+function clubM(c){const A=typeof analyzeReal==='function'?analyzeReal():null;const v=A&&A[c];const d=v||CLUB_M[c]||150;return typeof wxDay==='function'?wxDay(c,d):d}
 let _realC=null,_realT=0;function analyzeReal(){if(Date.now()-_realT<60000&&_realC)return _realC;const m={};
-  for(const r of Object.values(S.rounds))for(const n of (r.list||[])){const h=r.holes[n];if(!h)continue;h.shots.forEach((x,i)=>{if(!x.club)return;const L=shotLen(h,i);if(L!=null&&L>20)(m[x.club]=m[x.club]||[]).push(L)})}
+  for(const r of Object.values(S.rounds))for(const n of (r.list||[])){const h=r.holes[n];if(!h)continue;h.shots.forEach((x,i)=>{if(!x.club)return;const L=shotLen(h,i);if(L!=null&&L>20)(m[x.club]=m[x.club]||[]).push(typeof wxEq==='function'?wxEq(wxHoleCond(r,n),x.club,L):L)})}
   const out={};for(const k in m){const a=m[k].sort((p,q)=>p-q);out[k]=a[Math.floor(a.length/2)]}_realC=out;_realT=Date.now();return out}
 function obPoint(r,n,i){const h=r.holes[n],s=h&&h.shots[i];if(!s||!s.at||!s.pen||s.penT!=='ob')return null;const g=greenPts(r,n);if(!g||!g.c)return null;
   const off={N:0,NE:20,E:30,SE:40,S:0,SW:-40,W:-30,NW:-20,O:0,F:0}[s.miss]||0,lenF={N:1.1,S:.7,SE:.8,SW:.8}[s.miss]||1;

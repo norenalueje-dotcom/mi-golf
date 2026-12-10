@@ -25,16 +25,16 @@ function lmLabel(club,lab){lab=String(lab||'').trim();if(!lab)return{club,l:''};
   if(LM_CLUB_RX.test(lab)){if(lab.toLowerCase().startsWith(club.toLowerCase()))return{club,l:lab.slice(club.length).trim()};return{club:lab,l:''}}
   return{club,l:lab}}
 function lmFromCsv(text,fname,mtime){const R=lmCsvRows(text);if(R.length<2)return null;const H=R[0].map(h=>String(h).trim()),col=re=>H.findIndex(h=>re.test(h));
-  const iC=col(/^club$/i),iN=col(/^club\s*name$/i),iS=col(/^shot$/i),iCa=col(/^carry/i),iT=col(/^total/i),iL=col(/^lateral/i),iB=col(/^ball/i),iSp=col(/^spin\s*\(rpm/i),iH=col(/^height/i),iLv=col(/^launch\s*v/i),iTy=col(/^shot\s*type/i);
+  const iC=col(/^club$/i),iN=col(/^club\s*name$/i),iS=col(/^shot$/i),iCa=col(/^carry/i),iT=col(/^total/i),iL=col(/^lateral/i),iB=col(/^ball/i),iSp=col(/^spin\s*\(rpm/i),iH=col(/^height/i),iLv=col(/^launch\s*v/i),iTy=col(/^shot\s*type/i),iCs=col(/^club\s*\(/i);
   if(iC<0||iCa<0)return null;
-  const kC=lmUnit(H[iCa]),kT=iT>=0?lmUnit(H[iT]):kC,kL=iL>=0?lmUnit(H[iL]):kC,kH=iH>=0?lmUnit(H[iH]):1,kB=iB>=0&&/mph/i.test(H[iB])?1.609344:1,r1=v=>Math.round(v*10)/10;
+  const kC=lmUnit(H[iCa]),kT=iT>=0?lmUnit(H[iT]):kC,kL=iL>=0?lmUnit(H[iL]):kC,kH=iH>=0?lmUnit(H[iH]):1,kB=iB>=0&&/mph/i.test(H[iB])?1.609344:1,kCs=iCs>=0&&/mph/i.test(H[iCs])?1.609344:1,r1=v=>Math.round(v*10)/10;
   const shots=[];
   for(const r of R.slice(1)){if(iS>=0&&!/^\d+$/.test(String(r[iS]||'').trim()))continue;const ca=lmNum(r[iCa]);if(ca==null||ca<=0)continue;
     const lb=lmLabel(String(r[iC]||'').trim(),iN>=0?r[iN]:'');if(!lb.club)continue;
     const o={c:lb.club.slice(0,24),ca:r1(ca*kC)};if(lb.l)o.l=lb.l.slice(0,16);
     const g=(i,k)=>{if(i<0)return null;const v=lmNum(r[i]);return v==null?null:v*k};
     const to=g(iT,kT),la=g(iL,kL),b=g(iB,kB),sp=g(iSp,1),hh=g(iH,kH),lv=g(iLv,1);
-    if(to!=null)o.to=r1(to);if(la!=null)o.la=r1(la);if(b!=null)o.bs=r1(b);if(sp!=null)o.sp=Math.round(sp);if(hh!=null)o.h=r1(hh);if(lv!=null)o.lv=r1(lv);
+    if(to!=null)o.to=r1(to);if(la!=null)o.la=r1(la);if(b!=null)o.bs=r1(b);if(sp!=null)o.sp=Math.round(sp);if(hh!=null)o.h=r1(hh);if(lv!=null)o.lv=r1(lv);const cs=g(iCs,kCs);if(cs!=null&&cs>0)o.cs=r1(cs);
     if(iTy>=0&&r[iTy]&&r[iTy]!=='-')o.ty=String(r[iTy]).trim().slice(0,12);shots.push(o)}
   if(!shots.length)return null;
   const dt=lmDateFromName(fname)||(()=>{const d=new Date(mtime||Date.now());return{date:d.toISOString().slice(0,10),time:''}})();
@@ -59,12 +59,12 @@ async function lmImport(files){let add=0,dup=0,bad=0;
     if(!s){bad++;continue}if(S.lm[s.id]){dup++;continue}
     s.updatedAt=Date.now();s._dirty=true;S.lm[s.id]=s;queueSave('lm',s.id,200+add*180);add++}
   S.lmMsg=[add?`${add} ${add>1?'sesiones importadas':'sesión importada'}`:'',dup?`${dup} ya estaba${dup>1?'n':''}`:'',bad?`${bad} archivo${bad>1?'s':''} sin golpes que leer`:''].filter(Boolean).join(' · ');
-  toast(S.lmMsg||'Nada que importar');render()}
+  toast(S.lmMsg||'Nada que importar');render();if(add&&typeof wxBackfill==='function')setTimeout(wxBackfill,1500)}
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='lmCsv'){const f=[...t.files];t.value='';if(f.length)lmImport(f);return}
   if(t.matches&&t.matches('select[data-lmmap]')){const raw=t.getAttribute('data-lmmap');S.prof.lmMap=Object.assign({},S.prof.lmMap||{},{[raw]:t.value});S.bagAt=Date.now();queueSave('settings','main',200);render()}});
 function lmAct(a,d){const st=S.st;
-  if(a==='lmN')st.lmN=d.v;else if(a==='lmC'){st.lmC=d.v;st.lmL=''}else if(a==='lmL')st.lmL=d.v;else if(a==='lmM')st.lmM=d.v;
+  if(a==='lmN')st.lmN=d.v;else if(a==='lmC'){st.lmC=d.v;st.lmL=''}else if(a==='lmL')st.lmL=d.v;else if(a==='lmM')st.lmM=d.v;else if(a==='lmEq')st.lmEq=d.v;
   else if(a==='lmGo'){S.view='mas';S.mas='main';render();setTimeout(()=>{const el=document.getElementById('lmCard');if(el)el.scrollIntoView({block:'start'})},60);return}
   else if(a==='lmSee'){S.view='stats';st.tab='lm';render();window.scrollTo(0,0);return}
   else if(a==='lmMore')S.lmAll=!S.lmAll;
@@ -87,7 +87,7 @@ function lmCard(){const L=lmList(),n=L.reduce((a,s)=>a+s.shots.length,0),raws=[.
    ${L.length?`<p class="hint">${L.length} sesiones · ${n} golpes · del ${fdate(L[L.length-1].date)} al ${fdate(L[0].date)}.</p>
    <details class="lmd"><summary>Palos del CSV y de tu bolsa</summary><p class="hint">Cada palo del launch monitor se cuenta como el palo de tu bolsa que elijas. Cambiarlo no borra nada.</p>
     <div class="lmmap">${raws.map(r=>`<label class="fld"><span class="notr">${esc(r)}</span><select data-lmmap="${esc(r)}" aria-label="${esc(r)}">${opts(r)}</select></label>`).join('')}</div></details>
-   <details class="lmd"><summary>Sesiones</summary><ul class="cl">${shown.map(s=>`<li class="lms"><span><b>${esc(fdate(s.date))}${s.time?' · '+esc(s.time):''}</b><small>${s.shots.length} golpes · ${esc([...new Set(s.shots.map(x=>clubLab(lmCode(x.c))))].join(', '))}</small></span><button class="lnk" data-a="lmDel" data-id="${esc(s.id)}">Borrar</button></li>`).join('')}</ul>
+   <details class="lmd"><summary>Sesiones</summary><ul class="cl">${shown.map(s=>`<li class="lms"><span><b>${esc(fdate(s.date))}${s.time?' · '+esc(s.time):''}</b><small>${s.shots.length} golpes · ${esc([...new Set(s.shots.map(x=>clubLab(lmCode(x.c))))].join(', '))}${s.wx?' · '+esc(wxTxt(s.wx,true)):''}</small></span><button class="lnk" data-a="lmDel" data-id="${esc(s.id)}">Borrar</button></li>`).join('')}</ul>
     ${L.length>5?`<button class="lnk" data-a="lmMore">${S.lmAll?'Ver solo las últimas 5':'Ver las '+L.length}</button>`:''} <button class="lnk" data-a="lmDelAll">Borrar todas</button></details>`:''}</section>`}
 
 /* ---------- Estadísticas › Prácticas ---------- */
@@ -124,7 +124,13 @@ function lmTrend(sess,f,m){const K=uK(),pts=sess.slice().reverse().map(s=>{const
    <polygon points="${band}" class="lmband"/><path d="${line}" class="lmln"/>
    ${pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v*K).toFixed(1)}" r="3" class="lmpt"><title>${esc(fdate(p.s.date))}: ${Math.round(p.v*K)} ${uL()} (${p.n} golpes; la mitad entre ${Math.round(p.lo*K)} y ${Math.round(p.hi*K)})</title></circle>`).join('')}
    <text x="${L}" y="${H-6}" class="dk" text-anchor="start">${esc(fdate(pts[0].s.date))}</text><text x="${W-R}" y="${H-6}" class="dk" text-anchor="end">${esc(fdate(pts[pts.length-1].s.date))}</text></svg>`}
-function lmTab(){const all=lmList(),st=S.st;
+/* Sesión con las distancias equalizadas a las condiciones de referencia (carry y total con el mismo factor; parciales, solo el aire) */
+const _lmEqC={};
+function lmEqSess(s){const R=wxRef(),B=wxBody(),key=[s.id,s.updatedAt,s.wx?s.wx.T:'',R.T,R.el,JSON.stringify(S.prof.wxDef||{}),B.use?B.gu:0].join('|');const c=_lmEqC[s.id];if(c&&c.k===key)return c.s;
+  const out=Object.assign({},s,{shots:s.shots.map(x=>{const f=wxF(s.wx,lmCode(x.c),x.ca,!!x.l),o=Object.assign({},x,{ca:x.ca*f});if(x.to!=null)o.to=x.to*f;return o})});_lmEqC[s.id]={k:key,s:out};return out}
+const lmHasWx=()=>Object.values(S.lm||{}).some(s=>s.wx);
+const lmEqOn=()=>wxOn()&&lmHasWx()&&S.st.lmEq!=='real';
+function lmTab(){const raw=lmList(),eq=lmEqOn(),all=eq?raw.map(lmEqSess):raw,st=S.st;
   if(!all.length)return `<section class="card"><h2>Prácticas</h2><p class="mut">Aún no has importado sesiones de launch monitor.</p><p class="hint">Descarga los CSV de FlightScope (cada sesión → «Export table to CSV») e impórtalos en Más. Aquí verás la dispersión de cada palo, tus distancias reales y cómo evolucionan.</p><div class="row"><button class="btn pri" data-a="lmGo">Importar en Más</button></div></section>`;
   const N=st.lmN||'10',ss=N==='all'?all:all.slice(0,+N),m=st.lmM==='to'?'to':'ca',K=uK(),U=uL();
   const shots=[];ss.forEach((s,si)=>s.shots.forEach(x=>shots.push(Object.assign({},x,{code:lmCode(x.c),s,si}))));
@@ -138,6 +144,7 @@ function lmTab(){const all=lmList(),st=S.st;
    <div class="seg trs lmcl">${seg('lmC',codes.map(c=>[c,clubLab(c)]),cl)}</div>
    ${labs.length>1?`<div class="seg trs">${seg('lmL',[['*','Todos'],...labs.map(l=>[l,l||'Completo'])],lab)}</div>`:''}
    <div class="seg">${seg('lmM',[['ca','Carry'],['to','Total']],m)}</div>
+   ${wxOn()&&lmHasWx()?`<div class="seg">${seg('lmEq',[['eq','Equalizadas'],['real','Reales']],eq?'eq':'real')}</div><p class="hint">${eq?`Distancias de un día a ${dec(wxRef().T,0)} °C y ${wxRef().el} m de altitud, para comparar sesiones con frío y con calor. Ajustes en Más → Clima y distancias.`:'Distancias tal cual las midió el launch monitor.'}</p>`:''}
    <p class="lbl">${ss.length} sesiones · del ${fdate(ss[ss.length-1].date)} al ${fdate(ss[0].date)} · ${shots.length} golpes</p></section>`;
   const v=P.map(p=>m==='to'&&p.to!=null?p.to:p.ca),la=P.map(p=>p.la||0),q=(a,p)=>lmQ(a,p);
   const kp=(l,b,s)=>`<div><small>${l}</small><b>${b}</b>${s?`<span>${s}</span>`:''}</div>`,r=x=>x==null?'–':Math.round(x*K);

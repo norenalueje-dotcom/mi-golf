@@ -7,8 +7,13 @@
 const PL_MIN=6,PL_K90=2.15/1.48;
 const PL_SRC={campo:'En el campo',prac:'Prácticas',est:'Estimado'};
 function plCourse(club){if(typeof dispShots!=='function')return[];
-  return dispShots(roundList()).filter(p=>p.club===club&&p.d0>30).map(p=>({x:p.x,y:p.d0+p.y}))}
-function plPrac(club,m){const out=[];for(const s of lmList().slice(0,20))for(const x of s.shots){if(x.l||lmCode(x.c)!==club)continue;const y=m==='ca'||x.to==null?x.ca:x.to;out.push({x:x.la||0,y})}return out}
+  const eq=typeof wxEq==='function';return dispShots(roundList()).filter(p=>p.club===club&&p.d0>30).map(p=>{const y=p.d0+p.y;return{x:p.x,y:eq?wxDay(club,wxEq(wxHoleCond(p.r,p.n),club,y)):y}})}
+/* Prácticas: cada golpe equalizado con el tiempo de su sesión y llevado a las condiciones de hoy */
+function plPrac(club,m){const out=[],eq=typeof wxEq==='function';for(const s of lmList().slice(0,20))for(const x of s.shots){if(x.l||lmCode(x.c)!==club)continue;const y=m==='ca'||x.to==null?x.ca:x.to;out.push({x:x.la||0,y:eq?wxDay(club,y*wxF(s.wx,club,x.ca)):y})}return out}
+/* Línea con el tiempo de ahora y cuánto cambia la distancia */
+function plWx(r,n){if(typeof wxToday!=='function'||!wxOn())return '';let w=wxToday();
+  if(!w){const me=myLL(),g=greenPts(r,n);wxFetchNow(me||(g&&g.c)||wxCourseLL(S.courses[r.courseId]));const R=wxRef();return `<p class="hint">Distancias de un día a ${dec(R.T,0)} °C y ${R.el} m (aún sin el tiempo de hoy).</p>`}
+  const p=wxPct(w);return `<p class="hint"><span>Hoy:</span> <span class="notr">${esc(wxTxt(w,true))}</span> · <b>${p>=0?'+':'−'}${dec(Math.abs(p))} %</b> <span>de distancia frente a ${dec(wxRef().T,0)} °C y ${wxRef().el} m; ya está en las distancias.</span></p>`}
 function plMed(P){const q=(a,p)=>{const b=a.slice().sort((x,y)=>x-y),i=(b.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return b[lo]+(b[hi]-b[lo])*(i-lo)};return{x:q(P.map(p=>p.x),.5),y:q(P.map(p=>p.y),.5)}}
 /* Estimación por hándicap: desviación lateral y de largo como porcentaje de la distancia */
 function plEst(club){const h0=S.prof&&S.prof.hi!=null?+S.prof.hi:typeof curHi==='function'?curHi(roundList()):null,hi=Math.max(-4,Math.min(36,h0!=null&&Number.isFinite(h0)?h0:18)),D=clubM(club),sx=D*(.035+.003*hi),sy=D*(.045+.003*hi);
@@ -34,13 +39,17 @@ function planInfo(r,n,g,me){if(!MAP.plan||MAP.plan.n!==n)plInit(r,n,g,me);const 
   const D=hav(P.from,P.to),M=plModel(P.club,P.src,P.m),E=M.E;
   const clubs=S.bag.filter(c=>c!=='P'&&c!=='Pt').map(c=>`<button data-a="mapPlClub" data-v="${esc(c)}" aria-pressed="${c===P.club}">${esc(clubLab(c))}</button>`).join('');
   const srcB=['campo','prac','est'].filter(k=>k==='est'||M.avail[k]>=PL_MIN).map(k=>`<button data-a="mapPlSrc" data-v="${k}" aria-pressed="${M.src===k}">${PL_SRC[k]}${k!=='est'?' ('+M.avail[k]+')':''}</button>`).join('');
-  const ctr=M.med.y,dl=ctr-D,side=Math.abs(M.med.x)<1.5?'':` y ${R(Math.abs(M.med.x))} ${U} a la ${M.med.x>0?'derecha':'izquierda'}`;
+  const en=LANG==='en',ctr=M.med.y,dl=ctr-D,cn=esc(clubLab(P.club)),mx=R(Math.abs(M.med.x));
   /* Ancho y largo del óvalo de 2 de cada 3, medidos a lo largo y a lo ancho de la línea de tiro */
   const ext=E?{x:2*Math.sqrt((E.a*Math.cos(E.ang))**2+(E.b*Math.sin(E.ang))**2),y:2*Math.sqrt((E.a*Math.sin(E.ang))**2+(E.b*Math.cos(E.ang))**2)}:null;
-  const fit=Math.abs(dl)<5?'La distancia encaja con el palo.':dl<0?`Con este palo te quedas unos <b>${R(-dl)} ${U} corta</b> del punto.`:`Con este palo te pasas unos <b>${R(dl)} ${U}</b> del punto.`;
-  return `<p>Golpe de <b>${R(D)} ${U}</b>. Con ${esc(clubLab(P.club))} tu bola suele quedar a <b>${R(ctr)} ${U}</b>${side}. ${fit}</p>
-   ${ext?`<p class="hint">Óvalo fuerte: 2 de cada 3 golpes (${R(ext.x)} × ${R(ext.y)} ${U}); claro: 9 de cada 10. ${M.src==='est'?'Estimado por tu hándicap hasta que haya golpes tuyos con ese palo.':M.src==='prac'?'Con tus prácticas (en esterilla suele salir algo más recto).':'Con tus golpes en el campo.'}</p>`:''}
-   <div class="seg mseg trs plclubs">${clubs}</div>
+  /* Frases montadas ya en el idioma de la app (llevan números y palos dentro) */
+  const side=Math.abs(M.med.x)<1.5?'':en?` and ${mx} ${U} ${M.med.x>0?'right':'left'}`:` y ${mx} ${U} a la ${M.med.x>0?'derecha':'izquierda'}`;
+  const fit=Math.abs(dl)<5?(en?'The distance suits the club.':'La distancia encaja con el palo.'):dl<0?(en?`With this club you come up about <b>${R(-dl)} ${U} short</b> of the target.`:`Con este palo te quedas unos <b>${R(-dl)} ${U} corta</b> del punto.`):(en?`With this club you go about <b>${R(dl)} ${U}</b> past the target.`:`Con este palo te pasas unos <b>${R(dl)} ${U}</b> del punto.`);
+  const head=en?`Shot of <b>${R(D)} ${U}</b>. With ${cn} your ball usually finishes at <b>${R(ctr)} ${U}</b>${side}. ${fit}`:`Golpe de <b>${R(D)} ${U}</b>. Con ${cn} tu bola suele quedar a <b>${R(ctr)} ${U}</b>${side}. ${fit}`;
+  const oval=ext?(en?`Strong oval: 2 out of 3 shots (${R(ext.x)} × ${R(ext.y)} ${U}); light: 9 out of 10.`:`Óvalo fuerte: 2 de cada 3 golpes (${R(ext.x)} × ${R(ext.y)} ${U}); claro: 9 de cada 10.`):'';
+  return `<p class="notr">${head}</p>
+   ${ext?`<p class="hint"><span class="notr">${oval}</span> <span>${M.src==='est'?'Estimado por tu hándicap hasta que haya golpes tuyos con ese palo.':M.src==='prac'?'Con tus prácticas (en esterilla suele salir algo más recto).':'Con tus golpes en el campo.'}</span></p>`:''}
+   ${plWx(r,n)}<div class="seg mseg trs plclubs">${clubs}</div>
    <div class="mrow"><div class="seg">${srcB}</div>${M.src==='prac'?`<div class="seg">${[['to','Total'],['ca','Carry']].map(([v,l])=>`<button data-a="mapPlM" data-v="${v}" aria-pressed="${P.m===v}">${l}</button>`).join('')}</div>`:''}</div>
    <div class="mrow">${me?'<button class="btn sm" data-a="mapPlMe">Pegar desde mi posición</button>':''}${teeOf(r,n)?'<button class="btn sm" data-a="mapPlTee">Desde la salida</button>':''}${P.auto?'':'<button class="btn sm" data-a="mapPlAuto">Elegir palo por la distancia</button>'}</div>
    <p class="hint">Toca el mapa para cambiar a dónde apuntas; arrastra los puntos para moverlos.</p>`}

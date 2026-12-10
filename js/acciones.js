@@ -116,6 +116,7 @@ async function importJson(file){try{const d=JSON.parse(await file.text());if(!d|
 
 function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.hole):null,i=d.i!=null?+d.i:null,s=h&&i!=null?h.shots[i]:null;
   if(/^lm[A-Z]/.test(a)&&typeof lmAct==='function'){lmAct(a,d);return}
+  if(/^wx[A-Z]/.test(a)&&typeof wxAct==='function'){wxAct(a,d);return}
   if(h&&h.done===undefined&&!r.done&&!h.putts.length&&/^(club|miss|bunk|pen|lie|kind|addShot|sc|puttQ|puttAdd|gdir|sugUse)$/.test(a))h.done=false;
   switch(a){
   case 'tab':S.view=d.v;S.pinsView=false;if(d.v==='mas'){S.mas='main';S.edit=null}render();window.scrollTo(0,0);return;

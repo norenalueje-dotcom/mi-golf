@@ -438,6 +438,7 @@ function vMas(){const cs=courseList();
   ${typeof booksCard==='function'?booksCard():''}
   <section class="card"><h2>Tu bolsa</h2><p class="lbl">Palos separados por comas, en el orden en que quieres verlos al apuntar.</p><input class="in left" id="bagIn" value="${esc(S.bag.map(clubLab).join(', '))}" aria-label="Palos"><p class="hint">Dr = driver · M3 = madera 3 · Hb4 = híbrido 4 · H7 = hierro 7 · PW = pitching · 52° = wedge de 52 grados.</p><div class="row"><button class="btn" data-a="saveBag">Guardar bolsa</button></div></section>
   ${typeof lmCard==='function'?lmCard():''}
+  ${typeof wxCard==='function'?wxCard():''}
   <section class="card"><h2>Exportar</h2><p class="lbl">CSV con punto y coma y coma decimal, listo para Excel o Power BI. La copia completa sirve para restaurar.</p>
    <div class="row"><button class="btn" data-a="exp" data-v="golpes">Golpes (CSV)</button><button class="btn" data-a="exp" data-v="hoyos">Hoyos (CSV)</button><button class="btn" data-a="exp" data-v="json">Copia completa</button><label class="btn file">Restaurar copia<input type="file" accept=".json,application/json" id="impJson"></label></div></section>
   <section class="card"><h2>Tu cuenta</h2><p class="lbl">Tus vueltas se guardan en tu cuenta privada y se sincronizan entre el móvil y el ordenador.</p><div class="row"><button class="btn" data-a="logout">Cerrar sesión</button></div></section>
