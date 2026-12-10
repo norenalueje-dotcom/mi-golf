@@ -53,7 +53,7 @@ function entDrill(o){const [c,l,b]=o.k.split('|'),i=+l,j=+b;
     {t:'Maderas e híbridos de más de 200 m hacia una zona de 30 m de ancho delante del green.',o:'10 de 15 dentro de la zona.'}][j]||{t:'',o:''};
   const from=l==='rough'?' Pégalas desde rough (o con la bola hundida en hierba alta en el campo corto).':l==='sand'?' Desde bunker de calle: bola primero y sin pasarte de palo.':l==='recovery'?' Practica también salidas por debajo de ramas hacia la calle.':'';
   return{t:tgt.t,f:from.trim(),o:tgt.o}}
-function entLi(o,k,show){const d=entDrill(o);return `<li class="ent-i"><div class="ent-h"><span class="tn">${k+1}</span><span class="tt"><b>${esc(entLab(o.k))}</b><small>${o.n} golpes${entExtra(o)?' · '+esc(entExtra(o)):''}</small></span><b class="tv ${sgCls(o.v)}">${sgn(o.v)}</b></div>
+function entLi(o,k,show){const d=entDrill(o);return `<li class="ent-i"><div class="ent-h"><span class="tn">${k+1}</span><span class="tt"><b>${esc(entLab(o.k))}</b><small>${o.n} golpes${entExtra(o)?' · '+esc(entExtra(o)).replace(/ %/g,'&nbsp;%'):''}</small></span><b class="tv ${sgCls(o.v)}">${sgn(o.v)}</b></div>
   ${show?`<p class="ent-d"><span>${esc(d.t)}</span>${d.f?' <span>'+esc(d.f)+'</span>':''}</p><p class="ent-o"><b>Objetivo:</b> ${esc(d.o)}</p>`:''}${entTrend(o)}</li>`}
 function entTab(rs){const t=S.st.ent||'hcp',E=entItems(rs,t),lab=entTargetLab(t,E.ctx);
   const ok=E.it.filter(o=>o.n>=ENT_MIN),bad=ok.filter(o=>o.v<-.05).slice(0,3),good=ok.slice().reverse().filter(o=>o.v>.05&&!bad.includes(o)).slice(0,2);
@@ -69,5 +69,5 @@ function entTab(rs){const t=S.st.ent||'hcp',E=entItems(rs,t),lab=entTargetLab(t,
    <p class="hint foot"><span>Cómo se calcula: cada golpe se compara con lo que haría ${esc(lab)} desde ese mismo sitio y distancia.</span> ${t==='pro'||E.ctx.noHi?'':'<span>Lo que pierde '+(S.prof&&S.prof.sex==='M'?'un jugador':'una jugadora')+' de ese hándicap frente '+(S.prof&&S.prof.sex==='M'?'al':'a la')+' pro sale del valor de campo y el slope de cada vuelta, repartido por áreas como en «Tu tabla» (salida 28 %, approach 40 %, juego corto 17 %, putt 15 %).</span> '}<span>Los ejercicios son orientativos: si tienes entrenador, enséñale esta lista.</span></p>`}
 /* Resumen: las 3 primeras, con enlace al plan */
 function entCard(rs){const t=S.st.ent||'hcp',E=entItems(rs,t),bad=E.it.filter(o=>o.n>=ENT_MIN&&o.v<-.05).slice(0,3);if(!bad.length)return '';
-  return `<section class="card train"><h2>Qué entrenar</h2><p class="lbl">Donde más golpes pierdes por vuelta frente a ${esc(entTargetLab(t,E.ctx))}.</p><ol class="tl">${bad.map((o,k)=>entLi(o,k,false)).join('')}</ol>
+  return `<section class="card train"><h2>Qué entrenar</h2><p class="lbl">Donde más golpes pierdes por vuelta frente a ${esc(entTargetLab(t,E.ctx))}.</p><ol class="tl ent-l">${bad.map((o,k)=>entLi(o,k,false)).join('')}</ol>
    <button class="btn ghost" data-a="stTab" data-v="ent">Ver ejercicios y todas las situaciones ›</button></section>`}
