@@ -27,12 +27,15 @@ function diTab(){const d=diSt(),w=diCond(),R=wxRef(),K=uK(),U=uL(),r=v=>v==null?
   const p7=(1/wxF(w,'7',130)-1)*100,B=wxBody(),out=B.use&&(w.T<B.Tmin-3||w.T>B.Tmax+3);
   const head=d.m==='ref'?`<p class="lbl">Condiciones de referencia: <b>${dec(R.T,0)} °C</b> y <b>${R.el} m</b> de altitud.</p>`
     :`<p class="lbl"><span class="notr">${esc(wxTxt(w,true))}</span>${w.name?` · <span class="notr">${esc(w.name)}</span>`:''}</p><p class="lbl"><span>Frente a la referencia la bola vuela</span> <b class="${p7>=0?'pos':'neg'}">${p7>=0?'+':'−'}${dec(Math.abs(p7))} %</b> <span>(hierro 7).</span></p>`;
-  const anyCp=codes.some(c=>D[c].cp.length>=3),anyPr=codes.some(c=>D[c].ca.length>=5);
-  const rows=codes.map(c=>{const o=D[c],pr=o.ca.length>=5,ca=pr?diMed(o.ca):null,to=pr&&o.to.length>=5?diMed(o.to):null,cp=o.cp.length>=3?diMed(o.cp):null;
-    const cw=diAt(w,c,ca),tw=to!=null?to*cw/ca:null,pw=diAt(w,c,cp),lo=pr?diAt(w,c,lmQ(o.ca,.25)):null,hi=pr?diAt(w,c,lmQ(o.ca,.75)):null,dl=d.m==='ref'?null:cw!=null?cw-ca:pw!=null?pw-cp:null;
-    return `<tr><td><b>${esc(clubLab(c))}</b></td>${anyPr?`<td><b>${r(cw)}</b>${lo!=null?`<small class="dsub">${r(lo)}–${r(hi)}</small>`:''}</td><td>${r(tw)}</td>`:''}${anyCp?`<td>${r(pw)}</td>`:''}${d.m==='ref'?'':`<td class="${dl==null?'':dl>=.5?'pos':dl<=-.5?'neg':''}">${diDl(dl,r)}</td>`}</tr>`}).join('');
-  const tab=`<section class="card"><h2>Tus distancias</h2>${head}<div class="scroll"><table class="st dit"><thead><tr><th>Palo</th>${anyPr?'<th>Carry</th><th>Total</th>':''}${anyCp?'<th>Campo</th>':''}${d.m==='ref'?'':'<th>Dif.</th>'}</tr></thead><tbody>${rows}</tbody></table></div>
-   <p class="hint">${anyPr?`<span>Carry y total: tu mediana en las prácticas (últimas 20 sesiones, golpes completos); debajo, entre qué distancias cae la mitad de los golpes.</span> `:''}${anyCp?'<span>Campo: lo que recorre la bola en tus vueltas, con el bote.</span> ':''}${d.m==='ref'?'':'<span>Dif.: metros de más o de menos frente a la referencia.</span> '}<span>En ${U}.</span></p>
+  const anyCp=codes.some(c=>D[c].cp.length>=3),anyPr=codes.some(c=>D[c].ca.length>=5),mm=S.st.diR==='abs'?'abs':'hab',mt=S.st.diV==='to'?'to':'ca';
+  /* Mínimo y máximo: «habitual» = sin el 10 % más corto ni el 10 % más largo (quita topadas y golpes raros); «absoluto» = el peor y el mejor golpe */
+  const lo=a=>mm==='abs'?Math.min(...a):lmQ(a,.1),hi=a=>mm==='abs'?Math.max(...a):lmQ(a,.9);
+  const rows=codes.map(c=>{const o=D[c],A=mt==='to'&&o.to.length>=5?o.to:o.ca,pr=A.length>=5,md=pr?diMed(A):null,cp=o.cp.length>=3?diMed(o.cp):null;
+    const k=pr?diAt(w,c,md)/md:null,mw=pr?md*k:null,lw=pr?lo(A)*k:null,hw=pr?hi(A)*k:null,pw=diAt(w,c,cp),dl=d.m==='ref'?null:mw!=null?mw-md:pw!=null?pw-cp:null;
+    return `<tr><td><b>${esc(clubLab(c))}</b></td>${anyPr?`<td>${r(lw)}</td><td><b>${r(mw)}</b></td><td>${r(hw)}</td>`:''}${anyCp?`<td>${r(pw)}</td>`:''}${d.m==='ref'?'':`<td class="${dl==null?'':dl>=.5?'pos':dl<=-.5?'neg':''}">${diDl(dl,r)}</td>`}</tr>`}).join('');
+  const opts=anyPr?`<div class="row dopt"><div class="seg">${seg('diV',[['ca','Carry'],['to','Total']],mt)}</div><div class="seg">${seg('diR',[['hab','Habitual'],['abs','Absoluto']],mm)}</div></div>`:'';
+  const tab=`<section class="card"><h2>Tus distancias</h2>${head}${opts}<div class="scroll"><table class="st dit"><thead><tr><th>Palo</th>${anyPr?'<th>Mín.</th><th>Mediana</th><th>Máx.</th>':''}${anyCp?'<th>Campo</th>':''}${d.m==='ref'?'':'<th>Dif.</th>'}</tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="hint">${anyPr?`<span>${mt==='to'?'Total':'Carry'} en tus prácticas (últimas 20 sesiones, golpes completos).</span> <span>${mm==='abs'?'Mín. y máx.: tu golpe más corto y el más largo, incluidas topadas y golpes raros.':'Mín. y máx. habituales: 8 de cada 10 golpes caen entre los dos (sin el 10 % más corto ni el 10 % más largo).'}</span> `:''}${anyCp?'<span>Campo: lo que recorre la bola en tus vueltas, con el bote.</span> ':''}${d.m==='ref'?'':'<span>Dif.: metros de más o de menos (mediana) frente a la referencia.</span> '}<span>En ${U}.</span></p>
    ${out?`<p class="note">A ${dec(w.T,0)} °C estás fuera de las temperaturas de tus prácticas (${dec(B.Tmin,0)}–${dec(B.Tmax,0)} °C): el efecto en tu swing se calcula como mucho hasta ${dec(w.T<B.Tmin?B.Tmin-3:B.Tmax+3,0)} °C.</p>`:''}</section>`;
   /* Wedges con objetivo de metros (golpes parciales: solo cambia el aire) */
   const pr=[];for(const c of S.bag)if(D[c])for(const l in D[c].pt)if(D[c].pt[l].length>=5)pr.push({c,l,v:diMed(D[c].pt[l])});
@@ -72,6 +75,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
   if(k==='T'||k==='el'){if(v===''||!Number.isFinite(+v))delete d[k];else d[k]=+v;diSave();render();return}
   if(k==='date')d.date=v||todayIso();else if(k==='h')d.h=+v;diSave();if(d.ll)diGo();else render()});
 function diAct(a,dt){const d=diSt();
+  if(a==='diV'||a==='diR'){S.st[a]=dt.v;render();return}
   if(a==='diM'){d.m=dt.v;S.diErr='';if(d.m==='site'&&d.ll&&!(d.w&&d.w.m==='site'))setTimeout(diGo,30)}
   else if(a==='diNow'){if(d.w&&d.w.m==='now')delete d.w;diNow()}
   else if(a==='diPick'){const p=(S.diRes||[])[+dt.v];if(!p)return;d.ll=[p.latitude,p.longitude];d.elv=p.elevation!=null?Math.round(p.elevation):null;d.name=p.name+(p.admin1?' ('+p.admin1+')':'');S.diRes=[];diGo()}

@@ -459,3 +459,4 @@ li.lms{display:flex;justify-content:space-between;align-items:center;gap:10px;pa
 table.dit td,table.dit th{text-align:right}table.dit td:first-child,table.dit th:first-child{text-align:left}table.dit td small.dsub{display:block;font-size:11px;color:var(--mut);font-weight:400}
 .dform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.dres{list-style:none;margin:6px 0;padding:0}.dres li{border-bottom:1px solid var(--line,#e5e7e3)}.dres .lnk{text-align:left;width:100%;padding:8px 2px;text-decoration:none}.dres small{color:var(--mut);font-weight:400}
 .dcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dopt{gap:8px;margin:6px 0 4px;flex-wrap:wrap}
