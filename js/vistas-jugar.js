@@ -80,7 +80,7 @@ function vHole(r){
    <div class="holes">${r.list.map(k=>holeChip(r,k)).join('')}</div>
    ${syncLine()}</header>
   <div class="hb"><button class="hb-g" data-a="${r.simple?'simpleOff':'pins'}" aria-label="${r.simple?'Pasar a modo completo para apuntar la bandera':'Abrir el plan: banderas y objetivos'}"><svg id="hbGreen" class="green" viewBox="0 -6 120 154" aria-hidden="true">${greenSvg(h.pin,true)}</svg><small id="hbPin">${r.simple?'modo simple':esc(pinTxt(h.pin)||'sin bandera')}</small></button>
-   <div class="hb-t"><p class="hb-1"><b class="hn">Hoyo ${n}</b> Par <b>${esc(info.par)}</b>${info.m?` · ${esc(info.m)} m`:''}${info.hcp?` · Hcp ${esc(info.hcp)}`:''}</p>
+   <div class="hb-t"><p class="hb-1"><b class="hn">Hoyo ${n}</b> Par <b>${esc(info.par)}</b>${info.m?` · ${esc(info.m)} m`:''}${info.hcp?` · Hcp ${esc(info.hcp)}`:''}</p>${(()=>{const nm=(((S.courses[r.courseId]||{}).holes||[])[n-1]||{}).name;return nm?`<p class="hb-nm notr">${esc(nm)}</p>`:''})()}
     <p class="hb-2">${h.obj!=null?`Objetivo <b class="ob">${esc(h.obj)}</b>`:r.simple?'':'<span class="mut">Sin objetivo</span>'}${st>0?` · <span class="rec">recibes ${st}</span>`:st<0?` · <span class="rec">das ${-st}</span>`:''}${windTxt(h.wind)?` · viento ${esc(windTxt(h.wind))}`:''}</p>
     ${h.plan?`<p class="hb-3">${esc(h.plan)}</p>`:''}${typeof wxLine==='function'?wxLine(r,n):''}</div>
    <div class="hb-r" id="tot">${totBar(roundTot(r))}</div>${gpsStrip(r,n)}</div>

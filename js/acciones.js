@@ -14,7 +14,7 @@ const firstOpen=r=>r.list.find(n=>!holeDone(r,n))||r.list[r.list.length-1];
 function newCourseState(){return{id:uid(),isNew:true,name:'',n:18,holes:[],tees:[{name:'Amarillas',m:[],rating:{}},{name:'Rojas',m:[],rating:{}}],busy:false,msg:''}}
 function saveCourse(){const E=S.edit;const name=String(E.name||'').trim();if(!name){toast('Ponle nombre al campo');return}
   const N=E.n===9?9:18;
-  const holes=range(1,N).map(n=>{const h=E.holes[n-1]||{};return{par:num(h.par)||4,hcp:num(h.hcp)}});
+  const oh=(S.courses[E.id]||{}).holes||[];const holes=range(1,N).map(n=>{const h=E.holes[n-1]||{},o={par:num(h.par)||4,hcp:num(h.hcp)},nm=h.name||(oh[n-1]||{}).name;if(nm)o.name=String(nm).slice(0,40);return o});
   const rat=t=>{const o={};for(const x of ['F','M']){const r=(t.rating||{})[x]||{},vc=num(r.vc),vs=num(r.vs);if(vc!=null&&vs!=null)o[x]={vc,vs:Math.round(vs)}}return o};
   const tees=E.tees.filter(t=>String(t.name||'').trim()).map(t=>({name:String(t.name).trim().slice(0,30),...(/^#[0-9a-f]{6}$/i.test(t.col||'')?{col:t.col}:{}),m:range(1,N).map(n=>num((t.m||[])[n-1])),rating:rat(t)}));
   const old=S.courses[E.id]||{};S.courses[E.id]={id:E.id,name:name.slice(0,60),club:old.club||'',source:old.source||'',url:old.url||'',...(old.rfeg?{rfeg:old.rfeg}:{}),...(old.ownerName?{ownerName:old.ownerName}:{}),n:N,holes,tees,...(old.gps?{gps:old.gps}:{}),...(old.loc?{loc:old.loc}:{}),...(old.fixV?{fixV:old.fixV}:{}),updatedAt:Date.now(),_dirty:true};
