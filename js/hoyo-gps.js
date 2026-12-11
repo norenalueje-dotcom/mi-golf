@@ -91,6 +91,8 @@ function hgDrawMedir(r,n,g,me){const st=hgState(r,n,g,me);if(!st)return false;co
 /* ---------- Textos del panel ---------- */
 function hgInfoMedir(r,n,g,me){const st=hgState(r,n,g,me);if(!st)return null;const{O,F,T,lp,auto}=st,c=courseOf(r),pin=!!pinLL(r,n);
   let s='';
+  {const ti=O.me?null:teeInfo(r,n),nm=ti&&(ti.name||(ti.k==='mirror'||ti.k==='est'?teeName(r):null)),T0=((c&&c.tees)||[]).find(t=>t.name===nm);
+   s+=`<p class="hgfrom">${O.me?'<span>Desde tu posición</span>':nm?`<i style="background:${T0?teeCol(T0):'#888'}"></i><span>Desde las barras</span> <b class="notr">${esc(nm)}</b>`:'<span>Desde la salida</span>'}${!O.me&&!myLL()?' <span class="mut">· en el campo, activa el GPS y se mide desde donde estés</span>':''}</p>`}
   if(T)s+=`<p><span>${O.me?'Hasta el punto':'De la salida al punto'}:</span> <b>${m0(hav(O.ll,T))} m</b> · <span>${pin?'Del punto a la bandera':'Del punto al centro'}:</span> <b>${m0(hav(T,F))} m</b> <button class="link inl" data-a="mapMeasOff">Quitar</button></p>`;
   else s+=`<p><span>${O.me?(pin?'Hasta la bandera':'Hasta el centro'):(pin?'De la salida a la bandera':'De la salida al centro')}:</span> <b>${m0(st.D)} m</b></p>`;
   if(lp){const ws=HG_W.filter(x=>S.bag.includes(x));
