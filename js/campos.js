@@ -71,7 +71,7 @@ function vRfeg(){const R=rfState(),D=R.data;
   if(D){const multi=D.courses.length>1;
     return head+`<section class="card"><h2>${esc(D.title||'Club')}</h2><p class="lbl">${multi?'Este club tiene varios recorridos. Añade el que vayas a jugar.':'Datos de la tarjeta oficial: par, hándicap de cada hoyo, metros y valoración de cada barra.'}</p>
      <ul class="rfl">${D.courses.map((C,k)=>{const c=rfegCourse(D,k),same=S.courses[c.id]||sameCourse(D.slug,C.name,D.title),par=c.holes.reduce((a,h)=>a+(+h.par||0),0);
-      return `<li><div class="ri-c"><b>${esc(C.name)}</b><small>${c.n} hoyos · par ${par} · ${esc(c.tees.map(t=>t.name).join(', ')||'sin barras')}</small><span class="tees">${c.tees.map(t=>`<i style="background:${teeColor(t.name)}"></i>`).join('')}</span></div>
+      return `<li><div class="ri-c"><b>${esc(C.name)}</b><small>${c.n} hoyos · par ${par} · ${esc(c.tees.map(t=>t.name).join(', ')||'sin barras')}</small><span class="tees">${c.tees.map(t=>`<i style="background:${teeCol(t)}"></i>`).join('')}</span></div>
        ${same?`<p class="note">Ya está en la app como <b>${esc(same.name)}</b>.</p><div class="row"><button class="btn pri sm" data-a="cpRfUse" data-id="${esc(same.id)}">Usar «${esc(same.name)}»</button><button class="btn sm" data-a="cpRfUpd" data-k="${k}" data-id="${esc(same.id)}">Poner los datos de la RFEG</button>${same.id!==c.id?`<button class="btn sm ghost" data-a="cpRfAdd" data-k="${k}">Añadir aparte</button>`:''}</div>`
         :`<div class="row"><button class="btn pri sm" data-a="cpRfAdd" data-k="${k}">Añadir</button></div>`}</li>`}).join('')}</ul>
      <p class="hint">Los greenes no vienen en la RFEG: márcalos una vez en el mapa del hoyo y servirán para todas las cuentas.</p>

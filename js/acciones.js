@@ -16,13 +16,13 @@ function saveCourse(){const E=S.edit;const name=String(E.name||'').trim();if(!na
   const N=E.n===9?9:18;
   const holes=range(1,N).map(n=>{const h=E.holes[n-1]||{};return{par:num(h.par)||4,hcp:num(h.hcp)}});
   const rat=t=>{const o={};for(const x of ['F','M']){const r=(t.rating||{})[x]||{},vc=num(r.vc),vs=num(r.vs);if(vc!=null&&vs!=null)o[x]={vc,vs:Math.round(vs)}}return o};
-  const tees=E.tees.filter(t=>String(t.name||'').trim()).map(t=>({name:String(t.name).trim().slice(0,30),m:range(1,N).map(n=>num((t.m||[])[n-1])),rating:rat(t)}));
+  const tees=E.tees.filter(t=>String(t.name||'').trim()).map(t=>({name:String(t.name).trim().slice(0,30),...(/^#[0-9a-f]{6}$/i.test(t.col||'')?{col:t.col}:{}),m:range(1,N).map(n=>num((t.m||[])[n-1])),rating:rat(t)}));
   const old=S.courses[E.id]||{};S.courses[E.id]={id:E.id,name:name.slice(0,60),club:old.club||'',source:old.source||'',url:old.url||'',...(old.rfeg?{rfeg:old.rfeg}:{}),...(old.ownerName?{ownerName:old.ownerName}:{}),n:N,holes,tees,...(old.gps?{gps:old.gps}:{}),...(old.loc?{loc:old.loc}:{}),...(old.fixV?{fixV:old.fixV}:{}),updatedAt:Date.now(),_dirty:true};
   queueSave('courses',E.id,60);if(E.isNew)S.nr.course=E.id;S.edit=null;S.mas='main';toast('Campo guardado');render()}
 function setEdit(path,val){const E=S.edit;if(!E)return;const p=path.split('.');
   if(p[0]==='name')E.name=val;
   else if(p[0]==='hole'){const i=+p[1];E.holes[i]=E.holes[i]||{};E.holes[i][p[2]]=val}
-  else if(p[0]==='tee'){const t=E.tees[+p[1]];if(!t)return;if(p[2]==='name')t.name=val;else if(p[2]==='r'){t.rating=t.rating||{};t.rating[p[3]]=t.rating[p[3]]||{};t.rating[p[3]][p[4]]=val}else{t.m=t.m||[];const v=num(val);t.m[+p[3]]=v==null?val:uOut(v)}}}
+  else if(p[0]==='tee'){const t=E.tees[+p[1]];if(!t)return;if(p[2]==='name'){t.name=val;const dot=document.querySelector('[data-a="teeColPick"][data-i="'+p[1]+'"]');if(dot)dot.style.background=teeCol(t)}else if(p[2]==='r'){t.rating=t.rating||{};t.rating[p[3]]=t.rating[p[3]]||{};t.rating[p[3]][p[4]]=val}else{t.m=t.m||[];const v=num(val);t.m[+p[3]]=v==null?val:uOut(v)}}}
 function setField(path,val){const r=S.rounds[S.playId];if(!r)return;const h=ensureHole(r,S.hole),p=path.split('.');
   if(p[0]==='pin')h.pin[p[1]]=uOut(num(val));
   else if(p[0]==='shot'){const s=h.shots[+p[1]];if(!s)return;s[p[2]]=uOut(num(val))}
@@ -182,7 +182,9 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'cancelEdit':S.edit=null;S.mas='main';break;
   case 'setN':S.edit.n=+d.v;break;
   case 'addTee':S.edit.tees.push({name:'',m:[],rating:{}});break;
-  case 'delTee':S.edit.tees.splice(i,1);break;
+  case 'delTee':S.edit.tees.splice(i,1);S.edit.colPick=null;break;
+  case 'teeColPick':S.edit.colPick=S.edit.colPick===i?null:i;break;
+  case 'teeColSet':{const t=S.edit.tees[i];if(t){if(d.v)t.col=d.v;else delete t.col}S.edit.colPick=null;break}
   case 'saveCourse':saveCourse();return;
   case 'saveBag':{const el=document.getElementById('bagIn');const b=[...new Set(String(el&&el.value||'').split(',').map(clubCode).filter(Boolean))].slice(0,24);if(!b.length){toast('Pon al menos un palo');return}S.bag=b;S.bagAt=Date.now();queueSave('settings','main',60);toast('Bolsa guardada');break}
   case 'exp':exportData(d.v);return;

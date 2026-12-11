@@ -62,6 +62,10 @@ const LIE_IC={
 const lieIc=(k,t)=>LIE_IC[k]?`<i class="lic" role="img" aria-label="${esc(t||k)}">${LIE_IC[k]}</i>`:'';
 const DEFAULT_BAG=['Dr','M3','M5','H4','5','6','7','8','9','PW','50','54','58'];
 const TEE_COL=[['blanc','#f2f2ee'],['amar','#f2c200'],['azul','#2563eb'],['roj','#d6332b'],['negr','#222222'],['verd','#1f8f4e'],['naranj','#f28c1b'],['plat','#b8bcc2'],['dorad','#c9a227'],['gris','#8a8f94']];
+/* Colores para elegir a mano (además de los de TEE_COL) */
+const TEE_PICK=[['Blancas','#f2f2ee'],['Amarillas','#f2c200'],['Azules','#2563eb'],['Rojas','#d6332b'],['Negras','#222222'],['Verdes','#1f8f4e'],['Naranjas','#f28c1b'],['Moradas','#7c3aed'],['Rosas','#e85d9c'],['Doradas','#c9a227'],['Plateadas','#b8bcc2'],['Grises','#8a8f94']];
+/* Color de unas barras: el que elegiste o, si no, el que sale de su nombre */
+const teeCol=t=>t&&/^#[0-9a-f]{6}$/i.test(t.col||'')?t.col:teeColor(t&&t.name);
 const teeColor=n=>{const s=String(n||'').toLowerCase();const f=TEE_COL.find(([k])=>s.includes(k));return f?f[1]:'#9aa59e'};
 const BUCK_A=[[0,50,'< 50 m'],[50,75,'50–75 m'],[75,100,'75–100 m'],[100,125,'100–125 m'],[125,150,'125–150 m'],[150,175,'150–175 m'],[175,1e9,'175+ m']];
 const BUCK_P=[[0,1,'< 1 '+MG],[1,2,'1–2 '+MG],[2,3,'2–3 '+MG],[3,5,'3–5 '+MG],[5,8,'5–8 '+MG],[8,12,'8–12 '+MG],[12,1e9,'12+ '+MG]];
