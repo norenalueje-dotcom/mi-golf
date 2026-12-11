@@ -82,3 +82,10 @@ function diAct(a,dt){const d=diSt();
   else if(a==='diPick'){const p=(S.diRes||[])[+dt.v];if(!p)return;d.ll=[p.latitude,p.longitude];d.elv=p.elevation!=null?Math.round(p.elevation):null;d.name=p.name+(p.admin1?' ('+p.admin1+')':'');S.diRes=[];diGo()}
   else if(a==='diCourse'){const c=S.courses[dt.v],ll=wxCourseLL(c);if(!ll)return;d.ll=ll;d.elv=null;d.name=c.name;S.diRes=[];diGo()}
   else if(a==='diGo')diGo();else return;diSave();render()}
+
+/* Distancia completa de un palo en tus prácticas: mediana del total (o del carry), equalizada, últimas 20 sesiones, con al menos 10 golpes */
+let _lmF=null,_lmFt=0;
+function lmFull(c){if(!_lmF||Date.now()-_lmFt>60000){_lmF={};_lmFt=Date.now();const A={};
+    if(typeof lmList==='function')for(const s0 of lmList().slice(0,20)){const s=lmEqSess(s0);for(const x of s.shots){if(x.l)continue;const k=lmCode(x.c),v=x.to!=null?x.to:x.ca;if(v>5)(A[k]=A[k]||[]).push(v)}}
+    for(const k in A)if(A[k].length>=10)_lmF[k]=lmQ(A[k],.5)}
+  return _lmF[c]!=null?_lmF[c]:null}

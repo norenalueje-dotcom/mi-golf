@@ -70,15 +70,17 @@ function shotLenX(h,i){const L=shotLen(h,i);if(L!=null)return{m:L,est:false};con
 /* Out: por dónde se fue, aproximado. Desde donde pegaste, en la dirección del hoyo girada según el fallo, a la distancia típica del palo. */
 const CLUB_M={Dr:200,M3:180,M5:170,M7:160,H3:165,H4:160,H5:150,'4':150,'5':145,'6':140,'7':130,'8':120,'9':110,PW:100,'48':90,'50':85,'52':80,'54':70,'56':65,'58':55,'60':50};
 /* Distancia típica del palo hoy: tu mediana equalizada (o la de la tabla) llevada a las condiciones de ahora */
-function clubM(c){const A=typeof analyzeReal==='function'?analyzeReal():null;const v=A&&A[c];const d=v||CLUB_M[c]||150;return typeof wxDay==='function'?wxDay(c,d):d}
+/* Primero tus prácticas con launch monitor (solo golpes completos, medidos por radar); si no hay, tus golpes en el campo
+   (al menos 5; ahí se mezclan golpes parciales y alguno mal apuntado); si no, la tabla general. */
+function clubM(c){const P=typeof lmFull==='function'?lmFull(c):null,A=P==null&&typeof analyzeReal==='function'?analyzeReal():null;const d=P||A&&A[c]||CLUB_M[c]||150;return typeof wxDay==='function'?wxDay(c,d):d}
 let _realC=null,_realT=0;function analyzeReal(){if(Date.now()-_realT<60000&&_realC)return _realC;const m={};
   for(const r of Object.values(S.rounds))for(const n of (r.list||[])){const h=r.holes[n];if(!h)continue;h.shots.forEach((x,i)=>{if(!x.club)return;const L=shotLen(h,i);if(L!=null&&L>20)(m[x.club]=m[x.club]||[]).push(typeof wxEq==='function'?wxEq(wxHoleCond(r,n),x.club,L):L)})}
-  const out={};for(const k in m){const a=m[k].sort((p,q)=>p-q);out[k]=a[Math.floor(a.length/2)]}_realC=out;_realT=Date.now();return out}
+  const out={};for(const k in m){if(m[k].length<5)continue;const a=m[k].sort((p,q)=>p-q);out[k]=a[Math.floor(a.length/2)]}_realC=out;_realT=Date.now();return out}
 function obPoint(r,n,i){const h=r.holes[n],s=h&&h.shots[i];if(!s||!s.at||!s.pen||s.penT!=='ob')return null;const g=greenPts(r,n);if(!g||!g.c)return null;
   const off={N:0,NE:20,E:30,SE:40,S:0,SW:-40,W:-30,NW:-20,O:0,F:0}[s.miss]||0,lenF={N:1.1,S:.7,SE:.8,SW:.8}[s.miss]||1;
   const b=(brg(s.at,g.c)+off)*Math.PI/180,L=Math.min(hav(s.at,g.c)+40,clubM(s.club)*lenF);return fromXY(s.at,Math.sin(b)*L,Math.cos(b)*L)}
 function placeShot(r,n,ll,acc){const h=ensureHole(r,n),i=shotTarget(h);if(i===h.shots.length)h.shots.push({});const s=h.shots[i];
-  if(i===0&&(acc==null||acc<=12)){const g=greenPts(r,n);if(!g||!g.t)setGreenPt(r,n,'t',ll)}
+  if(i===0&&(acc==null||acc<=12)){const t=teeInfo(r,n);if(!t||t.k!=='own'&&t.k!=='old')setTeePt(r,n,teeName(r),ll)}
   s.at=[+ll[0].toFixed(6),+ll[1].toFixed(6)];if(acc!=null)s.acc=Math.round(acc);else delete s.acc;
   const d=gpsDist(r,n,s.at);if(d){if(d.f!=null)s.e=Math.max(0,Math.round(d.f));s.b=Math.max(0,Math.round(d.p!=null?d.p:d.c));s.showD=true}
   touch(r);const prev=i>0?shotLen(h,i-1):null;
@@ -157,7 +159,26 @@ function mapFolBtn(){const b=document.getElementById('mapFol');if(b)b.hidden=MAP
 function brg(a,b){const t=Math.PI/180,y=Math.sin((b[1]-a[1])*t)*Math.cos(b[0]*t),x=Math.cos(a[0]*t)*Math.sin(b[0]*t)-Math.sin(a[0]*t)*Math.cos(b[0]*t)*Math.cos((b[1]-a[1])*t);return(Math.atan2(y,x)/t+360)%360}
 /* Hacia dónde se juega el hoyo: desde donde estás (en el campo), desde la salida marcada o desde el green anterior si cuadra con el largo del hoyo */
 /* Salida: la que marques en el mapa o, si no, la que viene de serie en la guía del campo */
-function teeOf(r,n){const g=greenPts(r,n),G=guideOf(r);return g&&g.t||G&&G.t&&G.t[n]||null}
+/* Salidas: cada hoyo guarda una por barras en gps[n].tt = {Amarillas:[lat,lon], Rojas:[…]} (gps[n].t = salida antigua sin barras).
+   La que vale es la de las barras de la vuelta; si no está marcada: la antigua, la de otras barras, la del mismo hoyo de la
+   primera vuelta (campos de 9 hoyos jugados dos veces, si los metros de la tarjeta coinciden) o, como último recurso, una
+   estimada a los metros de la tarjeta desde el green, en la línea que viene del green anterior. */
+function teeName(r){const c=courseOf(r),T=(c&&c.tees)||[];if(r&&r.tee&&T.some(t=>t.name===r.tee))return r.tee;const own=T.find(t=>typeof teeRating==='function'&&teeRating(t,S.prof.sex));return(own||T[0]||{}).name||null}
+function teeMeters(r,n,name){const c=courseOf(r),t=((c&&c.tees)||[]).find(x=>x.name===name);const v=t&&Array.isArray(t.m)?t.m[n-1]:null;return v!=null?+v:(r.info&&(r.info[n-1]||{}).m)||null}
+function teeInfo(r,n){const c=courseOf(r),gp=(c&&c.gps)||{},g=gp[n]||{},nm=teeName(r),G=guideOf(r);
+  if(g.tt&&nm&&g.tt[nm])return{ll:g.tt[nm],k:'own',name:nm};if(g.t)return{ll:g.t,k:'old'};if(G&&G.t&&G.t[n])return{ll:G.t[n],k:'guide'};
+  if(g.tt){const o=Object.keys(g.tt)[0];if(o)return{ll:g.tt[o],k:'other',name:o}}
+  if(same9(c)&&n>9){const m=gp[n-9]||{},ll=(m.tt&&nm&&m.tt[nm])||m.t;const a=teeMeters(r,n,nm),b=teeMeters(r,n-9,nm);if(ll&&a&&b&&Math.abs(a-b)<=5)return{ll,k:'mirror'}}
+  const gc=greenPts(r,n),pg=greenPts(r,n-1),len=teeMeters(r,n,nm);
+  if(gc&&gc.c&&pg&&pg.c&&len){const d=hav(pg.c,gc.c);if(d>len*.6&&d<len*1.35){const v=toXY(gc.c,pg.c),L=Math.hypot(v[0],v[1])||1;return{ll:fromXY(gc.c,v[0]/L*len,v[1]/L*len),k:'est'}}}
+  return null}
+function teeOf(r,n){const t=teeInfo(r,n);return t?t.ll:null}
+/* Guarda la salida de unas barras (sin barras en el campo: la salida antigua) */
+function setTeePt(r,n,name,ll){const c=courseOf(r);if(!c)return;if(!name||!((c.tees||[]).some(t=>t.name===name))){setGreenPt(r,n,'t',ll);return}
+  c.gps=c.gps&&typeof c.gps==='object'?c.gps:{};const g=c.gps[n]=c.gps[n]||{};g.tt=g.tt||{};
+  if(ll)g.tt[name]=[+ll[0].toFixed(6),+ll[1].toFixed(6)];else delete g.tt[name];if(!Object.keys(g.tt).length)delete g.tt;
+  if(ll&&g.t&&!g.tt)delete g.t;if(!Object.keys(g).length)delete c.gps[n];c.updatedAt=Date.now();c._dirty=true;queueSave('courses',c.id,300)}
+const mapTeeSel=r=>MAP.teeSel&&((courseOf(r)||{}).tees||[]).some(t=>t.name===MAP.teeSel)?MAP.teeSel:teeName(r);
 /* Hacia dónde se juega el hoyo. Base: de la salida al green (o desde el green anterior si cuadra con el largo del hoyo).
    En el campo, en cuanto estás por delante de la salida, se orienta desde donde estás. */
 function holeDir(r,n){const g=greenPts(r,n)||{},me=myLL();if(!g.c)return null;
@@ -205,6 +226,7 @@ function mapTap(ll){const r=mapR();if(!r)return;
   if(MAP.mode==='plan'){if(typeof planTap==='function')planTap(ll);return}
   if(MAP.mode==='obs'){if(typeof hgTap==='function')hgTap(ll);return}
   if(MAP.mode==='medir'){MAP.meas=ll;mapPaint();return}
+  if(MAP.mode==='t'){setTeePt(r,MAP.n,mapTeeSel(r),ll);toast('Salida guardada');mapPaint();return}
   setGreenPt(r,MAP.n,MAP.mode,ll);
   if(MAP.mode==='c'){const n=MAP.n;MAP.hull=null;MAP.prop=null;toast('Centro guardado');
     greenWand(r,n,ll).then(W=>{if(W.err||!MAP.open||MAP.n!==n)return;MAP.hull={n,pts:W.hull};MAP.prop={n,W};mapPaint()}).catch(()=>{})}
@@ -222,7 +244,7 @@ function mapPaint(){if(MAP.dragging)return;const r=mapR();if(!r||!MAP.open)retur
   set('mapTitle','Hoyo '+n+' · Par '+((r.info[n-1]||{}).par||4));
   const d=g.c?gpsDist(r,n):null;
   set('mapDist',d?distBoxes(d,g,Date.now()-GPS.pos.t>30000)+(n===S.hole&&!MAP.r?shotRow(r,n,d):''):'');
-  set('mapSeg',[['medir','Medir'],['plan','Golpe'],['obs','Obstáculos'],['t','Salida'],['c','Centro'],['f','Entrada'],['b','Fondo']].map(([v,l])=>`<button data-a="mapMode" data-v="${v}" aria-pressed="${MAP.mode===v}">${l}${v!=='medir'&&v!=='plan'&&v!=='obs'&&g[v]?' ✓':''}</button>`).join(''));
+  set('mapSeg',[['medir','Medir'],['plan','Golpe'],['obs','Obstáculos'],['t','Salida'],['c','Centro'],['f','Entrada'],['b','Fondo']].map(([v,l])=>`<button data-a="mapMode" data-v="${v}" aria-pressed="${MAP.mode===v}">${l}${v!=='medir'&&v!=='plan'&&v!=='obs'&&(v==='t'?(()=>{const ti=teeInfo(r,n);return ti&&(ti.k==='own'||ti.k==='old')})():g[v])?' ✓':''}</button>`).join(''));
   let info='';
   if(MAP.mode==='plan')info=typeof planInfo==='function'?planInfo(r,n,g,me):'';
   else if(MAP.mode==='medir'&&typeof hgInfoMedir==='function'&&hgInfoMedir(r,n,g,me)!=null)info=hgInfoMedir(r,n,g,me);
@@ -231,6 +253,11 @@ function mapPaint(){if(MAP.dragging)return;const r=mapR();if(!r||!MAP.open)retur
     if(MAP.meas){const toC=g.c?hav(MAP.meas,g.c):null,fromMe=me?hav(me,MAP.meas):null;
       info=`<p>${fromMe!=null?`Hasta el punto: <b>${m0(fromMe)} m</b>`:''}${fromMe!=null&&toC!=null?' · ':''}${toC!=null?`Del punto al centro: <b>${m0(toC)} m</b>`:''} <button class="link inl" data-a="mapMeasOff">Quitar</button></p><div class="mrow"${MAP.r?' hidden':''}><button class="btn sm" data-a="mapShotHere">Poner aquí ${(()=>{const hh=r.holes[n]||{shots:[]},k=shotTarget(hh);return k===0?'la salida':'el golpe '+(k+1)})()}</button></div>`}
     else info=`<p class="hint">${g.c?'Toca un punto del mapa (una calle, un búnker…) para ver cuánto hay hasta él y de él al green.':'Este green no está marcado: elige «Centro» y tócalo en el mapa.'}</p>`}
+  else if(MAP.mode==='t'&&((courseOf(r)||{}).tees||[]).length){const c0=courseOf(r),own=(c0.gps&&c0.gps[n])||{},sel=mapTeeSel(r),ti=teeInfo(r,n);
+    info=`<p>¿De qué barras es la salida que marcas?</p><div class="tsel" role="group" aria-label="Barras">${c0.tees.map(t=>`<button class="btn sm" data-a="mapTeeSel" data-v="${esc(t.name)}" aria-pressed="${t.name===sel}"><i style="background:${teeCol(t)}"></i>${esc(t.name)}${own.tt&&own.tt[t.name]?' ✓':''}</button>`).join('')}</div>
+     <p>${own.tt&&own.tt[sel]?`Salida de las barras <b>${esc(sel)}</b> del hoyo ${n} marcada: arrástrala o toca otro sitio para moverla.`:`Toca en el mapa la salida de las barras <b>${esc(sel)}</b> del hoyo ${n}. Amplía con dos dedos para afinar.`}</p>
+     ${own.tt&&own.tt[sel]?`<div class="mrow"><button class="btn sm" data-a="mapTeeDel">Quitar esta salida</button></div>`:''}
+     ${!(own.tt&&own.tt[sel])&&ti?`<p class="hint">${ti.k==='old'?'Hay una salida marcada sin barras: se usa para todas hasta que marques las de cada color.':ti.k==='other'?`Mientras tanto se usa la de las barras ${esc(ti.name)}.`:ti.k==='mirror'?`Mientras tanto se usa la del hoyo ${n-9}, que mide lo mismo.`:ti.k==='est'?'Mientras tanto se usa una salida estimada con los metros de la tarjeta (S?).':''}</p>`:''}`}
   else info=`<p>Toca en el mapa ${MAP.mode==='t'?'la <b>salida</b> (tus barras)':MAP.mode==='c'?'el <b>centro</b>':MAP.mode==='f'?'la <b>entrada</b> (el borde delantero)':'el <b>fondo</b> (el borde de atrás)'} ${MAP.mode==='t'?'':'del green '}del hoyo ${n}. Amplía con dos dedos para afinar.</p>
     <div class="mrow">${me?`<button class="btn sm" data-a="mapHere">Usar mi posición${GPS.pos?' (±'+Math.round(GPS.pos.acc)+' m)':''}</button>`:''}${g[MAP.mode]?`<button class="btn sm danger" data-a="mapClear">Borrar ${GPS_K[MAP.mode].toLowerCase()}</button>`:''}</div>`;
   info+=`<div class="mrow">${GPS.on?`<span class="hint">${me?`GPS ±${Math.round(GPS.pos.acc)} m`:esc(GPS.err==='denied'?'Sin permiso de ubicación':GPS.err||'Buscando tu posición…')}</span><button class="btn sm" data-a="gpsOff">Apagar GPS</button>`:`<button class="btn sm pri" data-a="gpsOn">Activar GPS</button>`}</div>`;
@@ -246,7 +273,13 @@ function mapPaint(){if(MAP.dragging)return;const r=mapR();if(!r||!MAP.open)retur
   const canDrag=MAP.mode!=='plan'&&(MAP.mode!=='medir'||!!MAP.r);
   const ddot=(ll,cls,txt,k)=>{if(!canDrag)return dot(ll,cls,txt);const m=L.marker(ll,{icon:L.divIcon({className:'mk drag '+cls,html:txt,iconSize:[32,32],iconAnchor:[16,16]}),draggable:true,keyboard:false,autoPan:true}).addTo(MAP.lay);
     m.on('dragend',e=>{const p=e.target.getLatLng();setGreenPt(r,n,k,[p.lat,p.lng]);if(k==='c')MAP.prop=null;toast(GPS_K[k]+' movido');mapPaint()});return m};
-  {const t=teeOf(r,n);if(t)ddot(t,'mk-t'+(g.t?'':' def'),'S','t')}if(g.f)ddot(g.f,'mk-f','E','f');if(g.b)ddot(g.b,'mk-b','F','b');if(g.c)ddot(g.c,'mk-c','C','c');
+  {const c0=courseOf(r),own=(c0&&c0.gps&&c0.gps[n])||{},T=(c0&&c0.tees)||[];
+   if(MAP.mode==='t'&&T.length){const sel=mapTeeSel(r);
+     for(const tn in (own.tt||{}))if(tn!==sel){const tt=T.find(x=>x.name===tn);L.marker(own.tt[tn],{icon:L.divIcon({className:'mk mk-tc',html:'',iconSize:[16,16],iconAnchor:[8,8]}),interactive:false,keyboard:false}).addTo(MAP.lay).getElement()?.style.setProperty('background',tt?teeCol(tt):'#888')}
+     const ll=own.tt&&own.tt[sel];if(ll){const m=L.marker(ll,{icon:L.divIcon({className:'mk drag mk-t',html:'S',iconSize:[32,32],iconAnchor:[16,16]}),draggable:true,keyboard:false,autoPan:true}).addTo(MAP.lay);const tt=T.find(x=>x.name===sel);if(tt&&m.getElement())m.getElement().style.background=teeCol(tt);
+       m.on('dragend',e=>{const p=e.target.getLatLng();setTeePt(r,n,sel,[p.lat,p.lng]);toast('Salida movida');mapPaint()})}}
+   else{const ti=teeInfo(r,n);if(ti){const own2=ti.k==='own'||ti.k==='old';if(own2&&canDrag){const m=L.marker(ti.ll,{icon:L.divIcon({className:'mk drag mk-t',html:'S',iconSize:[32,32],iconAnchor:[16,16]}),draggable:true,keyboard:false,autoPan:true}).addTo(MAP.lay);m.on('dragend',e=>{const p=e.target.getLatLng();if(ti.k==='own')setTeePt(r,n,ti.name,[p.lat,p.lng]);else setGreenPt(r,n,'t',[p.lat,p.lng]);toast('Salida movida');mapPaint()})}
+     else dot(ti.ll,'mk-t'+(own2?'':' def'),own2?'S':'S?')}}}if(g.f)ddot(g.f,'mk-f','E','f');if(g.b)ddot(g.b,'mk-b','F','b');if(g.c)ddot(g.c,'mk-c','C','c');
   const pl=pinLL(r,n);if(pl)L.marker(pl,{icon:L.divIcon({className:'mk-pin',html:'<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><line x1="3" y1="31" x2="3" y2="2" stroke="#fff" stroke-width="2.5"/><path d="M3 2L22 8L3 14Z" fill="#e0302a" stroke="#fff" stroke-width="1"/></svg>',iconSize:[24,32],iconAnchor:[3,31]}),interactive:false,keyboard:false}).addTo(MAP.lay);
   const hgOK=MAP.mode==='medir'&&typeof hgDrawMedir==='function'&&hgDrawMedir(r,n,g,me);
   if(me){L.circle(me,{radius:GPS.pos.acc,weight:1,color:'#2b7bff',fillOpacity:.12,interactive:false}).addTo(MAP.lay);
@@ -272,6 +305,8 @@ function gpsAct(a,d){if(/^mapPl/.test(a)){if(typeof planAct==='function')planAct
   case 'gpsGreen':if(!r||!GPS.pos)return;placeGreen(r,S.hole,myLL());render();gpsTick(true);if(MAP.open)mapPaint();return;
   case 'mapShotHere':if(!r||MAP.r||!MAP.meas)return;placeShot(r,MAP.n,MAP.meas,null);MAP.meas=null;render();mapPaint();return;
   case 'mapOpen':mapOpen(d.c||null);return;case 'mapClose':mapClose();return;
+  case 'mapTeeSel':MAP.teeSel=d.v;mapPaint();return;
+  case 'mapTeeDel':{const R=mapR();if(R){setTeePt(R,MAP.n,mapTeeSel(R),null);toast('Salida quitada');mapPaint()}return}
   case 'mapMode':MAP.mode=d.v;MAP.meas=null;MAP.hzDraw=null;MAP.hzSel=null;mapPaint();return;
   case 'mapWandOk':{const R=mapR();if(!R||!MAP.prop)return;const {n,W}=MAP.prop;setGreenPt(R,n,'f',W.f);setGreenPt(R,n,'b',W.b);const c=courseOf(R),gn=gpsN(c,n,'dm');if(c&&c.gps[gn]){c.gps[gn].dm=[W.d,W.w];queueSave('courses',c.id,300)}MAP.prop=null;MAP.hull=null;toast('Entrada y fondo puestos. Arrástralos si hace falta.');mapPaint();return}
   case 'mapWandNo':MAP.prop=null;MAP.hull=null;mapPaint();return;
