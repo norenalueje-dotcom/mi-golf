@@ -17,7 +17,7 @@ function saveCourse(){const E=S.edit;const name=String(E.name||'').trim();if(!na
   const oh=(S.courses[E.id]||{}).holes||[];const holes=range(1,N).map(n=>{const h=E.holes[n-1]||{},o={par:num(h.par)||4,hcp:num(h.hcp)},nm=h.name||(oh[n-1]||{}).name;if(nm)o.name=String(nm).slice(0,40);return o});
   const rat=t=>{const o={};for(const x of ['F','M']){const r=(t.rating||{})[x]||{},vc=num(r.vc),vs=num(r.vs);if(vc!=null&&vs!=null)o[x]={vc,vs:Math.round(vs)}}return o};
   const tees=E.tees.filter(t=>String(t.name||'').trim()).map(t=>({name:String(t.name).trim().slice(0,30),...(/^#[0-9a-f]{6}$/i.test(t.col||'')?{col:t.col}:{}),m:range(1,N).map(n=>num((t.m||[])[n-1])),rating:rat(t)}));
-  const old=S.courses[E.id]||{};S.courses[E.id]={id:E.id,name:name.slice(0,60),club:old.club||'',source:old.source||'',url:old.url||'',...(old.rfeg?{rfeg:old.rfeg}:{}),...(old.ownerName?{ownerName:old.ownerName}:{}),n:N,holes,tees,...(old.gps?{gps:old.gps}:{}),...(old.loc?{loc:old.loc}:{}),...(old.fixV?{fixV:old.fixV}:{}),updatedAt:Date.now(),_dirty:true};
+  const old=S.courses[E.id]||{};S.courses[E.id]={id:E.id,name:name.slice(0,60),club:old.club||'',source:old.source||'',url:old.url||'',...(old.rfeg?{rfeg:old.rfeg}:{}),...(old.ownerName?{ownerName:old.ownerName}:{}),n:N,holes,tees,...(old.gps?{gps:old.gps}:{}),...(old.loc?{loc:old.loc}:{}),...(old.fixV?{fixV:old.fixV}:{}),...(E.same9!=null?{same9:!!E.same9}:old.same9!=null?{same9:old.same9}:{}),updatedAt:Date.now(),_dirty:true};
   queueSave('courses',E.id,60);if(E.isNew)S.nr.course=E.id;S.edit=null;S.mas='main';toast('Campo guardado');render()}
 function setEdit(path,val){const E=S.edit;if(!E)return;const p=path.split('.');
   if(p[0]==='name')E.name=val;
@@ -178,9 +178,9 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'hojaMode':S.hoja.mode=d.v;break;case 'hojaHole':S.hoja.hole=+d.n;break;
   case 'stN':S.st.n=d.v;break;case 'stBase':S.st.base=d.v;break;case 'stTab':S.st.tab=d.v;render();window.scrollTo(0,0);return;case 'stTbLie':S.st.tbLie=d.v;break;case 'stTr':S.st.tr=d.v;break;case 'stEnt':S.st.ent=d.v;break;case 'dpB':S.st.dpB=d.v;break;case 'stRefN':S.st.refN=d.v;break;case 'stEv':S.st.ev=d.v;break;case 'stRound':S.st.round=d.v;S.st.tab='res';render();window.scrollTo(0,0);return;case 'stType':S.st.type=d.v;break;
   case 'newCourse':S.view='mas';S.mas='edit';S.edit=newCourseState();render();window.scrollTo(0,0);return;
-  case 'editCourse':{const c=S.courses[d.id];if(!c)return;S.view='mas';S.mas='edit';S.edit={id:c.id,isNew:false,name:c.name,n:c.n||18,holes:clone(c.holes||[]),tees:clone(c.tees||[]),busy:false,msg:''};render();window.scrollTo(0,0);return}
+  case 'editCourse':{const c=S.courses[d.id];if(!c)return;S.view='mas';S.mas='edit';S.edit={id:c.id,isNew:false,name:c.name,n:c.n||18,same9:same9(c),holes:clone(c.holes||[]),tees:clone(c.tees||[]),busy:false,msg:''};render();window.scrollTo(0,0);return}
   case 'cancelEdit':S.edit=null;S.mas='main';break;
-  case 'setN':S.edit.n=+d.v;break;
+  case 'setN':S.edit.n=+d.v;break;case 'setS9':S.edit.same9=d.v==='1';break;
   case 'addTee':S.edit.tees.push({name:'',m:[],rating:{}});break;
   case 'delTee':S.edit.tees.splice(i,1);S.edit.colPick=null;break;
   case 'teeColPick':S.edit.colPick=S.edit.colPick===i?null:i;break;

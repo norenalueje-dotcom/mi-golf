@@ -54,4 +54,4 @@ async function greenWand(r,n,ll){let P;try{P=await vPixels(ll)}catch(e){return{e
   return{c:cLL,f,b,d:Math.round((e.hi-e.lo)*mpp),w:Math.round((e.phi-e.plo)*mpp),area:Math.round(R.area),hull:vHull(R,P),dirOk:!!from}}
 /* Guarda lo reconocido en el campo (centro, entrada, fondo y medidas) */
 function wandSave(r,n,W){const c=courseOf(r);if(!c)return;setGreenPt(r,n,'c',W.c);setGreenPt(r,n,'f',W.f);setGreenPt(r,n,'b',W.b);
-  const g=c.gps[n];g.dm=[W.d,W.w];g.auto=1;c.updatedAt=Date.now();c._dirty=true;queueSave('courses',c.id,300)}
+  const g=c.gps[gpsN(c,n,'dm')];if(!g)return;g.dm=[W.d,W.w];g.auto=1;c.updatedAt=Date.now();c._dirty=true;queueSave('courses',c.id,300)}

@@ -22,9 +22,16 @@ const HOME={'rfeg-la-barganiza':[43.4405,-5.7515]};
 function hav(a,b){const R=6371000,t=Math.PI/180,dLa=(b[0]-a[0])*t,dLo=(b[1]-a[1])*t;
   const x=Math.sin(dLa/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(x)))}
 const courseOf=r=>r&&S.courses[r.courseId]||null;
-function greenPts(r,n){const c=courseOf(r);return c&&c.gps&&c.gps[n]||null}
+/* Campos de 9 hoyos que se juegan dos veces: del 10 al 18 los greenes son los del 1 al 9 (la salida sí puede cambiar).
+   Centro, entrada, fondo y medidas del green se leen y se guardan en el hoyo de la primera vuelta. */
+const SAME9={'la-morgal':1},G9K=['c','f','b','dm','auto','seed'];
+const same9=c=>!!(c&&(c.same9||SAME9[c.id]&&c.same9!==false)&&(c.n||(c.holes||[]).length)===18);
+const gpsN=(c,n,k)=>same9(c)&&n>9&&(k==null||G9K.includes(k))?n-9:n;
+function gpsHole(c,n){const gp=c&&c.gps;if(!gp)return null;const own=gp[n]||null;if(!same9(c)||n<=9)return own;const m=gp[n-9];if(!m)return own;
+  const o=Object.assign({},own||{});for(const k of G9K){if(m[k]!=null)o[k]=m[k];else delete o[k]}return Object.keys(o).length?o:null}
+function greenPts(r,n){return gpsHole(courseOf(r),n)}
 /* Cuántos greenes tienen el centro marcado: para avisar de un vistazo si el campo ya sirve para el GPS */
-function greensDone(c){const N=c&&(c.n||c.holes&&c.holes.length)||18;let k=0;for(let n=1;n<=N;n++)if(c&&c.gps&&c.gps[n]&&c.gps[n].c)k++;return{k,N}}
+function greensDone(c){const N=c&&(c.n||c.holes&&c.holes.length)||18;let k=0;for(let n=1;n<=N;n++){const g=gpsHole(c,n);if(g&&g.c)k++}return{k,N}}
 function gpsTag(c){const{k,N}=greensDone(c);return k>=N?'<span class="gtag ok" title="Todos los greenes marcados">📍 GPS</span>':`<span class="gtag${k?' half':''}" title="Greenes marcados">📍 ${k}/${N}</span>`}
 const myLL=()=>GPS.pos?[GPS.pos.lat,GPS.pos.lon]:null;
 /* Distancias desde donde estás. Sin entrada/fondo marcados, se estiman con la profundidad del green de tu libro. */
@@ -207,7 +214,7 @@ function mapTap(ll){const r=mapR();if(!r)return;
 function mapNextAuto(n){const R=mapR();if(!MAP.open||!R||MAP.n!==n||!MAP.m)return;const i=R.list.indexOf(n);if(i<0||i>=R.list.length-1){toast('Último hoyo hecho. Revisa en «Greenes para el GPS» que estén todos.');return}
   const keep=MAP.m.getCenter(),nx=R.list[i+1];MAP.n=nx;const g=greenPts(R,nx);MAP.mode=g&&g.c?'medir':'c';MAP.meas=null;MAP.hull=null;MAP.follow=false;MAP.lastFit=null;render();mapPaint();
   if(g&&g.c)mapCenter(false);else MAP.m.setView(keep,17,{animate:true});toast('Hoyo '+nx+': toca el centro de su green')}
-function setGreenPt(r,n,k,ll){const c=courseOf(r);if(!c)return;c.gps=c.gps&&typeof c.gps==='object'?c.gps:{};const g=c.gps[n]=c.gps[n]||{};
+function setGreenPt(r,n0,k,ll){const c=courseOf(r);if(!c)return;const n=gpsN(c,n0,k);c.gps=c.gps&&typeof c.gps==='object'?c.gps:{};const g=c.gps[n]=c.gps[n]||{};
   if(ll)g[k]=[+ll[0].toFixed(6),+ll[1].toFixed(6)];else delete g[k];if(k==='c')delete g.seed;if(!Object.keys(g).length)delete c.gps[n];
   c.updatedAt=Date.now();c._dirty=true;queueSave('courses',c.id,300)}
 function mapPaint(){if(MAP.dragging)return;const r=mapR();if(!r||!MAP.open)return;const n=MAP.n,g=greenPts(r,n)||{},me=myLL();
@@ -266,7 +273,7 @@ function gpsAct(a,d){if(/^mapPl/.test(a)){if(typeof planAct==='function')planAct
   case 'mapShotHere':if(!r||MAP.r||!MAP.meas)return;placeShot(r,MAP.n,MAP.meas,null);MAP.meas=null;render();mapPaint();return;
   case 'mapOpen':mapOpen(d.c||null);return;case 'mapClose':mapClose();return;
   case 'mapMode':MAP.mode=d.v;MAP.meas=null;MAP.hzDraw=null;MAP.hzSel=null;mapPaint();return;
-  case 'mapWandOk':{const R=mapR();if(!R||!MAP.prop)return;const {n,W}=MAP.prop;setGreenPt(R,n,'f',W.f);setGreenPt(R,n,'b',W.b);const c=courseOf(R);if(c&&c.gps[n]){c.gps[n].dm=[W.d,W.w];queueSave('courses',c.id,300)}MAP.prop=null;MAP.hull=null;toast('Entrada y fondo puestos. Arrástralos si hace falta.');mapPaint();return}
+  case 'mapWandOk':{const R=mapR();if(!R||!MAP.prop)return;const {n,W}=MAP.prop;setGreenPt(R,n,'f',W.f);setGreenPt(R,n,'b',W.b);const c=courseOf(R),gn=gpsN(c,n,'dm');if(c&&c.gps[gn]){c.gps[gn].dm=[W.d,W.w];queueSave('courses',c.id,300)}MAP.prop=null;MAP.hull=null;toast('Entrada y fondo puestos. Arrástralos si hace falta.');mapPaint();return}
   case 'mapWandNo':MAP.prop=null;MAP.hull=null;mapPaint();return;
   case 'mapBase':LS.set('golf:mapsrc',d.v);setMapBase(d.v);return;
   case 'mapApple':{if(!MAP.m)return;const c=MAP.m.getCenter(),z=Math.round(Math.min(19,MAP.m.getZoom()));window.open(`https://maps.apple.com/?ll=${c.lat.toFixed(6)},${c.lng.toFixed(6)}&z=${z}&t=k`,'_blank','noopener');return}
