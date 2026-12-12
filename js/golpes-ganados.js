@@ -115,7 +115,7 @@ function analyze(rs,ctx){
       if(d>=2)A.kill.db++;if(par===5&&d>=1)A.kill.p5++;
       const np=h.putts.length;if(np>=3){A.kill.three++;A.pt.three++}A.pt.n+=np;
       const sh=h.shots.filter(hasData),last=sh[sh.length-1],gir=np>0&&sh.length+pens(h)<=par-2&&!(last&&last.miss&&last.miss!=='O');A.app.gN++;if(gir){A.app.gY++;A.app.gP+=np}else{A.scr.n++;if(d<=0)A.scr.y++}rP+=np;rGN++;if(gir)rG++;if(par>=4&&sh[0]&&sh[0].miss){rFN++;if(sh[0].miss==='O')rF++}
-      if(typeof shotLenX==='function')h.shots.forEach((x,i)=>{if(!x.club)return;const L=shotLenX(h,i);if(!L||L.m<5||(L.est&&L.err>6))return;(A.real[x.club]||(A.real[x.club]={dist:[]})).dist.push(L.m)});
+      if(typeof shotLenX==='function')h.shots.forEach((x,i)=>{if(!x.club||x.nd||lieAt(h.shots,i)==='recovery')return;const L=shotLenX(h,i);if(!L||L.m<5||(L.est&&L.err>6))return;(A.real[x.club]||(A.real[x.club]={dist:[]})).dist.push(L.m)});
       const H=holeSG(h,info,ctx);if(H.total!=null){A.sgTot+=H.total;A.sgTotH++;rTot+=H.total;rTotH++}
       let atgN=0,firstATG=-1,stroke=0;
       H.seq.forEach((x,k)=>{stroke+=1+x.pen;A.shotsN++;if(x.sg!=null){A.shotsOk++;A.sg[x.cat]+=x.sg;A.sgN[x.cat]++;rs_[x.cat]+=x.sg}

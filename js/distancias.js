@@ -14,7 +14,7 @@ function diCond(){const d=diSt();if(d.m==='man'){const R=wxRef(),T=d.T!=null?d.T
 function diData(){const out={};const add=(c,k,v)=>{const o=out[c]=out[c]||{ca:[],to:[],cp:[],pt:{}};o[k].push(v)};
   if(typeof lmList==='function')for(const s0 of lmList().slice(0,20)){const s=lmEqSess(s0);for(const x of s.shots){const c=lmCode(x.c);if(x.l){if(/^\d+ m$/.test(x.l)){const o=out[c]=out[c]||{ca:[],to:[],cp:[],pt:{}};(o.pt[x.l]=o.pt[x.l]||[]).push(x.ca)}continue}add(c,'ca',x.ca);if(x.to!=null)add(c,'to',x.to)}}
   /* Campo: golpes con el punto de llegada guardado y, si no, el último golpe al green estimado con la distancia a bandera, el primer putt y hacia dónde quedó */
-  for(const r of Object.values(S.rounds))for(const n of (r.list||[])){const h=r.holes[n];if(!h)continue;h.shots.forEach((x,i)=>{if(!x.club)return;const L=shotLenX(h,i);if(!L||L.m<=20||(L.est&&L.err>6))return;add(x.club,'cp',wxEq(wxHoleCond(r,n),x.club,L.m));if(L.est){const o=out[x.club];o.ce=(o.ce||0)+1}})}
+  for(const r of Object.values(S.rounds))for(const n of (r.list||[])){const h=r.holes[n];if(!h)continue;h.shots.forEach((x,i)=>{if(!x.club||x.nd||lieAt(h.shots,i)==='recovery')return;const L=shotLenX(h,i);if(!L||L.m<=20||(L.est&&L.err>6))return;add(x.club,'cp',wxEq(wxHoleCond(r,n),x.club,L.m));if(L.est){const o=out[x.club];o.ce=(o.ce||0)+1}})}
   return out}
 const diDl=(dl,r)=>{if(dl==null)return '–';const v=r(Math.abs(dl));return v===0?'0':(dl>0?'+':'−')+v};
 const diMed=a=>a.length?lmQ(a,.5):null;

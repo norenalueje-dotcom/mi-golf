@@ -7,7 +7,7 @@
 const PL_MIN=6,PL_K90=2.15/1.48;
 const PL_SRC={campo:'En el campo',prac:'Prácticas',est:'Estimado'};
 function plCourse(club){if(typeof dispShots!=='function')return[];
-  const eq=typeof wxEq==='function';return dispShots(roundList()).filter(p=>p.club===club&&p.d0>30).map(p=>{const y=p.d0+p.y;return{x:p.x,y:eq?wxDay(club,wxEq(wxHoleCond(p.r,p.n),club,y)):y}})}
+  const eq=typeof wxEq==='function';return dispShots(roundList()).filter(p=>p.club===club&&p.d0>30&&!p.s.nd&&lieAt(p.r.holes[p.n].shots,p.i)!=='recovery').map(p=>{const y=p.d0+p.y;return{x:p.x,y:eq?wxDay(club,wxEq(wxHoleCond(p.r,p.n),club,y)):y}})}
 /* Prácticas: cada golpe equalizado con el tiempo de su sesión y llevado a las condiciones de hoy */
 function plPrac(club,m){const out=[],eq=typeof wxEq==='function';for(const s of lmList().slice(0,20))for(const x of s.shots){if(x.l||lmCode(x.c)!==club)continue;const y=m==='ca'||x.to==null?x.ca:x.to;out.push({x:x.la||0,y:eq?wxDay(club,y*wxF(s.wx,club,x.ca)):y})}return out}
 /* Línea con el tiempo de ahora y cuánto cambia la distancia */

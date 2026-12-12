@@ -166,6 +166,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'kind':{if(!s)return;s.kind=s.kind===d.v?'':d.v;if(!s.kind)delete s.kind;if(s.kind==='putt')toast('Este putt cuenta como golpe: en «Putts» apunta solo los que des desde el green');if(s.kind==='bunker')s.lie='sand';else if(s.lie==='sand'&&!s.kind)delete s.lie;touch(r);break}
   case 'holed':{if(!s)return;s.holed=!s.holed;if(s.holed){s.miss='O';h.shots.splice(i+1);h.putts=[];h.done=true;toast('¡Embocada!')}else{delete s.holed;h.done=false}touch(r);break}
   case 'puttDel':h.putts.splice(i,1);touch(r);break;
+  case 'nd':{if(!s)return;if(s.nd===d.v)delete s.nd;else s.nd=d.v;_realT=0;touch(r);break}
   case 'atDel':{if(!s)return;delete s.at;delete s.acc;touch(r);toast('Ubicación quitada: vuelve a marcarla con el GPS o en el mapa');break}
   case 'puttDup':{const k=fringePutt(h);if(k==null||!h.putts.length)return;const fs=h.shots[k],p0=h.putts[0];if(fs.b==null&&typeof p0==='number')fs.b=p0;h.putts.splice(0,1);touch(r);toast('Quitado: ahora '+score(h)+' golpes');break}
   case 'sc':{const b=score(h)??((r.info[S.hole-1]||{}).par||4);h.score=Math.max(1,b+Number(d.v));touch(r);break}
