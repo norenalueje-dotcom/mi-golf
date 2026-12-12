@@ -54,8 +54,8 @@ function gpsInner(r,n){
   /* Lejos del campo (en casa, de camino…): no tiene sentido medir; se deja de escuchar el GPS para no gastar batería */
   if(d&&d.c>FAR_M)return `<span class="gpsmsg">Estás a ${(d.c/1000).toFixed(d.c<10000?1:0).replace('.',',')} km del campo. Vuelvo a mirar al acercarte.</span><button class="gpsbtn" data-a="gpsOff">Apagar GPS</button>`;
   if(!d)return `<span class="gpsmsg">${esc(GPS.err||'Buscando tu posición…')}</span><button class="gpsbtn" data-a="mapOpen">Mapa</button>`;
-  const acc=GPS.pos.acc,old=Date.now()-GPS.pos.t>30000,weak=acc>25;
-  return distBoxes(d,g,old)+`
+  const acc=GPS.pos.acc,old=Date.now()-GPS.pos.t>15000,weak=acc>25,ago=Math.round((Date.now()-GPS.pos.t)/1000);
+  return (old?`<p class="gpsold">⚠️ Posición de hace ${ago<120?ago+' s':Math.round(ago/60)+' min'}: el GPS no se está actualizando y estas distancias pueden estar mal. <button class="link inl" data-a="gpsKick">Actualizar</button></p>`:'')+distBoxes(d,g,old)+`
    <button class="gpsbtn" data-a="mapOpen" aria-label="Abrir el mapa. Precisión del GPS ${Math.round(acc)} metros"><small class="${weak?'weak':''}">±${Math.round(acc)} m</small>Mapa</button>${shotRow(r,n,d)}`}
 function gpsStrip(r,n){return `<div class="gpsb" id="gpsb">${gpsInner(r,n)}</div>`}
 /* ---------- golpes con GPS ---------- */
@@ -106,7 +106,13 @@ function gpsUnwatch(){if(GPS.id!=null&&navigator.geolocation)navigator.geolocati
 function gpsFarCheck(){const r=S.playId&&S.rounds[S.playId],g=r&&greenPts(r,S.hole);if(!g||!g.c||!GPS.pos)return;const far=hav([GPS.pos.lat,GPS.pos.lon],g.c)>FAR_M;
   if(far&&!MAP.open){GPS.far=Date.now();gpsUnwatch();clearTimeout(GPS.farT);GPS.farT=setTimeout(()=>{GPS.far=0;gpsAfter()},180000)}else GPS.far=0}
 function gpsAfter(){if(typeof liveTick==='function')liveTick();const need=!GPS.far&&GPS.on&&document.visibilityState==='visible'&&(MAP.open||!!document.getElementById('gpsb'));if(need)gpsWatch();else gpsUnwatch()}
-document.addEventListener('visibilitychange',gpsAfter);
+/* Al volver a la app, el iPhone a veces deja el GPS «dormido» sin avisar: se vuelve a pedir desde cero */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GPS.id!=null)gpsUnwatch();gpsAfter()});
+/* Vigilante: si se está escuchando el GPS pero no llega ninguna posición nueva en 15 s, se reinicia */
+setInterval(()=>{if(GPS.id==null||!GPS.pos||document.visibilityState!=='visible')return;if(Date.now()-GPS.pos.t>15000&&Date.now()-(GPS.kick||0)>15000)gpsKick()},5000);
+function gpsKick(cb){GPS.kick=Date.now();gpsUnwatch();gpsWatch();if(!navigator.geolocation)return cb&&cb(false);
+  navigator.geolocation.getCurrentPosition(p=>{GPS.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,t:Date.now()};GPS.err='';gpsTick(true);cb&&cb(true)},()=>{cb&&cb(false)},{enableHighAccuracy:true,maximumAge:0,timeout:12000})}
+const gpsOld=()=>!GPS.pos||Date.now()-GPS.pos.t>15000;
 
 /* ---------- posición estimada de la bandera ---------- */
 /* Eje del green: de la entrada al fondo si están marcados; si no, en la línea desde donde estás al centro.
@@ -299,10 +305,12 @@ function gpsAct(a,d){if(/^mapPl/.test(a)){if(typeof planAct==='function')planAct
   case 'gpsOn':GPS.on=true;GPS.far=0;GPS.err='';GPS.help=false;LS.set('golf:gps',1);gpsUnwatch();gpsAfter();gpsTick(true);return;
   case 'gpsOff':GPS.on=false;GPS.pos=null;GPS.err='';LS.set('golf:gps',0);gpsUnwatch();gpsTick(true);return;
   case 'gpsHelp':GPS.help=!GPS.help;gpsTick(true);return;
-  case 'gpsShot':{if(!r||!GPS.pos)return;const n=S.hole,i=placeShot(r,n,myLL(),GPS.pos.acc);render();gpsTick(true);if(MAP.open)mapPaint();else requestAnimationFrame(()=>{const c=app.querySelectorAll('.shot')[i];if(c)c.scrollIntoView({behavior:'smooth',block:'start'})});return}
+  case 'gpsKick':toast('Actualizando tu posición…');gpsKick(ok=>{if(!ok)toast('No llega señal del GPS: espera unos segundos')});return;
+  case 'gpsShot':{if(!r||!GPS.pos)return;if(gpsOld()){toast('Actualizando tu posición antes de marcar…');gpsKick(ok=>{if(ok&&!gpsOld())gpsAct('gpsShot',d);else toast('Sin posición nueva del GPS: no lo marco. Espera unos segundos o márcalo en el mapa')});return}
+    const n=S.hole,i=placeShot(r,n,myLL(),GPS.pos.acc);render();gpsTick(true);if(MAP.open)mapPaint();else requestAnimationFrame(()=>{const c=app.querySelectorAll('.shot')[i];if(c)c.scrollIntoView({behavior:'smooth',block:'start'})});return}
   case 'gpsCtr':{if(!r||!GPS.pos)return;const n=S.hole,ll=myLL(),acc=GPS.pos.acc;setGreenPt(r,n,'c',ll);render();gpsTick(true);toast('Centro del green guardado'+(acc>12?` (GPS ±${Math.round(acc)} m: afínalo luego en el mapa)`:''));
     return}
-  case 'gpsGreen':if(!r||!GPS.pos)return;placeGreen(r,S.hole,myLL());render();gpsTick(true);if(MAP.open)mapPaint();return;
+  case 'gpsGreen':if(!r||!GPS.pos)return;if(gpsOld()){toast('Actualizando tu posición antes de marcar…');gpsKick(ok=>{if(ok&&!gpsOld())gpsAct('gpsGreen',d);else toast('Sin posición nueva del GPS: no lo marco')});return}placeGreen(r,S.hole,myLL());render();gpsTick(true);if(MAP.open)mapPaint();return;
   case 'mapShotHere':if(!r||MAP.r||!MAP.meas)return;placeShot(r,MAP.n,MAP.meas,null);MAP.meas=null;render();mapPaint();return;
   case 'mapOpen':mapOpen(d.c||null);return;case 'mapClose':mapClose();return;
   case 'mapFull':{MAP.full=!MAP.full;const ov=mapEl(),b=document.getElementById('mapFull');ov.classList.toggle('full',MAP.full);if(b){b.textContent=MAP.full?'⤡':'⤢';b.setAttribute('aria-label',MAP.full?'Salir de pantalla completa':'Mapa a pantalla completa')}
