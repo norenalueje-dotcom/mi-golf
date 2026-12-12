@@ -20,7 +20,8 @@ function expStrokes(lie,m,k=1){if(m==null||!Number.isFinite(m)||m<0)return null;
 const LIES=[['tee','Salida'],['fairway','Calle'],['fringe','Antegreen'],['rough','Rough'],['sand','Bunker'],['recovery','Recup.'],['green','Green']];
 const LIE_L={tee:'Salida',fairway:'Calle',fringe:'Antegreen',rough:'Rough',sand:'Bunker',recovery:'Recuperación',green:'Green'};
 const ATG_M=30;
-function lieAt(sh,i){if(i===0)return 'tee';const s=sh[i];if(s.lie)return s.lie;const p=sh[i-1];if(p.pen&&p.penT==='ob')return lieAt(sh,i-1);return autoLie(p)}
+/* Un putt desde fuera del green se juega desde el antegreen salvo que digas otra cosa */
+function lieAt(sh,i){if(i===0)return 'tee';const s=sh[i];if(s.lie)return s.lie;if(s.kind==='putt')return 'fringe';const p=sh[i-1];if(p.pen&&p.penT==='ob')return lieAt(sh,i-1);return autoLie(p)}
 function autoLie(prev){if(!prev)return 'fairway';if(prev.bunker)return 'sand';if(prev.miss==='O'||prev.miss==='F')return 'fairway';if(prev.miss||prev.pen)return 'rough';return 'fairway'}
 const shotDist=(s,pin)=>s.b!=null?s.b:s.bs!=null?s.bs:(s.e!=null&&pin&&pin.d!=null?s.e+pin.d:(s.es!=null&&pin&&pin.d!=null?s.es+pin.d:null));
 /* Devuelve la secuencia de golpes del hoyo con su golpes ganados y categoría. */
