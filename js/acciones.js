@@ -163,9 +163,10 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'holeDone':{if(!holePlayed(h))return;h.done=true;touch(r);const nx=r.list[r.list.indexOf(S.hole)+1],sc=score(h),pr=(r.info[S.hole-1]||{par:4}).par;toast(`Hoyo ${S.hole}: ${sc} (${scName(sc-pr).toLowerCase()})`);if(nx){S.hole=nx;S.guideFull=0;render();window.scrollTo(0,0);return}break}
   case 'holeOpen':h.done=false;touch(r);break;
   case 'start':r.startedAt=Date.now();S.pinsView=false;S.hole=r.list[0];touch(r);render();window.scrollTo(0,0);toast('¡A jugar! Suerte');return;
-  case 'kind':{if(!s)return;s.kind=s.kind===d.v?'':d.v;if(!s.kind)delete s.kind;if(s.kind==='bunker')s.lie='sand';else if(s.lie==='sand'&&!s.kind)delete s.lie;touch(r);break}
+  case 'kind':{if(!s)return;s.kind=s.kind===d.v?'':d.v;if(!s.kind)delete s.kind;if(s.kind==='putt')toast('Este putt cuenta como golpe: en «Putts» apunta solo los que des desde el green');if(s.kind==='bunker')s.lie='sand';else if(s.lie==='sand'&&!s.kind)delete s.lie;touch(r);break}
   case 'holed':{if(!s)return;s.holed=!s.holed;if(s.holed){s.miss='O';h.shots.splice(i+1);h.putts=[];h.done=true;toast('¡Embocada!')}else{delete s.holed;h.done=false}touch(r);break}
   case 'puttDel':h.putts.splice(i,1);touch(r);break;
+  case 'puttDup':{const k=fringePutt(h);if(k==null||!h.putts.length)return;const fs=h.shots[k],p0=h.putts[0];if(fs.b==null&&typeof p0==='number')fs.b=p0;h.putts.splice(0,1);touch(r);toast('Quitado: ahora '+score(h)+' golpes');break}
   case 'sc':{const b=score(h)??((r.info[S.hole-1]||{}).par||4);h.score=Math.max(1,b+Number(d.v));touch(r);break}
   case 'scAuto':h.score=null;touch(r);break;
   case 'finish':r.done=true;r.list.forEach(n=>{const x=r.holes[n];if(x&&holePlayed(x))x.done=true});touch(r);
