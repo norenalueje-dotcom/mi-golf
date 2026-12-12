@@ -130,7 +130,7 @@ function loadLeaflet(){if(window.L)return Promise.resolve();if(loadLeaflet.p)ret
 function mapEl(){let ov=document.getElementById('mapov');if(ov)return ov;ov=document.createElement('div');ov.id='mapov';ov.className='mapov';ov.hidden=true;
   ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Mapa del hoyo');
   ov.innerHTML=`<div class="mbar"><button class="btn sm" data-a="mapHole" data-v="-1" aria-label="Hoyo anterior">‹</button><b id="mapTitle"></b><button class="btn sm" data-a="mapHole" data-v="1" aria-label="Hoyo siguiente">›</button><button class="btn sm pri" data-a="mapClose">Cerrar</button></div>
-   <div id="mapDist"></div><div class="mwrap"><div id="lmap"><p class="hint">Cargando el mapa…</p></div><button class="btn sm mfol" id="mapFol" data-a="mapFollow" hidden>Centrar en mí</button><div class="mlay" id="mapLay"></div></div>
+   <div id="mapDist"></div><div class="mwrap"><div id="lmap"><p class="hint">Cargando el mapa…</p></div><button class="btn sm mfol" id="mapFol" data-a="mapFollow" hidden>Centrar en mí</button><button class="btn sm mfull" id="mapFull" data-a="mapFull" aria-label="Mapa a pantalla completa" title="Pantalla completa">⤢</button><div class="mlay" id="mapLay"></div></div>
    <div class="seg mseg" id="mapSeg"></div><div class="minfo" id="mapInfo"></div>`;
   document.body.appendChild(ov);return ov}
 /* Mantener la pantalla encendida con el mapa abierto (si el navegador lo permite) */
@@ -305,6 +305,8 @@ function gpsAct(a,d){if(/^mapPl/.test(a)){if(typeof planAct==='function')planAct
   case 'gpsGreen':if(!r||!GPS.pos)return;placeGreen(r,S.hole,myLL());render();gpsTick(true);if(MAP.open)mapPaint();return;
   case 'mapShotHere':if(!r||MAP.r||!MAP.meas)return;placeShot(r,MAP.n,MAP.meas,null);MAP.meas=null;render();mapPaint();return;
   case 'mapOpen':mapOpen(d.c||null);return;case 'mapClose':mapClose();return;
+  case 'mapFull':{MAP.full=!MAP.full;const ov=mapEl(),b=document.getElementById('mapFull');ov.classList.toggle('full',MAP.full);if(b){b.textContent=MAP.full?'⤡':'⤢';b.setAttribute('aria-label',MAP.full?'Salir de pantalla completa':'Mapa a pantalla completa')}
+    setTimeout(()=>{if(MAP.m){MAP.m.invalidateSize({pan:false})}},60);return}
   case 'mapTeeSel':MAP.teeSel=d.v;mapPaint();return;
   case 'mapTeeOld':{const R=mapR(),c=R&&courseOf(R),g=c&&c.gps&&c.gps[MAP.n];if(!g||!g.t)return;const ll=g.t;delete g.t;setTeePt(R,MAP.n,mapTeeSel(R),ll);toast('Salida asignada a las '+mapTeeSel(R));mapPaint();return}
   case 'mapTeeDel':{const R=mapR();if(R){setTeePt(R,MAP.n,mapTeeSel(R),null);toast('Salida quitada');mapPaint()}return}
