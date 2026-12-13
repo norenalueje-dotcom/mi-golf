@@ -246,17 +246,19 @@ function kpiCard(A,one,M){const p18=x=>x/A.holes*18,R=A.per.length;const m=(f)=>
   const fw=P(A.drv.fw,A.drv.n),gir=P(A.app.gY,A.app.gN),ud=P(A.atg.ud,A.atg.udN);
   const sc=one&&R===1?String(A.per[0].s):dec(avg(A));
   const mm=v=>v==null||!Number.isFinite(v)?'–':dec(v,v<10?1:0)+' '+MG;
+  /* Cada cifra: rótulo corto, el número y como mucho un dato debajo; la media de tus otras vueltas, aparte y en pequeño */
+  const t=(lab,val,sub,med)=>`<div><small>${lab}</small><b>${val}</b>${sub?`<span>${sub}</span>`:''}${med||''}</div>`;
   return `<section class="card"><h2>${one?'La vuelta':'Cifras clave'}</h2><div class="kg">
-   <div><small>${one?'Golpes':'Media por 18'}</small><b>${sc}</b><span>${sgn(p18(A.vs))} por 18</span><span>${one?(A.holes<18?A.holes+' hoyos':''):(n9?`${R} vueltas (${n9} corta${n9>1?'s':''})`:R+' vueltas')}</span>${m(M=>dec(avg(M)))}</div>
-   <div><small>Calles</small><b>${fw}</b><span><b class="kn">${dec(fw18(A))}</b> de 14</span><span>${A.drv.fw}/${A.drv.n}</span>${m(M=>P(M.drv.fw,M.drv.n))}</div>
-   <div><small>Greens en reg.</small><b>${gir}</b><span><b class="kn">${dec(gir18(A))}</b> de 18</span><span>${A.app.gY}/${A.app.gN}</span>${m(M=>P(M.app.gY,M.app.gN))}</div>
-   <div><small>Putts / 18</small><b>${dec(p18(A.pt.n))}</b><span>${dec(p18(A.pt.three))} de 3 putts</span>${m(M=>dec(M.pt.n/M.holes*18))}</div>
-   <div><small>Metros embocados</small><b>${A.pt.madeN?dec(p18(A.pt.made),0)+' '+MG:'–'}</b><span>por 18</span><span>más largo ${mm(A.pt.madeMax||null)}</span>${m(M=>M.pt.madeN?dec(M.pt.made/M.holes*18,0)+' '+MG:'–')}</div>
-   <div><small>Putts por green en reg.</small><b>${A.app.gY?dec(A.app.gP/A.app.gY,2):'–'}</b><span>en ${A.app.gY} greens</span>${m(M=>M.app.gY?dec(M.app.gP/M.app.gY,2):'–')}</div>
-   <div><small>Up &amp; down</small><b>${ud}</b><span>${A.atg.ud}/${A.atg.udN}</span>${m(M=>P(M.atg.ud,M.atg.udN))}</div>
-   <div><small>Dobles o peor</small><b>${dec(p18(A.res.db))}</b><span>por 18</span>${m(M=>dec(M.res.db/M.holes*18))}</div>
-   <div><small>Scrambling</small><b>${P(A.scr.y,A.scr.n)}</b><span>par o mejor sin green</span><span>${A.scr.y}/${A.scr.n}</span>${m(M=>P(M.scr.y,M.scr.n))}</div></div>
-   <p class="hint">${A.holes} hoyos (${dec(A.holes/18)} vueltas de 18). Todo va pasado a 18 hoyos: las vueltas de 9 (o a medias) cuentan por los hoyos que tienen. Calles: % de pares 4 y 5, y cuántas serían en una vuelta de par 72 normal (14 calles). Scrambling: hoyos sin green en regulación en los que salvas el par (o mejor). Metros embocados: la distancia del putt que entra en cada hoyo, sumada.${M&&M.holes?` «media»: tus otras ${M.per.length} vueltas.`:''}</p></section>`}
+   ${t(one?'Golpes':'Media por 18',sc,one?(!A.holes?'':A.holes<18?A.holes+' hoyos · '+sgn(A.vs):sgn(A.vs)+' al par'):(R===1?'1 vuelta':R+' vueltas'),m(M=>dec(avg(M))))}
+   ${t('Calles',fw,A.drv.n?`${A.drv.fw}/${A.drv.n}`:'',m(M=>P(M.drv.fw,M.drv.n)))}
+   ${t('Greens',gir,A.app.gN?`${A.app.gY}/${A.app.gN}`:'',m(M=>P(M.app.gY,M.app.gN)))}
+   ${t('Putts / 18',dec(p18(A.pt.n)),A.pt.three?`${A.pt.three} de 3 putts`:'',m(M=>dec(M.pt.n/M.holes*18)))}
+   ${t('Embocado',A.pt.madeN?dec(p18(A.pt.made),0)+' '+MG:'–',A.pt.madeMax?'máx. '+mm(A.pt.madeMax):'',m(M=>M.pt.madeN?dec(M.pt.made/M.holes*18,0)+' '+MG:'–'))}
+   ${t('Putts / green',A.app.gY?dec(A.app.gP/A.app.gY,2):'–','',m(M=>M.app.gY?dec(M.app.gP/M.app.gY,2):'–'))}
+   ${t('Up &amp; down',ud,A.atg.udN?`${A.atg.ud}/${A.atg.udN}`:'',m(M=>P(M.atg.ud,M.atg.udN)))}
+   ${t('Dobles+',dec(p18(A.res.db)),'',m(M=>dec(M.res.db/M.holes*18)))}
+   ${t('Scrambling',P(A.scr.y,A.scr.n),A.scr.n?`${A.scr.y}/${A.scr.n}`:'',m(M=>P(M.scr.y,M.scr.n)))}</div>
+   <details class="more"><summary>Cómo se calcula</summary><p class="hint">Todo va pasado a 18 hoyos (las vueltas de 9 cuentan por sus hoyos). Calles: % en pares 4 y 5. Greens: en regulación. Embocado: metros del putt que entra en cada hoyo, sumados. Dobles+: hoyos de doble bogey o peor. Scrambling: hoyos sin green en regulación en los que salvas el par.${M&&M.holes?` «media»: tus otras ${M.per.length} vueltas.`:''}</p></details></section>`}
 /* ---------- Evolución ---------- */
 const EVO=[['tot','Total'],['drive','Salida'],['app','Approach'],['atg','Corto'],['putt','Putt'],['score','Golpes']];
 function evoTab(rs,base='me'){const A=analyze(rs,sgCtx(base)),refN={me:'lo que te toca por tu hándicap',fem:'una pro (LPGA aprox.)',tour:'el Tour PGA'}[base],per=A.per.slice().reverse();if(!per.length)return '<section class="card"><p class="mut">Sin vueltas.</p></section>';

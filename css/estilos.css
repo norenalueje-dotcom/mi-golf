@@ -517,3 +517,11 @@ details.more>summary::-webkit-details-marker{display:none}details.more>summary::
 details.more[open]{display:grid;gap:10px;padding-bottom:6px}
 .wxchip{font:500 12.5px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:4px 8px;min-height:32px;cursor:pointer}.wxchip b{font-weight:700}.wxchip span{color:var(--mut)}
 .shot .extras{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Cifras clave: rejilla de líneas finas, sin cajas */
+.kg{gap:0;border-top:1px solid var(--line)}
+.kg>div{background:transparent;border-radius:0;padding:12px 4px;border-bottom:1px solid var(--line);gap:2px}
+.kg>div:not(:nth-child(3n+1)){border-left:1px solid var(--line)}
+.kg.k4>div:not(:nth-child(3n+1)){border-left:0}.kg.k4>div:nth-child(2n){border-left:1px solid var(--line)}
+.kg small{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase}
+.kg b{font-size:30px;font-weight:600}.kg span{font-size:12.5px}
+.kg em{font-size:11.5px;color:var(--mut);opacity:1}
