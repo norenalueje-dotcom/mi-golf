@@ -359,12 +359,16 @@ function tablasTab(rs){const lie=S.st.tbLie||'fairway',smp=tbSamples(rs),ref=bui
    <p class="lbl"><b>LPGA (aprox.)</b>: no hay una tabla LPGA pública, así que es la del PGA con las distancias al 86 % (lo que pega el drive medio del LPGA frente al del PGA). Desde 150 m una pro juega como un PGA desde 129 m. En el green y muy cerca de él casi no cambia.</p>
    <p class="lbl"><b>Tu tabla</b>: ${proMe()==='PGA'?'el PGA (te valoras como caballero)':'la LPGA (te valoras como dama)'} más lo que te toca perder por tu hándicap, corregido con tus vueltas. Se crea sola con tu hándicap y tu sexo, y mejora con cada vuelta.</p></section>`}
 function baseSel(base){return `<div class="fld"><span>Comparar con</span><div class="seg wide trs">${seg('stBase',BASES,base)}</div></div>`}
-const STABS=[['res','Resumen'],['ent','Entrenar'],['evo','Evolución'],['drv','Salida'],['app','Approach'],['atg','Corto'],['putt','Putt'],['lm','Prácticas'],['dist','Distancias'],['tab','Tablas']];
-function vStats(){const t0=S.st.tab||'res';if(t0==='lm'&&typeof lmTab==='function'||t0==='dist'&&typeof diTab==='function')return `<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>${peekBar()}<div class="stabs"><div class="seg">${seg('stTab',STABS,t0)}</div></div>`+(t0==='lm'?lmTab():diTab());const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),ctx=sgCtx(base),all=roundList(),rs=statRounds(),one=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
+const STABS=[['res','Resumen'],['ent','Entrenar'],['juego','Tu juego'],['evo','Evolución'],['lm','Prácticas'],['dist','Distancias'],['tab','Tablas']];
+/* «Tu juego» agrupa las cuatro áreas; dentro se elige cuál */
+const JTABS=[['drv','Salida'],['app','Approach'],['atg','Corto'],['putt','Putt']];
+const isJ=t=>JTABS.some(x=>x[0]===t);
+const tabBar=t=>`<div class="stabs" role="tablist"><div class="seg">${seg('stTab',STABS,isJ(t)?'juego':t)}</div></div>${isJ(t)?`<div class="jtabs"><div class="seg wide">${seg('stTab',JTABS,t)}</div></div>`:''}`;
+function vStats(){const t0=S.st.tab||'res';if(t0==='lm'&&typeof lmTab==='function'||t0==='dist'&&typeof diTab==='function')return `<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>${peekBar()}${tabBar(t0)}`+(t0==='lm'?lmTab():diTab());const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),ctx=sgCtx(base),all=roundList(),rs=statRounds(),one=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
   const cids=[...new Set(all.map(r=>r.courseId))];const cname=id=>(S.courses[id]&&S.courses[id].name)||(all.find(r=>r.courseId===id)||{}).course||'Campo';
   const tab=st.tab||'res';
   const head=`<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>${peekBar()}
-  <div class="stabs"><div class="seg">${seg('stTab',STABS,tab)}</div></div>
+  ${tabBar(tab)}
   ${(()=>{const nL={'5':'Últimas 5','10':'Últimas 10','20':'Últimas 20',all:'Todas las vueltas'}[st.n]||'Últimas 10',tL={all:'',entreno:'Entreno',competicion:'Competición'}[st.type||'all'],cL=st.course&&st.course!=='all'?cname(st.course):'',bL=tab==='tab'||tab==='res'||tab==='ent'?'':(BASES.find(b=>b[0]===base)||[])[1];
    const sum=one?'Una vuelta: '+esc(fdate((roundsSrc()[st.round]||{}).date||'')):[nL,tL,cL].filter(Boolean).map(esc).join(' · ');
    return `<details class="flt"${S.st.fOpen?' open':''} data-flt><summary><span class="fsum">${sum}<small>${one?'':rs.length+(rs.length===1?' vuelta':' vueltas')+' · '}${A.holes} hoyos${bL?' · comparado con '+esc(String(bL).toLowerCase()):''}</small></span></summary>`})()}

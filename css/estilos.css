@@ -542,3 +542,8 @@ details.flt>summary::-webkit-details-marker{display:none}
 details.flt>summary .fsum{flex:1;min-width:0}details.flt>summary .fsum small{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}
 details.flt>summary::after{content:"Cambiar";font-size:13px;color:var(--gold);font-weight:600}details.flt[open]>summary::after{content:"Cerrar"}
 details.flt[open]{display:grid;gap:10px;padding-bottom:12px}
+/* Pestañas de Estadísticas: texto con raya dorada debajo, sin cajas; «Tu juego» con sus cuatro áreas debajo */
+.stabs{border-bottom:1px solid var(--line);scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}.stabs::-webkit-scrollbar{display:none}
+.stabs .seg{gap:2px}.stabs .seg button{border:0;border-radius:0;background:transparent;color:var(--mut);padding:10px 10px;font-weight:600}
+.stabs .seg button[aria-pressed=true]{background:transparent;color:var(--ink);box-shadow:inset 0 -3px 0 var(--gold)}
+.jtabs .seg{flex-wrap:nowrap;gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}.jtabs .seg button{flex:1;border:0;border-radius:0;min-height:40px;padding:6px 4px}.jtabs .seg button+button{border-left:1px solid var(--line)}
