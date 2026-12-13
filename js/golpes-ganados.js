@@ -107,7 +107,7 @@ function analyze(rs,ctx){
     drv:{n:0,fw:0,inplay:0,big:0,l:0,r:0,pen:0,clubs:{}},
     scr:{n:0,y:0},app:{gN:0,gY:0,gP:0,n:0,in3:0,in10:0,buck:BUCK_S.map(()=>({n:0,g:0,sg:0,sgN:0,prox:[]})),m:{},clubs:{},clubD:{}},
     atg:{ud:0,udN:0,ss:0,ssN:0,sand:{sg:0,n:0},lie:{},buck:BUCK_G.map(()=>({n:0,sg:0,sgN:0,prox:[]}))},
-    pt:{n:0,three:0,made:0,madeN:0,madeMax:0,first:0,firstN:0,buck:BUCK_P.map(()=>({n:0,y:0,sg:0,first:0,three:0,leave:[]}))}};
+    pt:{n:0,three:0,made:0,madeN:0,madeMax:0,first:0,firstN:0,lag:{n:0,three:0,left:[]},buck:BUCK_P.map(()=>({n:0,y:0,sg:0,first:0,three:0,leave:[]}))}};
   for(const r of rs){let rh=0,rs_=z(),rTot=0,rTotH=0,rsc=0,rpar=0,rP=0,rG=0,rGN=0,rF=0,rFN=0;if(ctx&&ctx.ref&&ctx.ref.setRound)ctx.ref.setRound(r);
     for(const n of r.list){const h=r.holes[n];if(!holePlayed(h))continue;const info=r.info[n-1]||{par:4},par=info.par||4,s=score(h),d=s-par;
       A.holes++;rh++;A.vs+=d;rsc+=s;rpar+=par;const pp=A.par[par];if(pp){pp[0]++;pp[1]+=s}
@@ -130,7 +130,7 @@ function analyze(rs,ctx){
         if(x.cat==='atg'){atgN++;if(x.lie==='sand'&&x.sg!=null){A.atg.sand.sg+=x.sg;A.atg.sand.n++}if(firstATG<0){firstATG=k;const rest=H.seq.length-k;A.atg.udN++;if(rest<=2)A.atg.ud++;if(x.lie==='sand'){A.atg.ssN++;if(rest<=2)A.atg.ss++}}
           const L=A.atg.lie[x.lie]||(A.atg.lie[x.lie]={n:0,sg:0,sgN:0,prox:[],miss:0});L.n++;if(x.sg!=null){L.sg+=x.sg;L.sgN++}const onG=x.endLie==='green'||x.endLie==='holed';if(onG)L.prox.push(x.endD);else L.miss++;
           const b=A.atg.buck[bucket(BUCK_G,x.d)];b.n++;if(x.sg!=null){b.sg+=x.sg;b.sgN++}if(onG)b.prox.push(x.endD)}
-        if(x.putt){const b=A.pt.buck[bucket(BUCK_P,x.d)];b.n++;if(!x.next){b.y++;if(Number.isFinite(x.d)){A.pt.made+=x.d;A.pt.madeN++;A.pt.madeMax=Math.max(A.pt.madeMax,x.d)}}if(x.j===0&&Number.isFinite(x.d)){A.pt.first+=x.d;A.pt.firstN++}if(x.sg!=null)b.sg+=x.sg;if(x.next&&!x.next.ti)b.leave.push(x.next.d);if(x.j===0){b.first++;if(np>=3)b.three++}}});
+        if(x.putt){const b=A.pt.buck[bucket(BUCK_P,x.d)];b.n++;if(!x.next){b.y++;if(Number.isFinite(x.d)){A.pt.made+=x.d;A.pt.madeN++;A.pt.madeMax=Math.max(A.pt.madeMax,x.d)}}if(x.j===0&&Number.isFinite(x.d)){A.pt.first+=x.d;A.pt.firstN++}if(x.sg!=null)b.sg+=x.sg;if(x.next&&!x.next.ti)b.leave.push(x.next.d);if(x.j===0){b.first++;if(np>=3)b.three++;if(x.d>8){A.pt.lag.n++;if(np>=3)A.pt.lag.three++;A.pt.lag.left.push(x.next?x.next.d:0)}}}});
       if(atgN>=2)A.kill.chips++;
       const ap=H.seq.find((x,k)=>x.cat==='app'&&x.d!=null&&x.d<=150&&k<=par-3);if(ap&&d>=1)A.kill.b150++;}
     if(rh){A.per.push({r,h:rh,sg:rs_,tot:CATS.reduce((a,[c])=>a+rs_[c],0)/rh*18,s:rsc,par:rpar,putts:rP,gir:rG,girN:rGN,fw:rF,fwN:rFN});if(rh===18)A.full.push({s:rsc,vs:rsc-rpar})}}
@@ -423,10 +423,7 @@ function vStats(){const t0=S.st.tab||'res';if(t0==='lm'&&typeof lmTab==='functio
       ${row('Up & down',frac(G.ud,G.udN))}${row('Desde bunker',frac(G.ss,G.ssN))}</section>${dispCard(rs,'atg')}
      <section class="card"><h2>Según desde dónde</h2><div class="scroll"><table class="st"><thead><tr><th>Desde</th><th>Golpes</th><th>Cercanía</th><th>GG / golpe</th><th>Sin green</th></tr></thead><tbody>${['fairway','rough','sand','recovery'].map(l=>{const L=G.lie[l];return L?`<tr><td>${LIE_L[l]}</td><td>${L.n}</td><td>${L.prox.length?dec(L.prox.reduce((a,b)=>a+b,0)/L.prox.length)+' m':'–'}</td><td class="${sgCls(L.sgN?L.sg/L.sgN:null,2)}">${L.sgN?sg2(L.sg/L.sgN):'–'}</td><td>${pct(L.miss,L.n)}</td></tr>`:''}).join('')||'<tr><td colspan="5" class="mut">Sin golpes de juego corto.</td></tr>'}</tbody></table></div><p class="hint">Cercanía: media de lo que dejas a bandera cuando coges green.</p></section>
      <section class="card"><h2>Según la distancia</h2><div class="scroll"><table class="st"><thead><tr><th>${UNITS==='yd'?'Yardas':'Metros'}</th><th>Golpes</th><th>Cercanía</th><th>GG / golpe</th></tr></thead><tbody>${BUCK_G.map((b,i)=>{const B=G.buck[i];return B.n?`<tr><td>${b[2]}</td><td>${B.n}</td><td>${B.prox.length?dec(median(B.prox))+' '+MG:'–'}</td><td class="${sgCls(B.sgN?B.sg/B.sgN:null,2)}">${B.sgN?sg2(B.sg/B.sgN):'–'}</td></tr>`:''}).join('')}</tbody></table></div></section>`}
-  else{const T=A.pt;
-    body=`<section class="card"><div class="shot-h"><h2>Putt</h2><b class="big ${sgCls(A.sg.putt)}">${f18(A.sg.putt)}</b></div><p class="lbl">Golpes ganados por 18 hoyos en el green</p>${row('Putts por 18 hoyos',dec(p18(T.n)))}${row('Tres putts por 18 hoyos',dec(p18(T.three)))}</section>
-     ${BUCK_P.map((b,i)=>{const B=T.buck[i];return B.n?`<section class="card pb"><p class="eyb">${b[2]}</p>${row('Embocados',frac(B.y,B.n))}${row('Golpes ganados por 18',`<span class="${sgCls(B.sg)}">${sgn(p18(B.sg))}</span>`)}${row('Tres putts (si es el primero)',B.first?pct(B.three,B.first):'–')}${row('Distancia que dejas al fallar (sin tap-ins)',B.leave.length?dec(median(B.leave))+' m':'–')}</section>`:''}).join('')}
-     <p class="hint">Si algún día quieres saber si te quedas corta o te pasas, se puede añadir un toque de "corto / largo" en cada putt fallado.</p>`}
+  else body=puttTab(A,ctx,p18);
   if(tab==='tab'||tab==='ent')return head+foldHints(body);
   return head+foldHints(body)+`<details class="more foot"><summary>Cómo se calcula</summary><p class="hint">${{tour:'Referencia: PGA Tour 2003–2010 (Mark Broadie).',fem:'Referencia aproximada: tabla del PGA Tour (Broadie) con las distancias reducidas al 86 %, la relación entre el drive medio del LPGA y del PGA Tour en 2025. Putts: misma tabla.',me:`Referencia: tu tabla. Es ${proMe()==='PGA'?'el PGA':'la LPGA (aprox.)'} más lo que te toca perder por tu hándicap en cada campo y barras (valor de campo y slope), corregido con tus vueltas. Si juegas a tu hándicap, sale 0; si mejoras tu hándicap ese día, positivo.`}[base]} Juego corto: desde ${ATG_M} m o menos a bandera.</p></details>`;
 }
@@ -480,3 +477,34 @@ function vEdit(){const E=S.edit,N=E.n;
   <div class="hnav">${E.isNew||(typeof catHas==='function'&&catHas(E.id)&&!canEditCat(E.id))?'<span></span>':'<button class="btn danger" data-a="askDelCourse">Borrar campo</button>'}<button class="btn pri" data-a="saveCourse">Guardar campo</button></div>`}
 /* El filtro de Estadísticas recuerda si lo dejaste abierto */
 document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.matches&&t.matches('details[data-flt]'))S.st.fOpen=t.open},true);
+
+/* ---------- Putt: en tres partes, curva de embocados y putts largos ---------- */
+const PUTT_G=[['Embocar','menos de 3 m',[0,1,2]],['Media distancia','3–8 m',[3,4]],['Aproximar','más de 8 m',[5,6]]];
+const PUTT_MID=[0.6,1.5,2.5,4,6.5,10,15];
+/* % que se mete según tu tabla: con putts de menos de 8 m casi nunca hay tres putts, así que golpes esperados ≈ 2 − % embocados */
+const refMake=(d,ctx)=>{if(d>8)return null;const e=expStrokes('green',d,(ctx&&ctx.k)||1);return e==null?null:Math.max(0,Math.min(1,2-e))};
+function puttTab(A,ctx,p18){const T=A.pt,B=T.buck,pc=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+  const G=PUTT_G.map(([l,r,ix])=>{let n=0,y=0,sg=0;ix.forEach(i=>{n+=B[i].n;y+=B[i].y;sg+=B[i].sg});return{l,r,n,y,sg:p18(sg)}});
+  const worst=G.filter(g=>g.n>=3).sort((a,b)=>a.sg-b.sg)[0];
+  const say=!worst?'Aún hay pocos putts para sacar conclusiones.':worst.sg>-0.05?'Ganas golpes o estás a la par en todas las distancias.':`Donde más pierdes: <b>${worst.l.toLowerCase()}</b> (${worst.r}), ${sgn(worst.sg)} por vuelta. Metes ${worst.y} de ${worst.n}.`;
+  const head=`<section class="card"><div class="shot-h"><h2>Putt</h2><b class="big ${sgCls(A.sg.putt)}">${sgn(p18(A.sg.putt))}</b></div>
+   <p class="lbl">Golpes ganados por vuelta en el green · ${dec(p18(T.n))} putts y ${dec(p18(T.three))} tres putts por vuelta</p>
+   <div class="kg">${G.map(g=>`<div><small>${g.l}</small><b class="${g.n?sgCls(g.sg):''}">${g.n?sgn(g.sg):'–'}</b><span>${g.r}</span><em>${g.n?g.y+' de '+g.n:'sin putts'}</em></div>`).join('')}</div>
+   <p class="pinsight">${say}</p></section>`;
+  /* Curva: % metido por distancia, con la marca de tu tabla */
+  const W=340,H=168,L=8,R=8,top=22,bot=38,cols=B.map((b,i)=>({i,lab:BUCK_P[i][2],n:b.n,y:b.y,p:b.n?b.y/b.n:null,ref:refMake(PUTT_MID[i],ctx)}));
+  const cw=(W-L-R)/cols.length,yy=v=>top+(H-top-bot)*(1-v);
+  const bars=cols.map((c,k)=>{const x=L+k*cw,bw=cw*.56,bx=x+(cw-bw)/2,cls=c.p==null?'':c.ref==null?(B[c.i].sg>=0?'pu':'pd'):Math.abs(c.p-c.ref)<.03?'pz':c.p>c.ref?'pu':'pd';
+    return `${c.p!=null?`<rect class="${cls}" x="${bx.toFixed(1)}" y="${Math.min(yy(c.p),H-bot-3).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(3,H-bot-yy(c.p)).toFixed(1)}" rx="2"/><text class="pv" x="${(x+cw/2).toFixed(1)}" y="${(yy(c.p)-5).toFixed(1)}">${Math.round(c.p*100)}</text>`:''}${c.ref!=null?`<line class="pr" x1="${(x+cw*.12).toFixed(1)}" x2="${(x+cw*.88).toFixed(1)}" y1="${yy(c.ref).toFixed(1)}" y2="${yy(c.ref).toFixed(1)}"/>`:''}
+     <text class="pl" x="${(x+cw/2).toFixed(1)}" y="${H-bot+15}">${esc(c.lab)}</text><text class="pn2" x="${(x+cw/2).toFixed(1)}" y="${H-bot+28}">${c.n?c.n:''}</text>`}).join('');
+  const curve=`<section class="card"><h2>Cuántos metes</h2><p class="lbl">% embocado según la distancia (${MG}). La raya es lo que te toca por tu tabla.</p>
+   <svg class="pcurve" viewBox="0 0 ${W} ${H}" role="img" aria-label="Porcentaje de putts embocados por distancia">${bars}<line class="pb0" x1="${L}" x2="${W-R}" y1="${H-bot}" y2="${H-bot}"/></svg>
+   <p class="hint">Azul: metes más que la raya; naranja: menos; dorado: lo mismo. Debajo, cuántos putts hay en cada distancia.</p></section>`;
+  /* Putts largos: dónde dejas el primero */
+  const Lg=T.lag,in1=Lg.left.filter(v=>v<=1).length;
+  const lag=`<section class="card"><h2>Putts largos</h2><p class="lbl">Primeros putts de más de 8 ${MG}: lo que importa es dejarla cerca.</p>
+   ${Lg.n?`<div class="kg k4">${[['Putts',String(Lg.n),''],['Dejas a',dec(median(Lg.left))+' '+MG,'mediana'],['Dentro de 1 '+MG,pc(in1,Lg.n),in1+' de '+Lg.n],['Tres putts',pc(Lg.three,Lg.n),Lg.three+' de '+Lg.n]].map(([a,b,c])=>`<div><small>${a}</small><b>${b}</b>${c?`<span>${c}</span>`:''}</div>`).join('')}</div>`:'<p class="mut">Aún no hay primeros putts de más de 8 m con este filtro.</p>'}</section>`;
+  const det=`<section class="card"><details class="more"><summary>Detalle por distancia</summary><div class="scroll"><table class="st"><thead><tr><th>${UNITS==='yd'?'Pies':'Metros'}</th><th>Putts</th><th>Metes</th><th>GG / vuelta</th><th>3 putts</th></tr></thead><tbody>
+   ${B.map((b,i)=>b.n?`<tr><td>${BUCK_P[i][2]}</td><td>${b.n}</td><td>${pc(b.y,b.n)}</td><td class="${sgCls(p18(b.sg))}">${sgn(p18(b.sg))}</td><td>${b.first?pc(b.three,b.first):'–'}</td></tr>`:'').join('')}</tbody></table></div>
+   <p class="hint">3 putts: de los hoyos en que el primer putt fue de esa distancia.</p></details></section>`;
+  return head+curve+lag+det}

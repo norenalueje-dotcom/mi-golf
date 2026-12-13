@@ -548,3 +548,9 @@ details.flt[open]{display:grid;gap:10px;padding-bottom:12px}
 .stabs .seg button[aria-pressed=true]{background:transparent;color:var(--ink);box-shadow:inset 0 -3px 0 var(--gold)}
 .jtabs .seg{flex-wrap:nowrap;gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}.jtabs .seg button{flex:1;border:0;border-radius:0;min-height:40px;padding:6px 4px}.jtabs .seg button+button{border-left:1px solid var(--line)}
 .kg b.mid{color:var(--gold)}.kg b.pos{color:var(--up)}.kg b.neg{color:var(--dn)}.kg+.kg{border-top:0}.kg b.r-bi{color:var(--r-bi)}.kg b.r-bo{color:var(--r-bo)}.kg b.r-db{color:var(--r-db)}
+/* Putt */
+.pinsight{font-size:15px;margin-top:2px}.pinsight b{color:var(--gold)}
+.pcurve{width:100%;max-width:520px;height:auto;display:block;margin:4px auto 0}
+.pcurve .pu{fill:var(--up)}.pcurve .pd{fill:var(--dn)}.pcurve .pz{fill:var(--gold)}
+.pcurve .pr{stroke:var(--ink);stroke-width:2.5}.pcurve .pb0{stroke:var(--line)}
+.pcurve text{text-anchor:middle;font:500 10px var(--body);fill:var(--mut)}.pcurve .pv{font:600 12px var(--head);fill:var(--ink)}.pcurve .pl{fill:var(--ink)}
