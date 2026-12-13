@@ -22,5 +22,8 @@ function vHoja(){const H=S.hoja,rs=roundList();
 }
 
 function miniRose(m){const tot=Object.values(m).reduce((a,b)=>a+b,0);if(!tot)return '';
-  return `<span class="mr" aria-hidden="true">${GRID.map(g=>{const k=g==='C0'?'O':g,v=m[k]||0,a=v/tot;return `<i class="${a>.55?'hi':''}" style="--a:${a.toFixed(2)}">${v?Math.round(a*100):''}</i>`}).join('')}</span>`}
+  /* 3 × 3 visto desde donde pegas: arriba largo, abajo corto; el centro es acertar (calle o green). Cada casilla, % de los golpes. */
+  const txt=GRID.map(g=>{const k=g==='C0'?'O':g,v=m[k]||0;return v?`${g==='C0'?'Centro':MISS_L[k]} ${Math.round(v/tot*100)} %`:''}).filter(Boolean).join(', ');
+  return `<span class="mr" role="img" aria-label="${esc(txt)}" title="${esc(txt)}">${GRID.map(g=>{const k=g==='C0'?'O':g,v=m[k]||0,a=v/tot;return `<i class="${a>.55?'hi':''}${g==='C0'?' ctr':''}" style="--a:${a.toFixed(2)}">${v?Math.round(a*100):''}</i>`}).join('')}</span>`}
+const MR_NOTE='<p class="hint mrn">Fallos: arriba, largo; abajo, corto; a los lados, izquierda y derecha. El centro es acertar. Cada número, % de los golpes.</p>';
 const bars=rows=>`<div class="bars">${rows.map(([l,y,n])=>`<div class="bar"><span>${l}</span><span class="tr"><i style="width:${n?Math.round(y/n*100):0}%"></i></span><span class="v">${n?Math.round(y/n*100)+' %':'–'} <small class="mut">(${n})</small></span></div>`).join('')}</div>`;
