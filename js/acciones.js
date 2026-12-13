@@ -101,6 +101,7 @@ function downloadFile(name,data,type){const b=new Blob([data],{type}),u=URL.crea
 async function exportData(kind){const rs=roundList().slice().reverse();let name,data;
   if(kind==='json'){name=`golf-copia-${todayIso()}.json`;data=JSON.stringify({app:'mi-golf',version:1,exported:new Date().toISOString(),courses:Object.values(S.courses).map(clean),rounds:Object.values(S.rounds).map(clean),lm:Object.values(S.lm||{}).map(clean),bag:S.bag,prof:S.prof})}
   else{const rows=kind==='golpes'?csvShots(rs):csvHoles(rs);if(rows.length<2){toast('Aún no hay datos que exportar');return}name=`golf-${kind}-${todayIso()}.csv`;data='﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')}
+  if(kind==='json')LS.set('golf:lastCopy',Date.now());
   if(!HAS_AI){downloadFile(name,data,kind==='json'?'application/json':'text/csv;charset=utf-8');return}
   const dl=await use('downloads');
   if(dl){try{await dl.save({filename:name,data});return}catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='host_unavailable'){toast('Esta app no guarda archivos: abre la página en el ordenador o en el navegador.');return}}}

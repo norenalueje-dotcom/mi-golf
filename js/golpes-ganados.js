@@ -453,7 +453,7 @@ function vMas(){const cs=courseList();
   ${typeof lmCard==='function'?lmCard():''}
   ${typeof wxCard==='function'?wxCard():''}
   <section class="card"><h2>Exportar</h2><p class="lbl">CSV con punto y coma y coma decimal, listo para Excel o Power BI. La copia completa sirve para restaurar.</p>
-   <div class="row"><button class="btn" data-a="exp" data-v="golpes">Golpes (CSV)</button><button class="btn" data-a="exp" data-v="hoyos">Hoyos (CSV)</button><button class="btn" data-a="exp" data-v="json">Copia completa</button><label class="btn file">Restaurar copia<input type="file" accept=".json,application/json" id="impJson"></label></div></section>
+   <div class="row"><button class="btn" data-a="exp" data-v="golpes">Golpes (CSV)</button><button class="btn" data-a="exp" data-v="hoyos">Hoyos (CSV)</button><button class="btn" data-a="exp" data-v="json">Copia completa</button><label class="btn file">Restaurar copia<input type="file" accept=".json,application/json" id="impJson"></label></div><p class="hint">${copyLine()}</p></section>
   <section class="card"><h2>Tu cuenta</h2><p class="lbl">Tus vueltas se guardan en tu cuenta privada y se sincronizan entre el móvil y el ordenador.</p><div class="row"><button class="btn" data-a="logout">Cerrar sesión</button></div></section>
   <section class="card"><h2>Modo competición</h2><p>En una vuelta de competición la app oculta las casillas de slope, no mete la vuelta en las estadísticas hasta que la terminas y no te recomienda nada. Apuntar tus golpes y consultar la hoja de días anteriores es lo mismo que llevar tu hoja de papel.</p></section>`}
 
