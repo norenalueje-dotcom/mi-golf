@@ -505,3 +505,15 @@ nav{background:var(--bg)}nav button[aria-current=page]{background:transparent;co
 .langpick{border-radius:4px}
 .thsw{font-size:18px;line-height:1;min-width:44px;padding:0}
 .mwrap .btn{background:var(--bg);border-color:var(--line)}.mwrap .btn.on,.mwrap .btn.pri{background:var(--g);color:var(--gi);border-color:var(--g)}
+/* Pantalla del hoyo: rótulos pequeños, palos en una tira, rosa con los botones al lado, opciones recogidas */
+.cap{font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);margin:4px 0 -4px}.cap .capv{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);font-weight:600;margin-left:6px}
+.clubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.clubs .ck{border:0;border-radius:0;box-shadow:-1px -1px 0 var(--line);min-height:44px;padding:6px 2px}
+.missbox,.shot .missbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;justify-items:stretch}
+.shot .rose{grid-template-columns:repeat(3,48px);gap:4px;justify-content:start}.shot .rose button{height:44px;font-size:20px}
+.shot .extras{display:grid;gap:6px;justify-items:stretch;text-align:start}.shot .extras .ck{text-align:start;padding-inline:12px}
+details.more{border-top:1px solid var(--line);padding-top:4px}details.more>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:4px;font-weight:600;color:var(--gold)}
+details.more>summary::-webkit-details-marker{display:none}details.more>summary::after{content:"›";margin-left:4px;transition:transform .15s}details.more[open]>summary::after{transform:rotate(90deg)}
+details.more[open]{display:grid;gap:10px;padding-bottom:6px}
+.wxchip{font:500 12.5px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:4px 8px;min-height:32px;cursor:pointer}.wxchip b{font-weight:700}.wxchip span{color:var(--mut)}
+.shot .extras{grid-template-columns:repeat(2,minmax(0,1fr))}

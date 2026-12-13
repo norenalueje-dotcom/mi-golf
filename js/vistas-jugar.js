@@ -81,7 +81,7 @@ function vHole(r){
    ${syncLine()}</header>
   <div class="hb"><button class="hb-g" data-a="${r.simple?'simpleOff':'pins'}" aria-label="${r.simple?'Pasar a modo completo para apuntar la bandera':'Abrir el plan: banderas y objetivos'}"><svg id="hbGreen" class="green" viewBox="0 -6 120 154" aria-hidden="true">${greenSvg(h.pin,true)}</svg><small id="hbPin">${r.simple?'modo simple':esc(pinTxt(h.pin)||'sin bandera')}</small></button>
    <div class="hb-t"><p class="hb-1"><b class="hn">Hoyo ${n}</b> Par <b>${esc(info.par)}</b>${info.m?` · ${esc(info.m)} m`:''}${info.hcp?` · Hcp ${esc(info.hcp)}`:''}</p>${(()=>{const nm=(((S.courses[r.courseId]||{}).holes||[])[n-1]||{}).name;return nm?`<p class="hb-nm notr">${esc(nm)}</p>`:''})()}
-    <p class="hb-2">${h.obj!=null?`Objetivo <b class="ob">${esc(h.obj)}</b>`:r.simple?'':'<span class="mut">Sin objetivo</span>'}${st>0?` · <span class="rec">recibes ${st}</span>`:st<0?` · <span class="rec">das ${-st}</span>`:''}${windTxt(h.wind)?` · viento ${esc(windTxt(h.wind))}`:''}</p>
+    <p class="hb-2">${h.obj!=null?`Objetivo <b class="ob">${esc(h.obj)}</b>`:''}${st>0?` · <span class="rec">recibes ${st}</span>`:st<0?` · <span class="rec">das ${-st}</span>`:''}${windTxt(h.wind)?` · viento ${esc(windTxt(h.wind))}`:''}</p>
     ${h.plan?`<p class="hb-3">${esc(h.plan)}</p>`:''}${typeof wxLine==='function'?wxLine(r,n):''}</div>
    <div class="hb-r" id="tot">${totBar(roundTot(r))}</div>${gpsStrip(r,n)}</div>
   ${roundStarted(r)?'':`<section class="card startb"><div><h2>Vuelta preparada</h2><p class="lbl">Cuando estés en el tee, empieza la vuelta.</p></div><button class="btn pri" data-a="start">Empezar a jugar</button></section>`}
@@ -131,7 +131,7 @@ function cardPinWind(h){const p=h.pin,w=h.wind;
     <div class="seg s3">${[['I','Izq'],['C','Centro'],['D','Dcha']].map(([s,l])=>`<button data-a="pinS" data-v="${s}" aria-pressed="${p.s===s}">${l}</button>`).join('')}</div></div></div></div>
   <div><h2>Viento<span class="val">${esc(windTxt(w))}</span></h2>
    <div class="wind-wrap">${rose('wd',w.dir,'wind')}<div><div class="forces">${FORCES.map(f=>`<button class="ck" data-a="wf" data-v="${f}" aria-pressed="${w.f===f}">${fmtF(f)}</button>`).join('')}</div>
-   <p class="hint">Fuerza (palos). En la rosa, de dónde viene: arriba, en contra.</p></div></div></div>
+   <p class="hint">Fuerza en palos. Flecha: de dónde viene.</p></div></div></div>
   </section>`}
 /* Golpes de madera, híbrido o driver: si van rectos suelen quedar en calle, no en green */
 const isWood=c=>/^(Dr|M\d|H\d|W\d|\dW|\dH)$/i.test(String(c||''));
@@ -151,14 +151,16 @@ function cardShot(s,i,info,comp,h){const tee=i===0,long=tee&&info.par>=4,short=n
   ${short?`<div class="dist"><div class="drow one"><span class="dl">A bandera</span>${di('b','metros')}</div></div>`
    :showD?`<div class="dist"><div class="drow${comp?' one':''}"><span class="dl">Entrada</span>${di('e',comp?'metros':'sin slope')}${comp?'':di('es','con slope')}</div><div class="drow${comp?' one':''}"><span class="dl">Bandera</span>${di('b',comp?'metros':'sin slope')}${comp?'':di('bs','con slope')}</div></div>`:`<button class="link" data-a="showD" data-i="${i}">+ Distancias</button>`}
   ${i>0&&s.kind!=='putt'?(()=>{const cur=lieAt(h.shots,i);return `<div class="lies"><span class="lbl">Desde</span>${LIES.filter(([v])=>(v!=='tee'||cur==='tee')&&(v!=='green'||!short||cur==='green')&&(v!=='fringe'||short||cur==='fringe')).map(([v,l])=>`<button class="ck sm lie${s.lie?'':' auto'}" data-a="lie" data-i="${i}" data-v="${v}" aria-pressed="${cur===v}">${lieIc(v,l)}${l}</button>`).join('')}</div>`})():''}
-  <div class="clubs">${S.bag.map(c=>`<button class="ck" data-a="club" data-i="${i}" data-v="${esc(c)}" aria-pressed="${s.club===c}">${esc(clubLab(c))}</button>`).join('')}</div>
+  <p class="cap">Palo</p><div class="clubs">${S.bag.map(c=>`<button class="ck" data-a="club" data-i="${i}" data-v="${esc(c)}" aria-pressed="${s.club===c}">${esc(clubLab(c))}</button>`).join('')}</div>
   ${long||s.kind==='putt'?'':`<div class="aims" role="group" aria-label="Objetivo"><span class="lbl">Apuntaba a</span>${AIM_L.map(([v,l])=>`<button class="ck sm" data-a="aim" data-i="${i}" data-v="${v}" aria-pressed="${(s.aim||'P')===v}">${l}</button>`).join('')}</div>`}
-  <div class="missbox"><div class="rosewrap"><small>Largo</small>${rose('miss',s.miss==='F'?'O':s.miss,'miss',i,long||ctrF?'Calle':'Green',ctrF?'F':'O')}<small>Corto</small></div>
-   <div class="extras"><p class="lbl">Resultado: <b>${esc(resultLab(s,long))}</b></p>
-    <div class="row tight">${long?'':`<button class="ck" data-a="miss" data-i="${i}" data-v="F" aria-pressed="${s.miss==='F'}">Calle</button><button class="ck" data-a="miss" data-i="${i}" data-v="O" aria-pressed="${s.miss==='O'}">Green</button>`}<button class="ck" data-a="bunk" data-i="${i}" aria-pressed="${!!s.bunker}">Búnker</button>${short||i>0?`<button class="ck" data-a="holed" data-i="${i}" aria-pressed="${!!s.holed}">Embocada</button>`:''}</div>
-    ${s.kind==='putt'?'':`<span class="lbl pl">No contar para el palo</span><div class="row tight"><button class="ck" data-a="nd" data-i="${i}" data-v="half" aria-pressed="${s.nd==='half'}">Golpe a medias</button><button class="ck" data-a="nd" data-i="${i}" data-v="bad" aria-pressed="${s.nd==='bad'}">Mal golpe</button></div>${s.nd?'<p class="hint">No cuenta en la distancia ni en la dispersión de este palo. Sí cuenta en el resultado y en los golpes ganados.</p>':''}`}
-    <span class="lbl pl">Penalidad (suma 1 golpe)</span><div class="pens">${Object.entries(PEN_T).map(([v,l])=>`<button class="ck pen" data-a="pen" data-i="${i}" data-v="${v}" aria-pressed="${!!s.pen&&(s.penT||'')===v}">${v==='ob'?'Out / perdida':l}</button>`).join('')}</div>
-    ${s.pen&&s.penT==='ob'?'<p class="note sm">+1 golpe. Golpe y distancia: el siguiente golpe sale del mismo sitio (ya te lo he añadido). Marca en la rosa hacia dónde se fue.</p>':''}</div></div>
+  <p class="cap">Dónde quedó <span class="capv">${esc(resultLab(s,long))}</span></p>
+  <div class="missbox"><div class="rosewrap">${rose('miss',s.miss==='F'?'O':s.miss,'miss',i,long||ctrF?'Calle':'Green',ctrF?'F':'O')}</div>
+   <div class="extras">${long?'':`<button class="ck" data-a="miss" data-i="${i}" data-v="F" aria-pressed="${s.miss==='F'}">Calle</button><button class="ck" data-a="miss" data-i="${i}" data-v="O" aria-pressed="${s.miss==='O'}">Green</button>`}<button class="ck" data-a="bunk" data-i="${i}" aria-pressed="${!!s.bunker}">Búnker</button>${short||i>0?`<button class="ck" data-a="holed" data-i="${i}" aria-pressed="${!!s.holed}">Embocada</button>`:''}</div></div>
+  <details class="more"${s.pen||s.nd?' open':''}><summary>Penalidad y más opciones${s.pen?` <span class="capv">${esc(s.penT==='ob'?'Out / perdida':PEN_T[s.penT]||'')}</span>`:''}${s.nd?` <span class="capv">${s.nd==='half'?'Golpe a medias':'Mal golpe'}</span>`:''}</summary>
+    <p class="cap">Penalidad (suma 1 golpe)</p><div class="pens">${Object.entries(PEN_T).map(([v,l])=>`<button class="ck pen" data-a="pen" data-i="${i}" data-v="${v}" aria-pressed="${!!s.pen&&(s.penT||'')===v}">${v==='ob'?'Out / perdida':l}</button>`).join('')}</div>
+    ${s.pen&&s.penT==='ob'?'<p class="note sm">+1 golpe. Golpe y distancia: el siguiente golpe sale del mismo sitio (ya te lo he añadido). Marca en la rosa hacia dónde se fue.</p>':''}
+    ${s.kind==='putt'?'':`<p class="cap">No contar para el palo</p><div class="row tight"><button class="ck" data-a="nd" data-i="${i}" data-v="half" aria-pressed="${s.nd==='half'}">Golpe a medias</button><button class="ck" data-a="nd" data-i="${i}" data-v="bad" aria-pressed="${s.nd==='bad'}">Mal golpe</button></div>${s.nd?'<p class="hint">No cuenta en la distancia ni en la dispersión de este palo. Sí cuenta en el resultado y en los golpes ganados.</p>':''}`}
+  </details>
   ${!long&&s.miss==='O'&&!s.holed?gdirBox(s,i):''}
   </section>`}
 /* Si cogiste green: dónde quedó respecto a la bandera (sirve para medir el golpe con el primer putt) */

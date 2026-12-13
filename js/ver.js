@@ -1,7 +1,7 @@
 // Mi golf · Página para seguir la vuelta en directo (solo lectura, sin cuenta)
 'use strict';
 /* Nombres de los palos (igual que en la app) */
-const clubLab=c=>{c=String(c||'');let m;if(/^[1-9]$/.test(c))return 'H'+c;if((m=/^H([1-9])$/i.exec(c)))return 'Hb'+m[1];if((m=/^([1-9])W$/i.exec(c)))return 'M'+m[1];if(/^(4[4-9]|5\d|6[0-4])$/.test(c))return c+'°';return c};
+const clubLab=c=>{c=String(c||'');let m;if(/^[1-9]$/.test(c))return 'H'+c;if((m=/^H([1-9])$/i.exec(c)))return 'Hí'+m[1];if((m=/^([1-9])W$/i.exec(c)))return 'M'+m[1];if(/^(4[4-9]|5\d|6[0-4])$/.test(c))return c+'°';return c};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const ARROW={N:'↑',NE:'↗',E:'→',SE:'↘',S:'↓',SW:'↙',W:'←',NW:'↖'};

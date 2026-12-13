@@ -40,7 +40,7 @@ const FORCES=[0,.25,.5,.75,1,1.5,2];
 const fmtF=f=>({0:'0',0.25:'¼',0.5:'½',0.75:'¾',1:'1',1.5:'1½',2:'2'})[f]??String(f);
 /* Nombres de los palos. Se guardan con su código de siempre (7, H4, 52…) y se enseñan así:
    Dr · M3 (madera) · Hb4 (híbrido) · H7 (hierro) · PW · 52° (wedges por su grado, que no depende de la marca) */
-const clubLab=c=>{c=String(c||'');let m;if(/^[1-9]$/.test(c))return 'H'+c;if((m=/^H([1-9])$/i.exec(c)))return 'Hb'+m[1];if((m=/^([1-9])W$/i.exec(c)))return 'M'+m[1];
+const clubLab=c=>{c=String(c||'');let m;if(/^[1-9]$/.test(c))return 'H'+c;if((m=/^H([1-9])$/i.exec(c)))return 'Hí'+m[1];if((m=/^([1-9])W$/i.exec(c)))return 'M'+m[1];
   if(/^(4[4-9]|5\d|6[0-4])$/.test(c))return c+'°';if(/^(pw|gw|aw|sw|lw|uw)$/i.test(c))return c.toUpperCase();return c};
 const clubCode=l=>{const x=String(l||'').trim().replace(/\s+/g,'');let m;if(!x)return '';
   if((m=/^(?:H|I|Hierro)?([1-9])(?:i|I|H)?$/.exec(x))&&!/^[1-9]H$/.test(x))return m[1];
