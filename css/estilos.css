@@ -363,7 +363,7 @@ body.ver main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 /* Cascada de golpes ganados */
 .wfall{width:100%;height:auto;margin-top:6px;overflow:visible}
 .wfall .wz{stroke:var(--ink);stroke-width:1;opacity:.5}.wfall .wzl{font:500 10px var(--body);fill:var(--mut);text-anchor:end}
-.wfall .wup{fill:var(--g)}.wfall .wdn{fill:var(--flag)}.wfall .wna{fill:var(--mut);opacity:.45}
+.wfall .wup{fill:var(--up)}.wfall .wdn{fill:var(--dn)}.wfall .wna{fill:var(--mut);opacity:.45}
 .wfall .wtu{fill:color-mix(in srgb,var(--up) 75%,#000)}.wfall .wtd{fill:color-mix(in srgb,var(--dn) 75%,#000)}
 .wfall .wc{stroke:var(--mut);stroke-dasharray:2 3;stroke-width:1}
 .wfall text{text-anchor:middle}.wfall .wv{font:700 13px var(--head);fill:var(--ink)}.wfall .wv.pos{fill:var(--up)}.wfall .wv.neg{fill:var(--dn)}
