@@ -217,12 +217,12 @@ function distBars(map,order){const ks=Object.keys(map).filter(k=>map[k].dist.len
 /* ---------- Qué entrenar ----------
    Siempre contra la pro femenina (la misma vara para todas las vueltas): dónde se van más golpes por vuelta, por tipo de golpe y distancia. */
 function trainItems(rs,ctx,minK=1){const A=analyze(rs,ctx||{k:K_FEM});if(!A.holes)return null;const R=A.holes/18,it=[];
-  const add=(area,lab,sg,n,extra,min=4)=>{if(n>=Math.max(1,Math.round(min*minK)))it.push({area,lab,v:sg/R,n,extra})};
-  add('Salida','Salidas de par 4 y 5',A.sg.drive,A.drv.n,A.drv.n?`calles ${Math.round(A.drv.fw/A.drv.n*100)} %`:'');
-  BUCK_S.forEach((b,i)=>{const B=A.app.buck[i];add('Approach','Approach '+b[2],B.sg,B.sgN,B.n?`green ${Math.round(B.g/B.n*100)} %${B.prox.length?' · deja a '+dec(median(B.prox))+' '+MG:''}`:'')});
-  BUCK_G.forEach((b,i)=>{const B=A.atg.buck[i];add('Juego corto','Juego corto '+b[2],B.sg,B.sgN,B.prox.length?'deja a '+dec(median(B.prox))+' '+MG:'',3)});
-  add('Juego corto','Desde búnker',A.atg.sand.sg,A.atg.sand.n,A.atg.ssN?`sale y emboca en 2: ${Math.round(A.atg.ss/A.atg.ssN*100)} %`:'',3);
-  BUCK_P.forEach((b,i)=>{const B=A.pt.buck[i];add('Putt','Putts de '+b[2],B.sg,B.n,B.n?`embocas ${Math.round(B.y/B.n*100)} %`:'',3)});
+  const add=(area,lab,sg,n,extra,min=4,k=null)=>{if(n>=Math.max(1,Math.round(min*minK)))it.push({area,lab,v:sg/R,n,extra,k})};
+  add('Salida','Salidas de par 4 y 5',A.sg.drive,A.drv.n,A.drv.n?`calles ${Math.round(A.drv.fw/A.drv.n*100)} %`:'',4,'drive');
+  BUCK_S.forEach((b,i)=>{const B=A.app.buck[i];add('Approach','Approach '+b[2],B.sg,B.sgN,B.n?`green ${Math.round(B.g/B.n*100)} %${B.prox.length?' · deja a '+dec(median(B.prox))+' '+MG:''}`:'',4,'app|fairway|'+i)});
+  BUCK_G.forEach((b,i)=>{const B=A.atg.buck[i];add('Juego corto','Juego corto '+b[2],B.sg,B.sgN,B.prox.length?'deja a '+dec(median(B.prox))+' '+MG:'',3,'atg|fairway|'+(b[1]<=10?0:1))});
+  add('Juego corto','Desde búnker',A.atg.sand.sg,A.atg.sand.n,A.atg.ssN?`sale y emboca en 2: ${Math.round(A.atg.ss/A.atg.ssN*100)} %`:'',3,'atg|sand|0');
+  BUCK_P.forEach((b,i)=>{const B=A.pt.buck[i];add('Putt','Putts de '+b[2],B.sg,B.n,B.n?`embocas ${Math.round(B.y/B.n*100)} %`:'',3,'putt|'+i)});
   it.sort((a,b)=>a.v-b.v);return{items:it,R,A}}
 function trainCard(rs){const T=trainItems(rs);if(!T||!T.items.length)return '';const worst=T.items.slice(0,3),best=T.items.slice().reverse().filter(x=>!worst.includes(x)).slice(0,2);
   const li=(x,k)=>`<li><span class="tn">${k+1}</span><span class="tt"><b>${esc(x.lab)}</b><small>${x.n} golpes${x.extra?' · '+esc(x.extra):''}</small></span><b class="tv ${sgCls(x.v)}">${sgn(x.v)}</b></li>`;
@@ -230,11 +230,14 @@ function trainCard(rs){const T=trainItems(rs);if(!T||!T.items.length)return '';c
    ${best.length?`<p class="lbl">Lo que mejor te sale</p><ol class="tl ok">${best.map((x,k)=>li(x,k)).join('')}</ol>`:''}
    <p class="hint">Número: golpes ganados (+) o perdidos (−) por vuelta frente a una pro femenina (aprox.). Más negativo = más golpes que se van ahí.</p></section>`}
 /* Una vuelta: qué salió mal y bien ese día comparado con tu media (no con una pro), para no generalizar */
-function dayCard(r){const T=trainItems([r],sgCtx('me'),.5);if(!T||!T.items.length)return '';const bad=T.items.filter(x=>x.v<-0.05).slice(0,3),good=T.items.slice().reverse().filter(x=>x.v>0.05).slice(0,3);
+function dayCard(r){const T=trainItems([r],sgCtx('me'),.5);if(!T||!T.items.length)return '';
+  /* Golpes de ese día (no pasados a 18 hoyos: una vuelta de 9 no se duplica) */
+  const day=T.items.map(x=>Object.assign({},x,{v:x.v*T.R})),bad=day.filter(x=>x.v<-0.05).slice(0,3),good=day.slice().reverse().filter(x=>x.v>0.05).slice(0,3);
   const li=(x,k)=>`<li><span class="tn">${k+1}</span><span class="tt"><b>${esc(x.lab)}</b><small>${x.n} golpe${x.n>1?'s':''}${x.extra?' · '+esc(x.extra):''}</small></span><b class="tv ${sgCls(x.v)}">${sgn(x.v)}</b></li>`;
-  return `<section class="card train"><h2>Qué salió mal ese día</h2><p class="lbl">Golpes perdidos frente a lo que te toca en cada tipo de golpe y distancia.</p>${bad.length?`<ol class="tl">${bad.map(li).join('')}</ol>`:'<p class="mut">Nada por debajo de tu media. ¡Buen día!</p>'}
-   ${good.length?`<p class="lbl">Lo que salió bien</p><ol class="tl ok">${good.map(li).join('')}</ol>`:''}
-   <p class="hint">Número: golpes ganados (+) o perdidos (−) ese día frente a tu tabla (lo que te toca por hándicap y por tu juego habitual).</p></section>`}
+  const dr=bad.filter(x=>x.k&&typeof entDrill==='function').map(x=>{const d=entDrill({k:x.k,n:x.n,big:0});return d&&d.t?`<li><b>${esc(x.lab)}</b><p>${esc(d.t)}${d.f?' '+esc(d.f):''}</p><p class="ent-o"><b>Objetivo:</b> ${esc(d.o)}</p></li>`:''}).join('');
+  return `<section class="card train"><h2>Qué salió mal ese día</h2><p class="lbl">Golpes perdidos y ganados frente a lo que te toca.</p>${bad.length?`<ol class="tl">${bad.map(li).join('')}</ol>`:'<p class="mut">Nada por debajo de tu media. ¡Buen día!</p>'}
+   ${dr?`<details class="more"><summary>Ejercicios para mejorarlo</summary><ol class="drl">${dr}</ol></details>`:''}
+   ${good.length?`<p class="cap">Lo que salió bien</p><ol class="tl ok">${good.map(li).join('')}</ol>`:''}</section>`}
 /* ---------- Cifras clave ---------- */
 function kpiCard(A,one,M){const p18=x=>x/A.holes*18,R=A.per.length;const m=(f)=>M&&M.holes?`<em>media ${f(M)}</em>`:'';const P=(a,b)=>b?Math.round(a/b*100)+' %':'–';
   /* Media por 18: golpes de todas las vueltas (también las de 9 o a medias) entre sus hoyos, × 18 */
@@ -377,7 +380,7 @@ function vStats(){const t0=S.st.tab||'res';if(t0==='lm'&&typeof lmTab==='functio
     const best=A.shots.slice().sort((a,b)=>b.x.sg-a.x.sg).slice(0,3),worst=A.shots.slice().sort((a,b)=>a.x.sg-b.x.sg).slice(0,3);
     const fu=A.full;const ob=rs.map(roundTot).filter(t=>t.on);const obOn=ob.reduce((a,t)=>a+t.on,0),obOk=ob.reduce((a,t)=>a+t.ok,0),obD=ob.reduce((a,t)=>a+t.od,0);const k=A.kill,ktot=k.db+k.p5+k.three+k.chips+k.b150;
     const M=one?analyze(roundList().filter(x=>x.id!==rs[0].id&&!(x.type==='competicion'&&!x.done)),{k:K_FEM}):null;
-    body=`${kpiCard(A,one,M)}${one?dayCard(rs[0]):entCard(rs)}<section class="card sgc"><div class="sgh"><div><p class="eyb">Golpes ganados</p><p class="lbl">${A.rounds} vueltas · por 18 hoyos · ${BASE_L[base]}</p></div><div class="sgt"><b class="${sgCls(tot)}">${sgn(tot)}</b><small>total</small></div></div>
+    body=`${kpiCard(A,one,M)}${one?dayCard(rs[0]):entCard(rs)}<section class="card sgc"><div class="sgh"><div><p class="eyb">Golpes ganados</p><p class="lbl">${A.rounds===1?'1 vuelta':A.rounds+' vueltas'} · por 18 hoyos · ${BASE_L[base]}</p></div><div class="sgt"><b class="${sgCls(tot)}">${sgn(tot)}</b><small>total</small></div></div>
       <div class="bsel">${baseSel(base)}</div>${waterfallSvg(A,tot)}
       <p class="hint">Cada barra suma o resta desde la anterior hasta el total. Debajo: golpes medidos y, en vueltas de 9 o más hoyos, tu peor y tu mejor vuelta en esa área (cuanto más separadas, más irregular). ${base==='me'?(()=>{const R=ctx.ref;return `0 es lo que te toca por tu hándicap${R.hi!=null?' ('+dec(R.hi)+')':''} y tu juego en ${refLab()} («Tu tabla», en la pestaña Tablas): positivo, mejor de lo que te toca; negativo, peor.`})():''} Si un golpe no tiene distancia apuntada, se calcula junto con el anterior y se reparte entre los dos.</p></section>
      ${one?holeTable(rs[0],ctx):''}
