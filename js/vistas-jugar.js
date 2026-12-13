@@ -76,7 +76,7 @@ function vHole(r){
   if(!r.list.includes(S.hole))S.hole=r.list[0];
   const n=S.hole,info=r.info[n-1]||{par:4},h=ensureHole(r,n),comp=r.type==='competicion',idx=r.list.indexOf(n),prev=r.list[idx-1],next=r.list[idx+1],sm=strokesMap(r),st=sm?sm[n]:null;
   return `<header class="hh">
-   <div class="hh-top"><button class="btn ghost sm" data-a="leave">‹ Vueltas</button><div class="hh-meta"><b>${esc(rName(r))}</b><small>${esc(fdate(r.date))} · ${r.name?esc(r.course)+' · ':''}${esc(r.tee)}${r.hj!=null?' · HJ '+esc(fmtHj(r.hj)):''}${comp?' · <span class="tag comp">Competición</span>':''}</small></div>${r.simple?'':'<button class="btn sm" data-a="pins">Plan</button>'}</div>
+   <div class="hh-top"><button class="btn ghost sm" data-a="leave">‹ Vueltas</button><div class="hh-meta"><b>${esc(rName(r))}</b><small>${esc(fdate(r.date))} · ${r.name?esc(r.course)+' · ':''}${esc(r.tee)}${r.hj!=null?' · HJ '+esc(fmtHj(r.hj)):''}${comp?' · <span class="tag comp">Competición</span>':''}</small></div><div class="row tight">${themeBtn()}${r.simple?'':'<button class="btn sm" data-a="pins">Plan</button>'}</div></div>
    <div class="holes">${r.list.map(k=>holeChip(r,k)).join('')}</div>
    ${syncLine()}</header>
   <div class="hb"><button class="hb-g" data-a="${r.simple?'simpleOff':'pins'}" aria-label="${r.simple?'Pasar a modo completo para apuntar la bandera':'Abrir el plan: banderas y objetivos'}"><svg id="hbGreen" class="green" viewBox="0 -6 120 154" aria-hidden="true">${greenSvg(h.pin,true)}</svg><small id="hbPin">${r.simple?'modo simple':esc(pinTxt(h.pin)||'sin bandera')}</small></button>

@@ -421,6 +421,7 @@ function vStats(){const t0=S.st.tab||'res';if(t0==='lm'&&typeof lmTab==='functio
 
 function vMas(){const cs=courseList();
   return `<header class="hd"><h1>Más</h1>${syncLine()}</header>
+  <section class="card"><h2>Apariencia</h2><div class="seg">${seg('theme',[['club','Club (verde)'],['sol','Sol (claro)']],themeNow())}</div><p class="hint">El modo sol se lee mejor a pleno sol. También lo cambias con el botón del sol en cada hoyo.</p></section>
   <section class="card"><h2>Unidades e idioma</h2><div class="two"><div class="fld"><span>Distancias</span><div class="seg wide">${seg('profUnits',[['m','Metros'],['yd','Yardas']],UNITS)}</div></div>
    <div class="fld"><span>Idioma</span><div class="seg wide notr">${seg('profLang',[['es','🇪🇸 Español'],['en','🇬🇧 English']],LANG)}</div></div></div>
    <p class="hint">${UNITS==='yd'?'Yardas; en el green, pies.':'Metros, también en el green.'} Cada persona elige las suyas: los datos se guardan igual y se pueden cambiar cuando quieras.</p></section>
