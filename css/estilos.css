@@ -557,3 +557,7 @@ details.flt[open]{display:grid;gap:10px;padding-bottom:12px}
 .mr{grid-template-columns:repeat(3,22px)}.mr i{height:22px;line-height:22px;background:transparent;box-shadow:inset 0 0 0 1px var(--line)}.mr i.ctr{box-shadow:inset 0 0 0 1.5px var(--gold)}
 .mr i::before{background:var(--gold)}.mr i.hi{color:var(--gi)}
 .copyn{border:1px solid var(--gold)!important;border-radius:6px!important;padding:12px 14px!important}
+
+/* Móviles antiguos sin light-dark(): colores fijos según el modo */
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#0F3B2D;--card:#164A39;--ink:#F2EAD8;--mut:#C9C2AF;--line:#2F5E4C;--g:#D4B26A;--gi:#0F3B2D;--soft:#1B5040;--flag:#FF9C8C;--gold:#D4B26A;--up:#9CCBF0;--dn:#F2A65A;--r-eg:#E8C46A;--r-bi:#FF9C8C;--r-bo:#9CCBF0;--r-db:#C3D3F2}:root[data-theme="sol"]{--bg:#F6F1E4;--card:#FFFCF3;--ink:#0F3B2D;--mut:#4E5F55;--line:#D8CFB8;--g:#0F3B2D;--gi:#F6F1E4;--soft:#ECE4CF;--flag:#B3261E;--gold:#7A5C1B;--up:#1F5F8B;--dn:#A8501A;--r-eg:#8A6200;--r-bi:#B3261E;--r-bo:#1F5F8B;--r-db:#16305C}}
+.fail{display:grid;gap:10px}

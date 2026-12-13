@@ -10,7 +10,11 @@ function vLogin(){const L=S.login;if(L.mode==='up')return vSignup();return `<sec
   <label class="fld"><span>Email</span><input class="in left" type="email" id="lgEmail" autocomplete="username" value="${esc(L.email||'')}"></label>
   <label class="fld"><span>Contraseña</span><input class="in left" type="password" id="lgPw" autocomplete="current-password"></label>
   ${L.msg?`<p class="err" role="alert">${esc(L.msg)}</p>`:''}<button class="btn pri big" data-a="login"${L.busy?' disabled':''}>${L.busy?'Entrando…':'Entrar'}</button><button class="link" data-a="loginMode" data-v="up">¿No tienes cuenta? Crear una</button></section>`}
-function render(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';langMount();return}if(S.gate){app.innerHTML=vGate();tabsEl.innerHTML='';langMount();return}if(S.peek&&S.view!=='stats')S.peek=null;saveUi();const keepY=window.scrollY;
+/* Si algo falla al pintar, mejor un aviso con salida que una pantalla en blanco. No se borra nada: puede haber vueltas sin subir */
+function showFail(e){if(!app)return;app.innerHTML=`<section class="card fail" role="alert"><h2>Algo ha fallado al abrir la app</h2><p class="lbl">Prueba a recargar. Lo que tienes apuntado sigue guardado en este móvil y en tu cuenta.</p><div class="row"><button class="btn pri" onclick="location.reload()">Recargar</button><button class="btn" onclick="try{const b=new Blob([localStorage.getItem('golf:cache')||'{}'],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='golf-copia-movil.json';document.body.appendChild(a);a.click();a.remove()}catch(x){}">Descargar copia de este móvil</button></div><p class="hint">Detalle: ${String((e&&(e.message||e))||'desconocido').replace(/[<>&]/g,'').slice(0,200)}</p></section>`}
+window.addEventListener('error',ev=>{if(app&&!app.querySelector('*:not(p.mut)'))showFail(ev.error||ev.message)});
+function render(){try{render0()}catch(e){console.error(e);showFail(e)}}
+function render0(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';langMount();return}if(S.gate){app.innerHTML=vGate();tabsEl.innerHTML='';langMount();return}if(S.peek&&S.view!=='stats')S.peek=null;saveUi();const keepY=window.scrollY;
   tabsEl.innerHTML=TABS.map(([v,l])=>`<button data-a="tab" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${l}</button>`).join('');
   let html;
   if(S.view==='jugar'){const r=S.playId&&S.rounds[S.playId];if(!r)S.playId=null;html=r?(S.pinsView?vPins(r):vHole(r)):vStart()}
