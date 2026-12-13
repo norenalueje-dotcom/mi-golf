@@ -138,7 +138,7 @@ const isWood=c=>/^(Dr|M\d|H\d|W\d|\dW|\dH)$/i.test(String(c||''));
 /* ¿Este golpe es de juego corto? (cerca del green o después de fallarlo) */
 function nearGreen(h,i,info){if(i===0)return false;const s=h.shots[i],p=h.shots[i-1];if(s.kind)return true;if(s.b!=null)return s.b<=50;
   return !!(p&&p.miss&&p.miss!=='O'&&p.miss!=='F'&&!(i-1===0&&info.par>=4)&&!p.pen)}
-const KINDS=[['putt','Putt'],['chip','Chip'],['pitch','Pitch'],['bunker','Búnker']];
+const KINDS=[['putt','Putt fuera del green'],['chip','Chip'],['pitch','Pitch'],['bunker','Búnker']];
 function resultLab(s,long){const okL=long?'Calle':'Green';let t=s.holed?'Embocada':s.miss==='O'?okL:s.miss==='F'?'Calle':s.miss?'Fallo '+MISS_L[s.miss].toLowerCase():'—';
   if(s.bunker&&!s.holed)t+=' · búnker';if(s.pen)t+=' · '+(PEN_T[s.penT]||'penalidad')+' (+1 golpe)';return t}
 function cardShot(s,i,info,comp,h){const tee=i===0,long=tee&&info.par>=4,short=nearGreen(h,i,info),showD=!long||s.showD||hasDist(s);
@@ -168,9 +168,9 @@ function gdirBox(s,i){return `<div class="gdir"><p class="lbl">En el green, ¿d�
 const PUTT_Q=[.5,1,1.5,2,3,4,5,6,8,10,12,15],PUTT_QF=[2,3,4,5,6,8,10,12,15,20,25,30,40,50];
 /* Si el último golpe fue un putt desde fuera del green (antegreen), ese golpe ya cuenta: aquí van solo los putts desde el green */
 function fringePutt(h){const sh=h.shots,k=sh.map((x,i)=>hasData(x)?i:-1).filter(i=>i>=0).pop();return k!=null&&k>=0&&sh[k].kind==='putt'&&!sh[k].holed?k:null}
-function cardGreen(h){const n=h.putts.length,fk=fringePutt(h),fs=fk!=null?h.shots[fk]:null;return `<section class="card green-c"><div class="shot-h"><h2>Putts</h2><p class="lbl"><b id="np">${n}</b> putt${n===1?'':'s'}</p></div>
+function cardGreen(h){const n=h.putts.length,fk=fringePutt(h),fs=fk!=null?h.shots[fk]:null;return `<section class="card green-c"><div class="shot-h"><h2>Putts en el green</h2><p class="lbl"><b id="np">${n}</b> putt${n===1?'':'s'}</p></div>
   ${fs?`<p class="note sm"><span>Tu putt desde fuera del green (golpe ${fk+1}${fs.b!=null?`, a ${esc(uIn(fs.b))} ${uL()}`:''}) ya cuenta como golpe. Aquí apunta solo los putts que diste ya en el green.</span>${n?` <button class="link inl" data-a="puttDup">El 1º de aquí es ese mismo putt: quitarlo</button>`:''}</p>`:''}
-  <div class="putts">${h.putts.map((p,i)=>`<span class="pt"><small>${i+1}º</small> ${esc(puttTxt(p))}<button data-a="puttDel" data-i="${i}" aria-label="Quitar putt ${i+1}">×</button></span>`).join('')||'<span class="hint">Toca la distancia de cada putt, del primero al último. El último es el que entra.</span>'}</div>
+  <div class="putts">${h.putts.map((p,i)=>`<span class="pt"><small>${i+1}º</small> ${esc(puttTxt(p))}<button data-a="puttDel" data-i="${i}" aria-label="Quitar putt ${i+1}">×</button></span>`).join('')||'<span class="hint">Toca la distancia de cada putt en el green, del primero al último. El último es el que entra. Un putt desde el antegreen va arriba, en juego corto.</span>'}</div>
   <p class="lbl">${UNITS==='yd'?(n?'Siguiente putt, pies:':'Primer putt, pies:'):(n?'Siguiente putt, metros:':'Primer putt, metros:')}</p>
   <div class="pq">${UNITS==='yd'?PUTT_QF.map(f=>`<button class="ck" data-a="puttQ" data-v="${uOutG(f)}">${f}</button>`).join(''):PUTT_Q.map(v=>`<button class="ck" data-a="puttQ" data-v="${v}">${String(v).replace('.',LANG==='en'?'.':',')}</button>`).join('')}<button class="ck" data-a="puttTI" title="Tap-in o dada: termina el hoyo">Tap-in</button></div>
   <div class="padd"><input class="in" id="puttIn" inputmode="decimal" placeholder="${UNITS==='yd'?'otros pies':'otros m'}" enterkeyhint="done" aria-label="Metros del putt"><button class="btn" data-a="puttAdd">Añadir</button></div></section>`}
