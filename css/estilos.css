@@ -527,3 +527,18 @@ details.more[open]{display:grid;gap:10px;padding-bottom:6px}
 .kg em{font-size:11.5px;color:var(--mut);opacity:1}
 .tl .tn{background:transparent;border:1px solid var(--gold);color:var(--gold);font-weight:600}.tl.ok .tn{background:transparent;border-color:var(--up);color:var(--up)}
 .drl{margin:0;padding-left:20px;display:grid;gap:12px}.drl p{margin:4px 0 0;font-size:14.5px}.drl .ent-o{font-size:13.5px;color:var(--mut)}
+/* Gráficos y etiquetas que tenían colores claros fijos: ahora siguen al modo club / sol */
+.disp .dbg{fill:var(--soft)}.disp .dr,.disp .dax{stroke:var(--line)}
+.tdisp .lnf{fill:color-mix(in srgb,var(--up) 14%,transparent)}.tdisp .tg{stroke:var(--line)}
+.tag.st-prep{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}.tag.st-play{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}.tag.st-end{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.rq-pendiente,.pend,.gtag.half{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}.rq-aceptada,.gtag.ok{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}.rq-rechazada,.gtag{background:color-mix(in srgb,var(--flag) 16%,transparent);color:var(--flag)}
+.ck.pen[aria-pressed="true"]{background:color-mix(in srgb,var(--flag) 18%,transparent);border-color:var(--flag);color:var(--flag)}
+.wandq{background:var(--soft)}.vlive.on{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}
+table.lmt tr.sel td{background:var(--soft)}
+/* Filtro de Estadísticas en una línea que se abre */
+details.flt{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+details.flt>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-weight:600}
+details.flt>summary::-webkit-details-marker{display:none}
+details.flt>summary .fsum{flex:1;min-width:0}details.flt>summary .fsum small{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}
+details.flt>summary::after{content:"Cambiar";font-size:13px;color:var(--gold);font-weight:600}details.flt[open]>summary::after{content:"Cerrar"}
+details.flt[open]{display:grid;gap:10px;padding-bottom:12px}

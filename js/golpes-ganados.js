@@ -27,7 +27,7 @@ const shotDist=(s,pin)=>s.b!=null?s.b:s.bs!=null?s.bs:(s.e!=null&&pin&&pin.d!=nu
 /* Devuelve la secuencia de golpes del hoyo con su golpes ganados y categoría. */
 function holeSG(h,info,ctx){ctx=ctx||{k:1};const kk=ctx.k||1;const par=info.par||4,sh=h.shots.filter(hasData),seq=[];
   sh.forEach((s,i)=>{const lie=lieAt(sh,i);let d=i===0?(s.b!=null?s.b:info.m):shotDist(s,h.pin);if(d==null&&i>0&&sh[i-1].pen&&sh[i-1].penT==='ob')d=seq[i-1].d;seq.push({s,i,lie,d,pen:s.pen?1:0,putt:false})});
-  h.putts.forEach((p,j)=>seq.push({lie:'green',d:p==='TI'?0.3:p,putt:true,j,pen:0}));
+  h.putts.forEach((p,j)=>seq.push({lie:'green',d:p==='TI'?0.3:p,ti:p==='TI',putt:true,j,pen:0}));
   seq.forEach((x,k)=>{const nx=seq[k+1];x.next=nx||null;
     x.cat=x.putt?'putt':(x.lie==='tee'&&par>=4)?'drive':(x.d!=null&&x.d<=ATG_M)?'atg':'app';
     const st=expStrokes(x.lie,x.d,kk),en=nx?expStrokes(nx.lie,nx.d,kk):0;
@@ -130,7 +130,7 @@ function analyze(rs,ctx){
         if(x.cat==='atg'){atgN++;if(x.lie==='sand'&&x.sg!=null){A.atg.sand.sg+=x.sg;A.atg.sand.n++}if(firstATG<0){firstATG=k;const rest=H.seq.length-k;A.atg.udN++;if(rest<=2)A.atg.ud++;if(x.lie==='sand'){A.atg.ssN++;if(rest<=2)A.atg.ss++}}
           const L=A.atg.lie[x.lie]||(A.atg.lie[x.lie]={n:0,sg:0,sgN:0,prox:[],miss:0});L.n++;if(x.sg!=null){L.sg+=x.sg;L.sgN++}const onG=x.endLie==='green'||x.endLie==='holed';if(onG)L.prox.push(x.endD);else L.miss++;
           const b=A.atg.buck[bucket(BUCK_G,x.d)];b.n++;if(x.sg!=null){b.sg+=x.sg;b.sgN++}if(onG)b.prox.push(x.endD)}
-        if(x.putt){const b=A.pt.buck[bucket(BUCK_P,x.d)];b.n++;if(!x.next){b.y++;if(Number.isFinite(x.d)){A.pt.made+=x.d;A.pt.madeN++;A.pt.madeMax=Math.max(A.pt.madeMax,x.d)}}if(x.j===0&&Number.isFinite(x.d)){A.pt.first+=x.d;A.pt.firstN++}if(x.sg!=null)b.sg+=x.sg;if(x.next)b.leave.push(x.next.d);if(x.j===0){b.first++;if(np>=3)b.three++}}});
+        if(x.putt){const b=A.pt.buck[bucket(BUCK_P,x.d)];b.n++;if(!x.next){b.y++;if(Number.isFinite(x.d)){A.pt.made+=x.d;A.pt.madeN++;A.pt.madeMax=Math.max(A.pt.madeMax,x.d)}}if(x.j===0&&Number.isFinite(x.d)){A.pt.first+=x.d;A.pt.firstN++}if(x.sg!=null)b.sg+=x.sg;if(x.next&&!x.next.ti)b.leave.push(x.next.d);if(x.j===0){b.first++;if(np>=3)b.three++}}});
       if(atgN>=2)A.kill.chips++;
       const ap=H.seq.find((x,k)=>x.cat==='app'&&x.d!=null&&x.d<=150&&k<=par-3);if(ap&&d>=1)A.kill.b150++;}
     if(rh){A.per.push({r,h:rh,sg:rs_,tot:CATS.reduce((a,[c])=>a+rs_[c],0)/rh*18,s:rsc,par:rpar,putts:rP,gir:rG,girN:rGN,fw:rF,fwN:rFN});if(rh===18)A.full.push({s:rsc,vs:rsc-rpar})}}
@@ -358,17 +358,20 @@ function tablasTab(rs){const lie=S.st.tbLie||'fairway',smp=tbSamples(rs),ref=bui
    <p class="lbl"><b>PGA</b>: medias reales de millones de golpes del PGA Tour 2003–2010 (Mark Broadie, el que inventó los golpes ganados).</p>
    <p class="lbl"><b>LPGA (aprox.)</b>: no hay una tabla LPGA pública, así que es la del PGA con las distancias al 86 % (lo que pega el drive medio del LPGA frente al del PGA). Desde 150 m una pro juega como un PGA desde 129 m. En el green y muy cerca de él casi no cambia.</p>
    <p class="lbl"><b>Tu tabla</b>: ${proMe()==='PGA'?'el PGA (te valoras como caballero)':'la LPGA (te valoras como dama)'} más lo que te toca perder por tu hándicap, corregido con tus vueltas. Se crea sola con tu hándicap y tu sexo, y mejora con cada vuelta.</p></section>`}
-function baseSel(base){return `<div class="fld"><span>Comparar con</span><div class="seg wide trs">${seg('stBase',BASES,base)}</div></div>${base==='me'?`<div class="fld"><span>Tu tabla con</span><div class="seg trs">${seg('stRefN',[['10','Últimas 10'],['20','20'],['50','50'],['all','Todas']],S.st.refN||'20')}</div></div>`:''}`}
+function baseSel(base){return `<div class="fld"><span>Comparar con</span><div class="seg wide trs">${seg('stBase',BASES,base)}</div></div>`}
 const STABS=[['res','Resumen'],['ent','Entrenar'],['evo','Evolución'],['drv','Salida'],['app','Approach'],['atg','Corto'],['putt','Putt'],['lm','Prácticas'],['dist','Distancias'],['tab','Tablas']];
 function vStats(){const t0=S.st.tab||'res';if(t0==='lm'&&typeof lmTab==='function'||t0==='dist'&&typeof diTab==='function')return `<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>${peekBar()}<div class="stabs"><div class="seg">${seg('stTab',STABS,t0)}</div></div>`+(t0==='lm'?lmTab():diTab());const st=S.st,base=st.base||'me',oneSel=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),ctx=sgCtx(base),all=roundList(),rs=statRounds(),one=!!(st.round&&st.round!=='all'&&roundsSrc()[st.round]),A=analyze(rs,ctx),live=all.some(r=>r.type==='competicion'&&!r.done);
   const cids=[...new Set(all.map(r=>r.courseId))];const cname=id=>(S.courses[id]&&S.courses[id].name)||(all.find(r=>r.courseId===id)||{}).course||'Campo';
   const tab=st.tab||'res';
   const head=`<header class="hd"><h1>Estadísticas</h1>${syncLine()}</header>${peekBar()}
   <div class="stabs"><div class="seg">${seg('stTab',STABS,tab)}</div></div>
-  <section class="card filt">${tab==='tab'||tab==='res'||tab==='ent'?'':baseSel(base)}<div class="seg">${seg('stN',[['5','Últimas 5'],['10','10'],['20','20'],['all','Todas']],st.n)}</div><div class="seg">${seg('stType',[['all','Todas'],['entreno','Entreno'],['competicion','Competición']],st.type)}</div>
+  ${(()=>{const nL={'5':'Últimas 5','10':'Últimas 10','20':'Últimas 20',all:'Todas las vueltas'}[st.n]||'Últimas 10',tL={all:'',entreno:'Entreno',competicion:'Competición'}[st.type||'all'],cL=st.course&&st.course!=='all'?cname(st.course):'',bL=tab==='tab'||tab==='res'||tab==='ent'?'':(BASES.find(b=>b[0]===base)||[])[1];
+   const sum=one?'Una vuelta: '+esc(fdate((roundsSrc()[st.round]||{}).date||'')):[nL,tL,cL].filter(Boolean).map(esc).join(' · ');
+   return `<details class="flt"${S.st.fOpen?' open':''} data-flt><summary><span class="fsum">${sum}<small>${one?'':rs.length+(rs.length===1?' vuelta':' vueltas')+' · '}${A.holes} hoyos${bL?' · comparado con '+esc(String(bL).toLowerCase()):''}</small></span></summary>`})()}
+  ${tab==='tab'||tab==='res'||tab==='ent'?'':baseSel(base)}<div class="seg">${seg('stN',[['5','Últimas 5'],['10','10'],['20','20'],['all','Todas']],st.n)}</div><div class="seg">${seg('stType',[['all','Todas'],['entreno','Entreno'],['competicion','Competición']],st.type)}</div>
   <select data-c="st.course" aria-label="Campo"><option value="all">Todos los campos</option>${cids.map(id=>`<option value="${esc(id)}" ${id===st.course?'selected':''}>${esc(cname(id))}</option>`).join('')}</select>
   <select data-c="st.round" aria-label="Vuelta"><option value="all">Todas las vueltas del filtro</option>${all.map(r=>`<option value="${esc(r.id)}" ${r.id===st.round?'selected':''}>${esc(fdate(r.date)+' · '+(r.name||r.course))}${r.done?'':' (en curso)'}</option>`).join('')}</select>
-  <p class="lbl">${one?'Solo esta vuelta':rs.length+' vueltas'} · ${A.holes} hoyos · golpes ganados en ${A.shotsOk} de ${A.shotsN} golpes</p></section>
+  <p class="hint">Golpes ganados calculados en ${A.shotsOk} de ${A.shotsN} golpes.</p></details>
   ${live?'<p class="note">Hay una vuelta de competición en curso: no entra en estos números hasta que la termines.</p>':''}`;
   if(!A.holes&&tab!=='tab')return head+`<section class="card"><p class="mut">No hay hoyos con este filtro todavía.</p>${all.length?'':'<p class="hint">Tu tabla de golpes esperados ya está hecha con tu hándicap: mírala en la pestaña <b>Tablas</b>. Se irá ajustando con cada vuelta.</p>'}</section>`;
   const p18=x=>x/A.holes*18,f18=v=>sgn(p18(v));
@@ -418,11 +421,13 @@ function vStats(){const t0=S.st.tab||'res';if(t0==='lm'&&typeof lmTab==='functio
      <section class="card"><h2>Según la distancia</h2><div class="scroll"><table class="st"><thead><tr><th>${UNITS==='yd'?'Yardas':'Metros'}</th><th>Golpes</th><th>Cercanía</th><th>GG / golpe</th></tr></thead><tbody>${BUCK_G.map((b,i)=>{const B=G.buck[i];return B.n?`<tr><td>${b[2]}</td><td>${B.n}</td><td>${B.prox.length?dec(median(B.prox))+' '+MG:'–'}</td><td class="${sgCls(B.sgN?B.sg/B.sgN:null,2)}">${B.sgN?sg2(B.sg/B.sgN):'–'}</td></tr>`:''}).join('')}</tbody></table></div></section>`}
   else{const T=A.pt;
     body=`<section class="card"><div class="shot-h"><h2>Putt</h2><b class="big ${sgCls(A.sg.putt)}">${f18(A.sg.putt)}</b></div><p class="lbl">Golpes ganados por 18 hoyos en el green</p>${row('Putts por 18 hoyos',dec(p18(T.n)))}${row('Tres putts por 18 hoyos',dec(p18(T.three)))}</section>
-     ${BUCK_P.map((b,i)=>{const B=T.buck[i];return B.n?`<section class="card pb"><p class="eyb">${b[2]}</p>${row('Embocados',frac(B.y,B.n))}${row('Golpes ganados por 18',`<span class="${sgCls(B.sg)}">${sgn(p18(B.sg))}</span>`)}${row('Tres putts (si es el primero)',B.first?pct(B.three,B.first):'–')}${row('Distancia que dejas al fallar',B.leave.length?dec(median(B.leave))+' m':'–')}</section>`:''}).join('')}
+     ${BUCK_P.map((b,i)=>{const B=T.buck[i];return B.n?`<section class="card pb"><p class="eyb">${b[2]}</p>${row('Embocados',frac(B.y,B.n))}${row('Golpes ganados por 18',`<span class="${sgCls(B.sg)}">${sgn(p18(B.sg))}</span>`)}${row('Tres putts (si es el primero)',B.first?pct(B.three,B.first):'–')}${row('Distancia que dejas al fallar (sin tap-ins)',B.leave.length?dec(median(B.leave))+' m':'–')}</section>`:''}).join('')}
      <p class="hint">Si algún día quieres saber si te quedas corta o te pasas, se puede añadir un toque de "corto / largo" en cada putt fallado.</p>`}
-  if(tab==='tab'||tab==='ent')return head+body;
-  return head+body+`<p class="hint foot">${{tour:'Referencia: PGA Tour 2003–2010 (Mark Broadie).',fem:'Referencia aproximada: tabla del PGA Tour (Broadie) con las distancias reducidas al 86 %, la relación entre el drive medio del LPGA y del PGA Tour en 2025. Putts: misma tabla.',me:`Referencia: tu tabla. Es ${proMe()==='PGA'?'el PGA':'la LPGA (aprox.)'} más lo que te toca perder por tu hándicap en cada campo y barras (valor de campo y slope), corregido con tus vueltas. Si juegas a tu hándicap, sale 0; si mejoras tu hándicap ese día, positivo.`}[base]} Juego corto: desde ${ATG_M} m o menos a bandera.</p>`;
+  if(tab==='tab'||tab==='ent')return head+foldHints(body);
+  return head+foldHints(body)+`<details class="more foot"><summary>Cómo se calcula</summary><p class="hint">${{tour:'Referencia: PGA Tour 2003–2010 (Mark Broadie).',fem:'Referencia aproximada: tabla del PGA Tour (Broadie) con las distancias reducidas al 86 %, la relación entre el drive medio del LPGA y del PGA Tour en 2025. Putts: misma tabla.',me:`Referencia: tu tabla. Es ${proMe()==='PGA'?'el PGA':'la LPGA (aprox.)'} más lo que te toca perder por tu hándicap en cada campo y barras (valor de campo y slope), corregido con tus vueltas. Si juegas a tu hándicap, sale 0; si mejoras tu hándicap ese día, positivo.`}[base]} Juego corto: desde ${ATG_M} m o menos a bandera.</p></details>`;
 }
+/* Las explicaciones largas de cada tarjeta se pliegan bajo «Cómo se lee» para que se vean primero los números */
+function foldHints(html){return html.replace(/<p class="hint">([\s\S]*?)<\/p>/g,(m,t)=>t.replace(/<[^>]+>/g,'').length>150?`<details class="more"><summary>Cómo se lee</summary><p class="hint">${t}</p></details>`:m)}
 
 function vMas(){const cs=courseList();
   return `<header class="hd"><h1>Más</h1>${syncLine()}</header>
@@ -469,3 +474,5 @@ function vEdit(){const E=S.edit,N=E.n;
    <tbody>${range(1,N).map(n=>{const h=E.holes[n-1]||{};return `<tr><th>${n}</th><td><input class="in" inputmode="numeric" data-ef="hole.${n-1}.par" value="${esc(h.par??'')}" aria-label="Par hoyo ${n}"></td><td><input class="in" inputmode="numeric" data-ef="hole.${n-1}.hcp" value="${esc(h.hcp??'')}" aria-label="Hándicap hoyo ${n}"></td>${E.tees.map((t,j)=>`<td><input class="in" inputmode="numeric" data-ef="tee.${j}.m.${n-1}" value="${esc(uIn((t.m||[])[n-1]))}" aria-label="Metros hoyo ${n}"></td>`).join('')}</tr>`}).join('')}</tbody>
    <tfoot><tr><th></th><td>${sum(i=>(E.holes[i]||{}).par)||''}</td><td></td>${E.tees.map(t=>`<td>${uIn(sum(i=>(t.m||[])[i]))||''}</td>`).join('')}</tr></tfoot></table></div></section>
   <div class="hnav">${E.isNew||(typeof catHas==='function'&&catHas(E.id)&&!canEditCat(E.id))?'<span></span>':'<button class="btn danger" data-a="askDelCourse">Borrar campo</button>'}<button class="btn pri" data-a="saveCourse">Guardar campo</button></div>`}
+/* El filtro de Estadísticas recuerda si lo dejaste abierto */
+document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.matches&&t.matches('details[data-flt]'))S.st.fOpen=t.open},true);

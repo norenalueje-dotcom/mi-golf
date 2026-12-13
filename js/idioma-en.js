@@ -514,3 +514,6 @@ Object.assign(I18N_EN,{'Greens':'Greens','Putts / green':'Putts / GIR','Embocado
 I18N_EN_RX.unshift(['# de 3 putts','# three-putts'],['máx. #','longest #'],['# hoyos · #','# holes · #'],['# vueltas','# rounds']);
 I18N_EN_RX.unshift(['# al par','# to par']);Object.assign(I18N_EN,{'1 vuelta':'1 round'});
 Object.assign(I18N_EN,{'Golpes perdidos y ganados frente a lo que te toca.':'Strokes lost and gained against what you should get.','Ejercicios para mejorarlo':'Drills to improve it','Lo que salió bien':'What went well'});
+Object.assign(I18N_EN,{'Cómo se lee':'How to read it','Cambiar':'Change','Todas las vueltas':'All rounds','Últimas 5':'Last 5','Últimas 10':'Last 10','Últimas 20':'Last 20'});
+I18N_EN_RX.unshift(['Golpes ganados calculados en # de # golpes.','Strokes gained calculated on # of # shots.'],['Una vuelta: #','One round: #'],['# vueltas · # hoyos · comparado con #','# rounds · # holes · compared with #'],['# vuelta · # hoyos · comparado con #','# round · # holes · compared with #'],['# vueltas · # hoyos','# rounds · # holes'],['# vuelta · # hoyos','# round · # holes'],['# hoyos · comparado con #','# holes · compared with #']);
+Object.assign(I18N_EN,{'Distancia que dejas al fallar (sin tap-ins)':'Distance left after a miss (excl. tap-ins)'});
