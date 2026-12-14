@@ -1,0 +1,9 @@
+# Lo que no se publica en la web (solo sirve para trabajar)
+.git
+.github
+tools
+supabase
+*.sql
+*.md
+wrangler.jsonc
+.assetsignore
