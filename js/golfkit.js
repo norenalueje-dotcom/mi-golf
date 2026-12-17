@@ -2,7 +2,7 @@
    La clave no está aquí: las consultas pasan por /api/golfkit/… (worker.js), que la guarda en Cloudflare.
    Esta pantalla sirve para ver qué trae GolfKit de un campo antes de decidir cómo importarlo. */
 function gkState(){return S.gk=S.gk||{q:'',busy:false,msg:'',res:null,pick:null,raw:{},cost:0,ready:null}}
-async function gkCall(tool,args){const st=window.GolfStore,s=st&&await st.session();if(!s)throw {msg:'Entra con tu cuenta primero.'};
+async function gkCall(tool,args){const st=window.GolfStore,s=st&&st.auth&&await st.auth.session();if(!s)throw {msg:'Entra con tu cuenta primero.'};
   const r=await fetch('/api/golfkit/'+tool,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+s.access_token},body:JSON.stringify(args||{})});
   let j=null;try{j=await r.json()}catch(e){}
   if(!r.ok)throw {msg:(j&&(j.error&&(j.error.message||j.error)||j.message))||('Error '+r.status)};
@@ -11,7 +11,7 @@ async function gkCall(tool,args){const st=window.GolfStore,s=st&&await st.sessio
 const gkUsd=m=>(m/1e6).toLocaleString('es-ES',{minimumFractionDigits:3,maximumFractionDigits:3})+' $';
 async function gkCheck(){const G=gkState();try{const r=await fetch('/api/golfkit-status',{cache:'no-store'});const j=await r.json();G.ready=!!j.key}catch(e){G.ready=false}render()}
 async function gkSearch(){const G=gkState(),q=G.q.trim();if(q.length<3){toast('Escribe al menos 3 letras');return}G.busy='s';G.msg='';G.res=null;G.pick=null;render();
-  try{const d=await gkCall('search_courses',{query:q,limit:10});G.res=(d&&(d.results||d.courses))||[];if(!G.res.length)G.msg='GolfKit no tiene ningún campo con ese nombre.'}catch(e){G.msg=e.msg||'No se ha podido buscar.'}G.busy=false;render()}
+  try{const d=await gkCall('search_courses',{query:q,limit:10});G.res=(d&&(d.results||d.courses))||[];if(!G.res.length)G.msg='GolfKit no tiene ningún campo con ese nombre.'}catch(e){G.msg=e.msg||('No se ha podido buscar: '+(e&&e.message||e))}G.busy=false;render()}
 async function gkPick(i){const G=gkState(),c=G.res&&G.res[i];if(!c)return;G.pick=c;G.busy='g';G.msg='';render();const id=c.courseId!=null?c.courseId:c.id;
   try{await gkCall('get_course',{courseId:id});await gkCall('list_tees',{courseId:id});await gkCall('list_holes',{courseId:id})}catch(e){G.msg=e.msg||'No se ha podido leer el campo.'}G.busy=false;render()}
 async function gkHole(n){const G=gkState(),c=G.pick;if(!c)return;const id=c.courseId!=null?c.courseId:c.id;G.busy='h';render();
