@@ -1,6 +1,8 @@
 // Publicación en Cloudflare (Workers con archivos estáticos): la web es esta misma carpeta.
+// worker.js solo atiende /api/… (GolfKit); el resto se sirve tal cual.
 {
   "name": "mi-golf",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "." }
+  "main": "worker.js",
+  "assets": { "directory": ".", "binding": "ASSETS" }
 }

@@ -7,3 +7,5 @@ supabase
 *.md
 wrangler.jsonc
 .assetsignore
+worker.js
+node_modules

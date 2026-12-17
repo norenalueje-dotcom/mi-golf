@@ -20,7 +20,7 @@ function render0(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';langMo
   if(S.view==='jugar'){const r=S.playId&&S.rounds[S.playId];if(!r)S.playId=null;html=r?(S.pinsView?vPins(r):vHole(r)):vStart()}
   else if(S.view==='hoja'){S.view='jugar';html=vStart()}
   else if(S.view==='stats')html=vStats();
-  else html=S.mas==='edit'&&S.edit?vEdit():S.mas==='osm'?vOsm():S.mas==='rfeg'?vRfeg():S.mas==='book'?vBook():vMas();
+  else html=S.mas==='edit'&&S.edit?vEdit():S.mas==='osm'?vOsm():S.mas==='gk'?vGk():S.mas==='rfeg'?vRfeg():S.mas==='book'?vBook():vMas();
   app.innerHTML=html;langMount();
   modal.hidden=!S.confirm;
   modal.innerHTML=S.confirm?`<div class="mbox" role="dialog" aria-modal="true"><p>${esc(S.confirm.t)}</p><div class="hnav"><button class="btn" data-a="no">Cancelar</button><button class="btn danger" data-a="yes">${esc(S.confirm.ok||'Borrar')}</button></div></div>`:'';
