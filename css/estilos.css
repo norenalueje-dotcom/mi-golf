@@ -470,7 +470,7 @@ table.dit td,table.dit th{text-align:right}table.dit td:first-child,table.dit th
 .hgw{display:flex;gap:6px;flex-wrap:wrap}.hgw .btn{padding:6px 9px;font-size:13px}.hgw .btn[aria-pressed="true"]{outline:2px solid currentColor}
 .hgz{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}.hgz>span:last-child{text-align:right;white-space:nowrap}.hgh{font-size:13px;color:var(--mut)}
 #mapov .minfo{max-height:36vh;overflow-y:auto;overscroll-behavior:contain}
-.hz-w,.hz-b{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}.hz-w{background:#5cc8ff}.hz-b{background:#e9d79c}
+.hz-w,.hz-b,.hz-o{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}.hz-w{background:#5cc8ff}.hz-b{background:#e9d79c}.hz-o{background:repeating-linear-gradient(90deg,#fff 0 4px,#555 4px 7px);height:4px;margin:4px 0}
 
 /* Color de las barras: el punto se toca para elegirlo */
 .tdot{width:22px;height:22px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--line);cursor:pointer}
