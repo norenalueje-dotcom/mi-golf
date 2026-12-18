@@ -55,7 +55,7 @@ function gpsInner(r,n){
   if(d&&d.c>FAR_M)return `<span class="gpsmsg">Estás a ${(d.c/1000).toFixed(d.c<10000?1:0).replace('.',',')} km del campo. Vuelvo a mirar al acercarte.</span><button class="gpsbtn" data-a="gpsOff">Apagar GPS</button>`;
   if(!d)return `<span class="gpsmsg">${esc(GPS.err||'Buscando tu posición…')}</span><button class="gpsbtn" data-a="mapOpen">Mapa</button>`;
   const acc=GPS.pos.acc,old=Date.now()-GPS.pos.t>15000,weak=acc>25,ago=Math.round((Date.now()-GPS.pos.t)/1000);
-  return (old?`<p class="gpsold">⚠️ Posición de hace ${ago<120?ago+' s':Math.round(ago/60)+' min'}: el GPS no se está actualizando y estas distancias pueden estar mal. <button class="link inl" data-a="gpsKick">Actualizar</button></p>`:'')+distBoxes(d,g,old)+`
+  return teeQBox(r,n)+(old?`<p class="gpsold">⚠️ Posición de hace ${ago<120?ago+' s':Math.round(ago/60)+' min'}: el GPS no se está actualizando y estas distancias pueden estar mal. <button class="link inl" data-a="gpsKick">Actualizar</button></p>`:'')+distBoxes(d,g,old)+`
    <button class="gpsbtn" data-a="mapOpen" aria-label="Abrir el mapa. Precisión del GPS ${Math.round(acc)} metros"><small class="${weak?'weak':''}">±${Math.round(acc)} m</small>Mapa</button>${shotRow(r,n,d)}`}
 function gpsStrip(r,n){return `<div class="gpsb" id="gpsb">${gpsInner(r,n)}</div>`}
 /* ---------- golpes con GPS ---------- */
@@ -80,11 +80,20 @@ function obPoint(r,n,i){const h=r.holes[n],s=h&&h.shots[i];if(!s||!s.at||!s.pen|
   const off={N:0,NE:20,E:30,SE:40,S:0,SW:-40,W:-30,NW:-20,O:0,F:0}[s.miss]||0,lenF={N:1.1,S:.7,SE:.8,SW:.8}[s.miss]||1;
   const b=(brg(s.at,g.c)+off)*Math.PI/180,L=Math.min(hav(s.at,g.c)+40,clubM(s.club)*lenF);return fromXY(s.at,Math.sin(b)*L,Math.cos(b)*L)}
 function placeShot(r,n,ll,acc){const h=ensureHole(r,n),i=shotTarget(h);if(i===h.shots.length)h.shots.push({});const s=h.shots[i];
-  if(i===0&&(acc==null||acc<=12)){const t=teeInfo(r,n);if(!t||t.k!=='own'&&t.k!=='old')setTeePt(r,n,teeName(r),ll)}
+  if(i===0&&(acc==null||acc<=12))teeAsk(r,n,ll);
   s.at=[+ll[0].toFixed(6),+ll[1].toFixed(6)];if(acc!=null)s.acc=Math.round(acc);else delete s.acc;
   const d=gpsDist(r,n,s.at);if(d){if(d.f!=null)s.e=Math.max(0,Math.round(d.f));s.b=Math.max(0,Math.round(d.p!=null?d.p:d.c));s.showD=true}
   touch(r);const prev=i>0?shotLen(h,i-1):null;
   toast(`${i===0?'Salida':'Golpe '+(i+1)}${d?': '+m0(d.p!=null?d.p:d.c)+' m a bandera':''}${prev!=null?' · el anterior recorrió '+m0(prev)+' m':''}`);return i}
+/* Salida: nunca se cambia sola. Al marcar el primer golpe, si tus barras no tienen salida o la marcada está a más de 12 m,
+   se pregunta si se guarda o se mueve a donde estás (a veces las barras no están en su sitio de siempre). */
+const TEE_ASK_M=12;
+function teeAsk(r,n,ll){const t=teeInfo(r,n),nm=teeName(r);let d=null,k='new';
+  if(t&&(t.k==='own'||t.k==='old')){d=hav(t.ll,ll);if(d<=TEE_ASK_M){GPS.teeQ=null;return}k=t.k==='old'&&nm?'old':'move'}
+  GPS.teeQ={rid:r.id,n,ll:[+ll[0].toFixed(6),+ll[1].toFixed(6)],name:nm,d,k}}
+function teeQBox(r,n){const q=GPS.teeQ;if(!q||!r||q.rid!==r.id||q.n!==n)return '';const b=q.name?`de las barras <b>${esc(q.name)}</b>`:'';
+  const txt=q.k==='new'?`¿Guardo aquí la salida ${b} del hoyo ${n}? Aún no estaba marcada.`:q.k==='old'?`Estás a <b>${m0(q.d)} m</b> de la salida marcada (sin barras). ¿Guardo aquí la salida ${b}?`:`Estás a <b>${m0(q.d)} m</b> de la salida marcada ${b}. ¿La muevo aquí?`;
+  return `<div class="wandq teeq"><p>${txt}</p>${q.k==='new'?'':'<p class="hint">Di que no si hoy las barras están en otro sitio.</p>'}<div class="mrow"><button class="btn sm pri" data-a="gpsTeeYes">${q.k==='move'?'Sí, moverla aquí':'Sí, guardarla'}</button><button class="btn sm" data-a="gpsTeeNo">${q.k==='new'?'No':'No, hoy están en otro sitio'}</button></div></div>`}
 function placeGreen(r,n,ll){const h=ensureHole(r,n);h.gAt=[+ll[0].toFixed(6),+ll[1].toFixed(6)];touch(r);const k=h.shots.length-1,len=shotLen(h,k);
   toast('Bola en green'+(len!=null?' · el golpe recorrió '+m0(len)+' m':''))}
 function shotRow(r,n,d){const h=r.holes[n]||{shots:[]},i=shotTarget(h),near=d&&d.c<45,me=myLL();
@@ -267,6 +276,7 @@ function mapPaint(){if(MAP.dragging)return;const r=mapR();if(!r||!MAP.open)retur
   else info=`<p>Toca en el mapa ${MAP.mode==='t'?'la <b>salida</b> (tus barras)':MAP.mode==='c'?'el <b>centro</b>':MAP.mode==='f'?'la <b>entrada</b> (el borde delantero)':'el <b>fondo</b> (el borde de atrás)'} ${MAP.mode==='t'?'':'del green '}del hoyo ${n}. Amplía con dos dedos para afinar.</p>
     <div class="mrow">${me?`<button class="btn sm" data-a="mapHere">Usar mi posición${GPS.pos?' (±'+Math.round(GPS.pos.acc)+' m)':''}</button>`:''}${g[MAP.mode]?`<button class="btn sm danger" data-a="mapClear">Borrar ${GPS_K[MAP.mode].toLowerCase()}</button>`:''}</div>`;
   info+=`<div class="mrow">${GPS.on?`<span class="hint">${me?`GPS ±${Math.round(GPS.pos.acc)} m`:esc(GPS.err==='denied'?'Sin permiso de ubicación':GPS.err||'Buscando tu posición…')}</span><button class="btn sm" data-a="gpsOff">Apagar GPS</button>`:`<button class="btn sm pri" data-a="gpsOn">Activar GPS</button>`}</div>`;
+  if(!MAP.r&&MAP.mode!=='obs'){const q=teeQBox(r,n);if(q)info=q+info}
   if(MAP.prop&&MAP.prop.n===n){const W=MAP.prop.W;info=`<div class="wandq"><p>He encontrado un green de <b>${W.d} × ${W.w} m</b> (línea punteada). ¿Pongo la entrada y el fondo según ese contorno?</p><div class="mrow"><button class="btn sm pri" data-a="mapWandOk">Sí, ponerlos</button><button class="btn sm" data-a="mapWandNo">No</button></div></div>`+info}
   if(MAP.mode!=='medir'&&MAP.mode!=='plan'&&MAP.mode!=='obs'||MAP.r&&MAP.mode==='medir')info+=`<p class="hint">Para corregir un punto, arrástralo (C, E, F o S).${MAP.r?' <button class="btn sm" data-a="mapHole" data-v="1">Siguiente hoyo ›</button>':''}</p>`;
   if(g.seed){const c=courseOf(r),chk=typeof GREEN_SEED_CHECK!=='undefined'&&c&&(GREEN_SEED_CHECK[c.id]||[]).includes(+n);
@@ -311,6 +321,8 @@ function gpsAct(a,d){if(/^mapPl/.test(a)){if(typeof planAct==='function')planAct
   case 'gpsCtr':{if(!r||!GPS.pos)return;const n=S.hole,ll=myLL(),acc=GPS.pos.acc;setGreenPt(r,n,'c',ll);render();gpsTick(true);toast('Centro del green guardado'+(acc>12?` (GPS ±${Math.round(acc)} m: afínalo luego en el mapa)`:''));
     return}
   case 'gpsGreen':if(!r||!GPS.pos)return;if(gpsOld()){toast('Actualizando tu posición antes de marcar…');gpsKick(ok=>{if(ok&&!gpsOld())gpsAct('gpsGreen',d);else toast('Sin posición nueva del GPS: no lo marco')});return}placeGreen(r,S.hole,myLL());render();gpsTick(true);if(MAP.open)mapPaint();return;
+  case 'gpsTeeYes':{const q=GPS.teeQ;GPS.teeQ=null;const R=q&&S.rounds[q.rid];if(!R)return;setTeePt(R,q.n,q.name,q.ll);toast(q.k==='move'?'Salida movida':'Salida guardada');render();gpsTick(true);if(MAP.open)mapPaint();return}
+  case 'gpsTeeNo':GPS.teeQ=null;render();gpsTick(true);if(MAP.open)mapPaint();return;
   case 'mapShotHere':if(!r||MAP.r||!MAP.meas)return;placeShot(r,MAP.n,MAP.meas,null);MAP.meas=null;render();mapPaint();return;
   case 'mapOpen':mapOpen(d.c||null);return;case 'mapClose':mapClose();return;
   case 'mapFull':{MAP.full=!MAP.full;const ov=mapEl(),b=document.getElementById('mapFull');ov.classList.toggle('full',MAP.full);if(b){b.textContent=MAP.full?'⤡':'⤢';b.setAttribute('aria-label',MAP.full?'Salir de pantalla completa':'Mapa a pantalla completa')}
