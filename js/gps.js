@@ -337,7 +337,7 @@ function gpsAct(a,d){if(/^mapPl/.test(a)){if(typeof planAct==='function')planAct
   case 'mapTeeSel':MAP.teeSel=d.v;mapPaint();return;
   case 'mapTeeOld':{const R=mapR(),c=R&&courseOf(R),g=c&&c.gps&&c.gps[MAP.n];if(!g||!g.t)return;const ll=g.t;delete g.t;setTeePt(R,MAP.n,mapTeeSel(R),ll);toast('Salida asignada a las '+mapTeeSel(R));mapPaint();return}
   case 'mapTeeDel':{const R=mapR();if(R){setTeePt(R,MAP.n,mapTeeSel(R),null);toast('Salida quitada');mapPaint()}return}
-  case 'mapMode':MAP.mode=d.v;MAP.meas=null;MAP.hzDraw=null;MAP.hzSel=null;mapPaint();return;
+  case 'mapMode':MAP.mode=d.v;MAP.meas=null;MAP.hzDraw=null;MAP.hzSel=null;MAP.hzV=null;mapPaint();return;
   case 'mapWandOk':{const R=mapR();if(!R||!MAP.prop)return;const {n,W}=MAP.prop;setGreenPt(R,n,'f',W.f);setGreenPt(R,n,'b',W.b);const c=courseOf(R),gn=gpsN(c,n,'dm');if(c&&c.gps[gn]){c.gps[gn].dm=[W.d,W.w];queueSave('courses',c.id,300)}MAP.prop=null;MAP.hull=null;toast('Entrada y fondo puestos. Arrástralos si hace falta.');mapPaint();return}
   case 'mapWandNo':MAP.prop=null;MAP.hull=null;mapPaint();return;
   case 'mapBase':LS.set('golf:mapsrc',d.v);setMapBase(d.v);return;
@@ -346,7 +346,7 @@ function gpsAct(a,d){if(/^mapPl/.test(a)){if(typeof planAct==='function')planAct
   case 'mapMeasOff':MAP.meas=null;MAP.measOffN=MAP.n;mapPaint();return;
   case 'mapFollow':MAP.follow=true;MAP.lastFit=null;mapCenter(false);mapFolBtn();return;
   /* Cambiar de hoyo en el mapa también cambia el hoyo de la vuelta */
-  case 'mapHole':{const R=mapR();if(!R)return;const i=R.list.indexOf(MAP.n)+Number(d.v);if(i<0||i>=R.list.length)return;MAP.n=R.list[i];MAP.prop=null;MAP.hull=null;MAP.hzDraw=null;MAP.hzSel=null;if(!MAP.r){S.hole=MAP.n;S.guideFull=0;S.pinsView=false}
+  case 'mapHole':{const R=mapR();if(!R)return;const i=R.list.indexOf(MAP.n)+Number(d.v);if(i<0||i>=R.list.length)return;MAP.n=R.list[i];MAP.prop=null;MAP.hull=null;MAP.hzDraw=null;MAP.hzSel=null;MAP.hzV=null;if(!MAP.r){S.hole=MAP.n;S.guideFull=0;S.pinsView=false}
     const g=greenPts(R,MAP.n);MAP.mode=MAP.mode==='plan'&&g&&g.c?'plan':g&&g.c?'medir':'c';MAP.meas=null;MAP.follow=true;MAP.lastFit=null;render();mapPaint();mapCenter(false);return}
   case 'mapHere':{const me=myLL();if(!mapR()||!me)return;mapTap(me);return}
   case 'mapClear':if(!mapR())return;setGreenPt(mapR(),MAP.n,MAP.mode,null);toast(GPS_K[MAP.mode]+' borrado');mapPaint();return}}

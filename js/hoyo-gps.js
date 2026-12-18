@@ -19,8 +19,11 @@ function hgLayup(r,n,O,F){const t=teeOf(r,n),fromTee=!O.me||(t&&hav(O.ll,t)<30),
   const target=hgAlong(O.ll,F,lay);return{D,reach,lc,leave:hav(target,F),lay:hav(O.ll,target),max,club:hgNearest(lay,fromTee),target,fromTee}}
 /* Estado del modo Medir: origen, bandera, objetivo (el tuyo o el del layup) */
 function hgState(r,n,g,me){if(!g.c)return null;const O=hgOrigin(r,n,g,me);if(!O)return null;const F=hgFlag(r,n,g),lp=hgLayup(r,n,O,F);
-  let T=MAP.meas,auto=false;if(!T&&lp&&MAP.measOffN!==n){T=lp.target;auto=true}
-  return{O,F,D:hav(O.ll,F),lp,T,auto}}
+  let T=MAP.meas,auto=false,giro=false;
+  /* Hoyo con dogleg: mientras no hayas pasado el giro, se mide hasta él y desde él al green */
+  if(!T&&g.v&&MAP.measOffN!==n&&hav(O.ll,F)>hav(g.v,F)+25&&hav(O.ll,g.v)>15){T=g.v;auto=true;giro=true}
+  if(!T&&lp&&MAP.measOffN!==n){T=lp.target;auto=true}
+  return{O,F,D:giro?hav(O.ll,g.v)+hav(g.v,F):hav(O.ll,F),lp:giro?null:lp,T,auto,giro}}
 
 /* ---------- Obstáculos ----------
    Se guardan en el campo: course.haz = [{id, t:'w' (agua), 'b' (búnker) u 'o' (fuera de límites), p:[[lat,lon],…], src:'osm', 'man' o 'cl'}].
@@ -78,20 +81,28 @@ function hgDrawHaz(r){const c=courseOf(r);for(const h of hgHaz(c)){const sel=MAP
   const d=MAP.hzDraw;if(MAP.mode==='obs'&&d&&d.pts.length){const col=d.t==='w'?'#5cc8ff':d.t==='o'?'#ffffff':'#f5e6b8';
     L.polyline(d.pts.length>2&&d.t!=='o'?d.pts.concat([d.pts[0]]):d.pts,{color:col,weight:3,dashArray:'5 5',interactive:false}).addTo(MAP.lay);
     d.pts.forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:2,fillColor:col,fillOpacity:1,interactive:false}).addTo(MAP.lay))}}
-/* Editar un obstáculo seleccionado: arrastra sus puntos; los puntos pequeños de en medio añaden uno nuevo al arrastrarlos;
-   tocar un punto lo quita. Si era de OpenStreetMap pasa a ser tuyo (y el original no vuelve al descargar). */
+/* Editar un obstáculo seleccionado. En el móvil arrastrar un punto pequeño es difícil, así que se hace en dos toques:
+   toca un punto (se pone rojo) y luego toca en el mapa dónde debe ir. Los puntos de en medio añaden uno nuevo.
+   En el ordenador también se pueden arrastrar. Si era de OpenStreetMap pasa a ser tuyo (y el original no vuelve al descargar). */
 function hgEdit(c,id,fn){let nid=id;c.haz=hgHaz(c).map(x=>{if(x.id!==id)return x;const y=Object.assign({},x,{p:x.p.map(q=>q.slice())});fn(y.p);
     if(y.src==='osm'){c.hazOff=(c.hazOff||[]).concat([x.id]);y.src='man';y.id=nid='m'+Date.now().toString(36)}return y});hgSave(c);MAP.hzSel=nid}
-function hgVtx(c,h){const open=h.t==='o',P=h.p,N=P.length,r6=v=>[+v.lat.toFixed(6),+v.lng.toFixed(6)];
-  const ic=(cls,sz)=>L.divIcon({className:'hzv '+cls,html:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
-  P.forEach((p,i)=>{const m=L.marker(p,{icon:ic('',18),draggable:true,keyboard:false,autoPan:true}).addTo(MAP.lay);
-    m.on('dragstart',()=>{MAP.dragging=true});
-    m.on('dragend',e=>{MAP.dragging=false;const v=r6(e.target.getLatLng());hgEdit(c,h.id,q=>{q[i]=v});mapPaint()});
-    m.on('click',()=>{if(N<=hzMin(h.t)+(open?0:1)){toast('No se pueden quitar más puntos');return}hgEdit(c,h.id,q=>{q.splice(i,1)});toast('Punto quitado');mapPaint()})});
+function hgVtx(c,h){const open=h.t==='o',P=h.p,N=P.length,r6=v=>[+v.lat.toFixed(6),+v.lng.toFixed(6)],act=MAP.hzV;
+  const ic=(cls)=>L.divIcon({className:'hzv '+cls,html:'<i></i>',iconSize:[30,30],iconAnchor:[15,15]});
+  /* Con un punto elegido solo se ve ese: así el siguiente toque cae en el mapa y no en otro punto */
+  if(act!=null&&P[act]){const m=L.marker(P[act],{icon:ic('act'),draggable:true,keyboard:false,autoPan:false,zIndexOffset:1000}).addTo(MAP.lay);
+    m.on('click',()=>{MAP.hzV=null;mapPaint()});m.on('dragstart',()=>{MAP.dragging=true});
+    m.on('dragend',e=>{MAP.dragging=false;const v=r6(e.target.getLatLng());hgEdit(c,h.id,q=>{q[act]=v});MAP.hzV=null;mapPaint()});return}
+  const lp=q=>MAP.m.latLngToLayerPoint(q);
   for(let i=0;i<N-(open?1:0);i++){const a=P[i],b=P[(i+1)%N],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    const m=L.marker(mid,{icon:ic('mid',12),draggable:true,keyboard:false,autoPan:true}).addTo(MAP.lay);
+    if(lp(a).distanceTo(lp(b))<46)continue;  /* solo donde hay sitio para el dedo (acerca el mapa para ver más) */
+    const m=L.marker(mid,{icon:ic('mid'),draggable:true,keyboard:false,autoPan:false}).addTo(MAP.lay);
+    m.on('click',()=>{hgEdit(c,h.id,q=>{q.splice(i+1,0,mid.map(z=>+z.toFixed(6)))});MAP.hzV=i+1;mapPaint()});
     m.on('dragstart',()=>{MAP.dragging=true});
-    m.on('dragend',e=>{MAP.dragging=false;const v=r6(e.target.getLatLng());hgEdit(c,h.id,q=>{q.splice(i+1,0,v)});mapPaint()})}}
+    m.on('dragend',e=>{MAP.dragging=false;const v=r6(e.target.getLatLng());hgEdit(c,h.id,q=>{q.splice(i+1,0,v)});MAP.hzV=null;mapPaint()})}
+  P.forEach((p,i)=>{const m=L.marker(p,{icon:ic(i===act?'act':''),draggable:true,keyboard:false,autoPan:false,zIndexOffset:i===act?1000:500}).addTo(MAP.lay);
+    m.on('click',()=>{MAP.hzV=MAP.hzV===i?null:i;mapPaint()});
+    m.on('dragstart',()=>{MAP.dragging=true});
+    m.on('dragend',e=>{MAP.dragging=false;const v=r6(e.target.getLatLng());hgEdit(c,h.id,q=>{q[i]=v});MAP.hzV=null;mapPaint()})})}
 /* Arcos de 100, 150, 200 y 250 (en tus unidades) desde el origen, solo los que quedan antes de la bandera */
 function hgArcs(O,F){const K=uK(),b=brg(O,F),D=hav(O,F);
   for(const v of [100,150,200,250]){const R=v/K;if(R<40||R>D-15)continue;const pts=[];for(let a=-28;a<=28;a+=4){const t=(b+a)*Math.PI/180;pts.push(fromXY(O,Math.sin(t)*R,Math.cos(t)*R))}
@@ -112,17 +123,18 @@ function hgDrawMedir(r,n,g,me){const st=hgState(r,n,g,me);if(!st)return false;co
   return true}
 
 /* ---------- Textos del panel ---------- */
-function hgInfoMedir(r,n,g,me){const st=hgState(r,n,g,me);if(!st)return null;const{O,F,T,lp,auto}=st,c=courseOf(r),pin=!!pinLL(r,n);
+function hgInfoMedir(r,n,g,me){const st=hgState(r,n,g,me);if(!st)return null;const{O,F,T,lp,auto,giro}=st,c=courseOf(r),pin=!!pinLL(r,n);
   let s='';
   {const ti=O.me?null:teeInfo(r,n),nm=ti&&(ti.name||(ti.k==='mirror'||ti.k==='est'?teeName(r):null)),T0=((c&&c.tees)||[]).find(t=>t.name===nm);
    s+=`<p class="hgfrom">${O.me?'<span>Desde tu posición</span>':nm?`<i style="background:${T0?teeCol(T0):'#888'}"></i><span>Desde las barras</span> <b class="notr">${esc(nm)}</b>`:'<span>Desde la salida</span>'}${!O.me&&!myLL()?' <span class="mut">· en el campo, activa el GPS y se mide desde donde estés</span>':''}</p>`}
-  if(T)s+=`<p><span>${O.me?'Hasta el punto':'De la salida al punto'}:</span> <b>${m0(hav(O.ll,T))} m</b> · <span>${pin?'Del punto a la bandera':'Del punto al centro'}:</span> <b>${m0(hav(T,F))} m</b> <button class="link inl" data-a="mapMeasOff">Quitar</button></p>`;
+  if(T&&giro)s+=`<p><span>${O.me?'Hasta el giro':'De la salida al giro'}:</span> <b>${m0(hav(O.ll,T))} m</b> · <span>${pin?'Del giro a la bandera':'Del giro al centro'}:</span> <b>${m0(hav(T,F))} m</b> · <span>Total por la calle:</span> <b>${m0(st.D)} m</b></p>`;
+  else if(T)s+=`<p><span>${O.me?'Hasta el punto':'De la salida al punto'}:</span> <b>${m0(hav(O.ll,T))} m</b> · <span>${pin?'Del punto a la bandera':'Del punto al centro'}:</span> <b>${m0(hav(T,F))} m</b> <button class="link inl" data-a="mapMeasOff">Quitar</button></p>`;
   else s+=`<p><span>${O.me?(pin?'Hasta la bandera':'Hasta el centro'):(pin?'De la salida a la bandera':'De la salida al centro')}:</span> <b>${m0(st.D)} m</b></p>`;
   if(lp){const ws=HG_W.filter(x=>S.bag.includes(x));
     s+=`<div class="hgbox"><p>${lp.max?`<span>No llegas. Con tu palo más largo</span> (<b>${esc(clubLab(lp.club))}</b>, <b>${m0(lp.lay)} m</b>) <span>te quedan</span> <b>${m0(lp.leave)} m</b>.`:`<span>Layup a</span> <b>${m0(lp.lay)} m</b> (<b>${esc(clubLab(lp.club))}</b>)<span>: te deja</span> <b>${m0(lp.leave)} m</b> <span>para tu</span> <b>${esc(clubLab(lp.lc))}</b>.`}</p>
       ${ws.length>1?`<p class="hgh">¿Con qué wedge quieres pegar el siguiente golpe? Entre paréntesis, tu distancia con cada uno.</p><div class="hgw" role="group" aria-label="Wedge para el siguiente golpe">${ws.map(x=>`<button class="btn sm" data-a="mapHzLeave" data-v="${esc(x)}" aria-pressed="${x===lp.lc}">${esc(clubLab(x))} (${dU(clubM(x))} ${uL()})</button>`).join('')}</div>`:''}
       ${!auto?`<button class="link inl" data-a="mapHzLay">Poner el objetivo en el layup</button>`:''}</div>`}
-  const A=hgAhead(c,O.ll,F,n);
+  const A=giro?(()=>{const k=hav(O.ll,T),seen=new Set();return hgAhead(c,O.ll,T,n).concat(hgAhead(c,T,F,n).map(a=>Object.assign({},a,{lo:a.lo+k,hi:a.hi+k}))).filter(a=>!seen.has(a.h.id)&&seen.add(a.h.id)).sort((x,y)=>x.lo-y.lo).slice(0,5)})():hgAhead(c,O.ll,F,n);
   if(A.length)s+=`<div class="hgbox"><p class="hgz hgh"><span></span><span>Obstáculos por delante</span><span>llegar / pasar</span></p>${A.map(a=>`<p class="hgz"><i class="hz-${a.h.t}" aria-hidden="true"></i><span>${HZ_N[a.h.t]}, ${hgSide(a.q)}</span><span><b>${dU(a.lo)}</b> / <b>${m0(a.hi)} m</b></span></p>`).join('')}</div>`;
   else if(!hgHaz(c).length)s+=`<p class="hint">Sin agua ni búnkeres en este campo. Añádelos en «Obstáculos».</p>`;
   if(!O.me){const ti=teeInfo(r,n);if(ti&&ti.k==='est')s+=`<p class="note sm">Salida estimada con los metros de la tarjeta (S?). Márcala en «Salida» para que las distancias sean exactas.</p>`;else if(ti&&(ti.k==='other'||ti.k==='old'||ti.k==='mirror')&&ti.k!=='own'&&ti.name!==teeName(r))s+=`<p class="hint">${ti.k==='mirror'?'Salida del hoyo '+(n-9)+', que mide lo mismo.':ti.k==='other'?'Salida de las barras '+esc(ti.name)+': las tuyas aún no están marcadas.':'Salida marcada sin barras.'}</p>`}
@@ -132,19 +144,22 @@ function hgInfoMedir(r,n,g,me){const st=hgState(r,n,g,me);if(!st)return null;con
 function hgInfoObs(r){const c=courseOf(r),H=hgHaz(c),w=H.filter(h=>h.t==='w').length,o=H.filter(h=>h.t==='o').length,b=H.length-w-o,d=MAP.hzDraw,sel=MAP.hzSel&&H.find(h=>h.id===MAP.hzSel);
   if(d)return `<p>${d.t==='o'?'Toca la línea de las estacas blancas punto a punto, de un extremo al otro':'Toca el borde '+(d.t==='w'?'del agua':'del búnker')+' punto a punto, dando la vuelta'} (${d.pts.length} ${d.pts.length===1?'punto':'puntos'}).</p>
     <div class="mrow"><button class="btn sm pri" data-a="mapHzEnd"${d.pts.length<hzMin(d.t)?' disabled':''}>Terminar</button><button class="btn sm" data-a="mapHzUndo"${d.pts.length?'':' disabled'}>Quitar el último punto</button><button class="btn sm" data-a="mapHzCancel">Cancelar</button></div>`;
+  if(sel&&MAP.hzV!=null&&sel.p[MAP.hzV])return `<p><b>Punto ${MAP.hzV+1} de ${sel.p.length}</b> seleccionado (en rojo). Toca en el mapa dónde debe ir.</p>
+    <div class="mrow"><button class="btn sm danger" data-a="mapHzVDel"${sel.p.length<=hzMin(sel.t)+(sel.t==='o'?0:1)?' disabled':''}>Quitar este punto</button><button class="btn sm" data-a="mapHzVOff">Cancelar</button></div>`;
   if(sel){const n=MAP.n,hs=sel.hs&&sel.hs.length?sel.hs:null;
     const sc=sel.t!=='o'?'':`<p>${hs?`<b>Fuera de límites interno</b>: solo cuenta jugando ${hs.length>1?'los hoyos':'el hoyo'} <b>${hs.join(', ')}</b>. En los demás hoyos se ve en gris y no avisa.`:'Cuenta como fuera de límites en <b>todos los hoyos</b>. Si es un fuera de límites interno (solo para un hoyo), dilo aquí:'}</p>
     <div class="mrow">${!hs?`<button class="btn sm" data-a="mapHzHs" data-v="only">Solo para el hoyo ${n}</button>`:hs.includes(n)?(hs.length>1?`<button class="btn sm" data-a="mapHzHs" data-v="rem">Quitar el hoyo ${n}</button>`:''):`<button class="btn sm" data-a="mapHzHs" data-v="add">Añadir el hoyo ${n}</button>`}${hs?`<button class="btn sm" data-a="mapHzHs" data-v="all">Para todos los hoyos</button>`:''}</div>`;
     return `<p><b>${HZ_N[sel.t]}</b>${sel.nm?' ('+esc(sel.nm)+')':''} ${sel.src==='osm'?'de OpenStreetMap':sel.src==='cl'?'de la propuesta (foto aérea): compruébalo':'dibujado a mano'}.</p>${sc}
     <div class="mrow">${sel.t==='o'?'':`<button class="btn sm" data-a="mapHzType">${sel.t==='w'?'Es un búnker':'Es agua'}</button>`}<button class="btn sm danger" data-a="mapHzDel">Quitar</button><button class="btn sm" data-a="mapHzSelOff">Listo</button></div>
-    <p class="hint">Para ajustarlo, arrastra sus puntos blancos. Los puntos pequeños de en medio añaden un punto al arrastrarlos; tocar un punto blanco lo quita.</p>`}
+    <p class="hint">Para ajustarlo: toca uno de sus puntos blancos (se pone rojo) y luego toca en el mapa dónde debe ir. Los puntos pequeños de en medio añaden un punto nuevo.</p>`}
   const oc=H.filter(h=>h.t==='o'&&h.src==='cl').length;
   return `${typeof trzBox==='function'?trzBox(c):''}${oc?`<div class="hgbox"><p>Hay ${oc} ${oc===1?'línea':'líneas'} de fuera de límites de la propuesta: son poco fiables. Quítalas y usa el límite del campo de OpenStreetMap o dibuja las tuyas.</p><div class="mrow"><button class="btn sm" data-a="mapHzClOb">Quitar las de la propuesta</button></div></div>`:''}<p>${H.length?`En este campo: <b>${w}</b> ${w===1?'zona':'zonas'} de agua, <b>${b}</b> ${b===1?'búnker':'búnkeres'} y <b>${o}</b> ${o===1?'línea':'líneas'} de fuera de límites.`:'Este campo aún no tiene agua, búnkeres ni fuera de límites.'}</p>
     <div class="mrow"><button class="btn sm pri" data-a="mapHzGet"${MAP.hzBusy?' disabled':''}>${MAP.hzBusy?'Descargando…':H.some(h=>h.src==='osm')?'Volver a descargar':'Descargar de OpenStreetMap'}</button><button class="btn sm" data-a="mapHzNew" data-v="w">Dibujar agua</button><button class="btn sm" data-a="mapHzNew" data-v="b">Dibujar búnker</button><button class="btn sm" data-a="mapHzNew" data-v="o">Dibujar fuera de límites</button></div>
     <p class="hint">Toca un obstáculo para quitarlo o cambiarlo. Los de OpenStreetMap pueden faltar o estar mal: compruébalos con la foto.</p>`}
 function hgTap(ll){const r=mapR(),c=courseOf(r);if(!c)return;const d=MAP.hzDraw;
   if(d){d.pts.push([+ll[0].toFixed(6),+ll[1].toFixed(6)]);mapPaint();return}
-  const H=hgHaz(c).slice().reverse(),h=H.find(x=>x.t==='o'?x.p&&x.p.length>1&&hgLineD(ll,x.p)<8:x.p&&x.p.length>2&&hgInPoly(ll,x.p));MAP.hzSel=h?h.id:null;mapPaint()}
+  if(MAP.hzSel&&MAP.hzV!=null){const i=MAP.hzV;MAP.hzV=null;hgEdit(c,MAP.hzSel,q=>{if(q[i])q[i]=[+ll[0].toFixed(6),+ll[1].toFixed(6)]});toast('Punto movido');mapPaint();return}
+  MAP.hzV=null;const H=hgHaz(c).slice().reverse(),h=H.find(x=>x.t==='o'?x.p&&x.p.length>1&&hgLineD(ll,x.p)<8:x.p&&x.p.length>2&&hgInPoly(ll,x.p));MAP.hzSel=h?h.id:null;mapPaint()}
 function hgAct(a,dt){const r=mapR(),c=courseOf(r);
   switch(a){
   case 'mapHzLeave':S.prof.layC=dt.v;S.bagAt=Date.now();queueSave('settings','main',300);MAP.meas=null;MAP.measOffN=null;mapPaint();return;
@@ -154,7 +169,9 @@ function hgAct(a,dt){const r=mapR(),c=courseOf(r);
   case 'mapHzUndo':if(MAP.hzDraw)MAP.hzDraw.pts.pop();mapPaint();return;
   case 'mapHzCancel':MAP.hzDraw=null;mapPaint();return;
   case 'mapHzEnd':{const d=MAP.hzDraw;if(!c||!d||d.pts.length<hzMin(d.t))return;c.haz=hgHaz(c).concat([{id:'m'+Date.now().toString(36),t:d.t,p:d.pts,src:'man'}]);hgSave(c);MAP.hzDraw=null;toast(d.t==='w'?'Agua guardada':d.t==='o'?'Fuera de límites guardado':'Búnker guardado');mapPaint();return}
-  case 'mapHzSelOff':MAP.hzSel=null;mapPaint();return;
+  case 'mapHzSelOff':MAP.hzSel=null;MAP.hzV=null;mapPaint();return;
+  case 'mapHzVOff':MAP.hzV=null;mapPaint();return;
+  case 'mapHzVDel':{if(!c||MAP.hzV==null)return;const i=MAP.hzV;MAP.hzV=null;hgEdit(c,MAP.hzSel,q=>{q.splice(i,1)});toast('Punto quitado');mapPaint();return}
   case 'mapHzHs':{if(!c)return;const h=hgHaz(c).find(x=>x.id===MAP.hzSel);if(!h||h.t!=='o')return;const n=+MAP.n;let hs=(h.hs||[]).slice();
     const v=dt.v;if(v==='only')hs=[n];else if(v==='add')hs=[...new Set(hs.concat(n))].sort((a,b)=>a-b);else if(v==='rem')hs=hs.filter(x=>x!==n);else hs=[];
     c.haz=hgHaz(c).map(x=>x.id===h.id?Object.assign({},x,{hs:hs.length?hs:undefined}):x);if(!hs.length)c.haz.forEach(x=>{if(x.id===h.id)delete x.hs});
