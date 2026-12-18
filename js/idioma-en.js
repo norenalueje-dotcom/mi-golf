@@ -201,7 +201,7 @@ const I18N_EN={
 'No se ha podido cargar el mapa. Revisa la conexión y vuelve a abrirlo.':'The map couldn’t load. Check your connection and open it again.','Quitar':'Remove',
 'Poner aquí la salida':'Put the tee shot here','Poner aquí el golpe #':'Put shot # here',
 'He encontrado un green de':'I found a green of','(línea punteada). ¿Pongo la entrada y el fondo según ese contorno?':'(dotted line). Shall I set the front and back from that outline?',
-'Sí, ponerlos':'Yes, set them','No':'No','Para corregir un punto, arrástralo (C, E, F o S).':'To correct a point, drag it (C, F, B or T).',
+'Sí, ponerlos':'Yes, set them','No':'No','Para corregir un punto, arrástralo (C, E, F, S o G).':'To correct a point, drag it (C, F, B, T or D).',
 'Si no cae en el green bueno, elige «Centro» y toca el centro correcto: la varita calcula entrada, fondo y medidas.':'If it isn’t on the right green, choose “Centre” and tap the correct centre: the wand works out front, back and size.',
 'cómo activarlo':'how to enable it','ocultar':'hide','Buscando tu posición…':'Finding your position…','Golpe':'Shot','m a bandera':'m to the pin','Bola en green':'Ball on green',
 'la salida':'the tee shot','el golpe':'shot','Este navegador no da la ubicación':'This browser doesn’t provide location','Buscando señal…':'Looking for signal…','No se puede leer la ubicación':'Location can’t be read',

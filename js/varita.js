@@ -42,8 +42,8 @@ function vHull(R,P){const W=R.W,ps=[];const step=Math.max(1,Math.floor(R.pts.len
   for(const p of ps){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
   for(let k=ps.length-1;k>=0;k--){const p=ps[k];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
   const h=lo.slice(0,-1).concat(up.slice(0,-1));return h.map(p=>vLL([p[0]+P.ox,p[1]+P.oy],VZ))}
-/* Desde dónde se juega el green: la salida si está marcada; si no, el green del hoyo anterior (la salida suele estar al lado). */
-function vFrom(r,n){const g=greenPts(r,n)||{};if(g.t)return g.t;const t=teeOf(r,n);if(t)return t;const L=r.list,i=L.indexOf(n),pv=L[(i-1+L.length)%L.length],gp=greenPts(r,pv);return gp&&gp.c||null}
+/* Desde dónde se juega el green: el giro del dogleg si lo hay; si no, la salida si está marcada; si no, el green del hoyo anterior (la salida suele estar al lado). */
+function vFrom(r,n){const g=greenPts(r,n)||{};if(g.v)return g.v;if(g.t)return g.t;const t=teeOf(r,n);if(t)return t;const L=r.list,i=L.indexOf(n),pv=L[(i-1+L.length)%L.length],gp=greenPts(r,pv);return gp&&gp.c||null}
 async function greenWand(r,n,ll){let P;try{P=await vPixels(ll)}catch(e){return{err:'No puedo leer los píxeles de esta foto. Prueba con la otra capa (PNOA / Esri) o marca entrada y fondo a mano.'}}
   const mpp=156543.03392*Math.cos(ll[0]*Math.PI/180)/2**VZ,R=vDetect(P,mpp);
   if(!R)return{err:'No he reconocido el green en ese punto (sombras o colores muy parecidos alrededor). Toca más en el centro o marca entrada y fondo a mano.'};

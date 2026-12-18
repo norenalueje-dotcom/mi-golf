@@ -242,7 +242,7 @@ body.noscroll{overflow:hidden}
 #lmap{flex:1;min-height:200px;border-radius:14px;overflow:hidden;background:#20302a;display:grid;place-items:center}#lmap .hint{color:#dfe}
 .minfo{display:grid;gap:6px;font-size:15px}.minfo p{margin:0}.mrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .mk{display:grid!important;place-items:center;border-radius:50%;font:700 13px var(--head);color:#13201a;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
-.mk-c{background:#fff;color:#0f5a3e;border-color:#0f5a3e}.mk-f{background:#f2c200}.mk-b{background:#ff7468}.mk-x{background:#fff;font-size:18px}
+.mk-c{background:#fff;color:#0f5a3e;border-color:#0f5a3e}.mk-v{background:#b48cff}.mk-f{background:#f2c200}.mk-b{background:#ff7468}.mk-x{background:#fff;font-size:18px}
 .mk-me{background:#2b7bff;width:18px!important;height:18px!important;margin:-9px 0 0 -9px!important}
 #mapDist:empty{display:none}#mapDist .gpsd{display:flex}
 .mwrap{position:relative;flex:1;display:flex;min-height:200px}.mwrap #lmap{flex:1}
