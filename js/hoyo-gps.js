@@ -24,7 +24,8 @@ function hgState(r,n,g,me){if(!g.c)return null;const O=hgOrigin(r,n,g,me);if(!O)
 
 /* ---------- Obstáculos ----------
    Se guardan en el campo: course.haz = [{id, t:'w' (agua), 'b' (búnker) u 'o' (fuera de límites), p:[[lat,lon],…], src:'osm', 'man' o 'cl'}].
-   Agua y búnkeres son contornos cerrados; fuera de límites es una línea abierta (las estacas blancas). 'cl' = propuesta preparada con la foto aérea.
+   Agua y búnkeres son contornos cerrados; fuera de límites es una línea abierta (las estacas blancas).
+   Un fuera de límites interno (regla local) lleva hs:[hoyos]: solo cuenta jugando esos hoyos; en los demás se ve en gris y no avisa. 'cl' = propuesta preparada con la foto aérea.
    Los de OpenStreetMap que quites se recuerdan en course.hazOff para no volver a traerlos al descargar otra vez. */
 const hgHaz=c=>c&&Array.isArray(c.haz)?c.haz:[];
 const HZ_N={w:'Agua',b:'Búnker',o:'Fuera de límites'};
@@ -34,7 +35,8 @@ function hgSave(c){c.updatedAt=Date.now();c._dirty=true;queueSave('courses',c.id
 function hgDense(p,open){const out=[];for(let i=0;i<p.length-(open?1:0);i++){const a=p[i],b=p[(i+1)%p.length],d=hav(a,b),k=Math.max(1,Math.ceil(d/4));for(let j=0;j<k;j++)out.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k])}if(open&&p.length)out.push(p[p.length-1]);return out}
 /* Obstáculos por delante, en un pasillo alrededor de la línea a la bandera que se abre con la distancia.
    Llegar: metros hasta el primer borde; pasar: hasta el último. */
-function hgAhead(c,O,F){const H=hgHaz(c);if(!H.length)return[];const D=hav(O,F),v=toXY(O,F),L=Math.hypot(v[0],v[1])||1,ux=v[0]/L,uy=v[1]/L,out=[];
+const hzFor=(h,n)=>!h.hs||!h.hs.length||n==null||h.hs.includes(+n);
+function hgAhead(c,O,F,n){const H=hgHaz(c).filter(h=>hzFor(h,n));if(!H.length)return[];const D=hav(O,F),v=toXY(O,F),L=Math.hypot(v[0],v[1])||1,ux=v[0]/L,uy=v[1]/L,out=[];
   for(const h of H){if(!h.p||h.p.length<hzMin(h.t))continue;let lo=1e9,hi=-1e9,qs=0,k=0;
     for(const p of hgDense(h.p,h.t==='o')){const w=toXY(O,p),t=w[0]*ux+w[1]*uy,q=w[0]*uy-w[1]*ux;if(t>10&&t<D+15&&Math.abs(q)<22+.1*t){lo=Math.min(lo,t);hi=Math.max(hi,t);qs+=q;k++}}
     if(k&&hi>20)out.push({h,lo,hi,q:qs/k})}
@@ -70,7 +72,7 @@ async function hgDownload(){const r=mapR(),c=courseOf(r);if(!c)return;const bb=h
 
 /* ---------- Dibujo en el mapa ---------- */
 function hgDrawHaz(r){const c=courseOf(r);for(const h of hgHaz(c)){const sel=MAP.mode==='obs'&&MAP.hzSel===h.id,w=h.t==='w';
-    if(h.t==='o'){if(h.p&&h.p.length>1){L.polyline(h.p,{color:'#000',weight:sel?7:5,opacity:.35,interactive:false}).addTo(MAP.lay);L.polyline(h.p,{color:sel?'#ff5b4f':'#fff',weight:sel?4:3,dashArray:'7 6',interactive:false}).addTo(MAP.lay)}continue}
+    if(h.t==='o'){if(h.p&&h.p.length>1){const on=hzFor(h,MAP.n);L.polyline(h.p,{color:'#000',weight:sel?7:5,opacity:on?.35:.15,interactive:false}).addTo(MAP.lay);L.polyline(h.p,{color:sel?'#ff5b4f':on?'#fff':'#9aa',weight:sel?4:3,opacity:on?1:.55,dashArray:on?'7 6':'2 7',interactive:false}).addTo(MAP.lay)}continue}
     L.polygon(h.p,{color:sel?'#ff5b4f':w?'#5cc8ff':'#f5e6b8',weight:sel?3:w?2:1.5,fillColor:w?'#5cc8ff':'#f5e6b8',fillOpacity:sel?.35:w?.16:.2,interactive:false}).addTo(MAP.lay)}
   const d=MAP.hzDraw;if(MAP.mode==='obs'&&d&&d.pts.length){const col=d.t==='w'?'#5cc8ff':d.t==='o'?'#ffffff':'#f5e6b8';
     L.polyline(d.pts.length>2&&d.t!=='o'?d.pts.concat([d.pts[0]]):d.pts,{color:col,weight:3,dashArray:'5 5',interactive:false}).addTo(MAP.lay);
@@ -105,7 +107,7 @@ function hgInfoMedir(r,n,g,me){const st=hgState(r,n,g,me);if(!st)return null;con
     s+=`<div class="hgbox"><p>${lp.max?`<span>No llegas. Con tu palo más largo</span> (<b>${esc(clubLab(lp.club))}</b>, <b>${m0(lp.lay)} m</b>) <span>te quedan</span> <b>${m0(lp.leave)} m</b>.`:`<span>Layup a</span> <b>${m0(lp.lay)} m</b> (<b>${esc(clubLab(lp.club))}</b>)<span>: te deja</span> <b>${m0(lp.leave)} m</b> <span>para tu</span> <b>${esc(clubLab(lp.lc))}</b>.`}</p>
       ${ws.length>1?`<p class="hgh">¿Con qué wedge quieres pegar el siguiente golpe? Entre paréntesis, tu distancia con cada uno.</p><div class="hgw" role="group" aria-label="Wedge para el siguiente golpe">${ws.map(x=>`<button class="btn sm" data-a="mapHzLeave" data-v="${esc(x)}" aria-pressed="${x===lp.lc}">${esc(clubLab(x))} (${dU(clubM(x))} ${uL()})</button>`).join('')}</div>`:''}
       ${!auto?`<button class="link inl" data-a="mapHzLay">Poner el objetivo en el layup</button>`:''}</div>`}
-  const A=hgAhead(c,O.ll,F);
+  const A=hgAhead(c,O.ll,F,n);
   if(A.length)s+=`<div class="hgbox"><p class="hgz hgh"><span></span><span>Obstáculos por delante</span><span>llegar / pasar</span></p>${A.map(a=>`<p class="hgz"><i class="hz-${a.h.t}" aria-hidden="true"></i><span>${HZ_N[a.h.t]}, ${hgSide(a.q)}</span><span><b>${dU(a.lo)}</b> / <b>${m0(a.hi)} m</b></span></p>`).join('')}</div>`;
   else if(!hgHaz(c).length)s+=`<p class="hint">Sin agua ni búnkeres en este campo. Añádelos en «Obstáculos».</p>`;
   if(!O.me){const ti=teeInfo(r,n);if(ti&&ti.k==='est')s+=`<p class="note sm">Salida estimada con los metros de la tarjeta (S?). Márcala en «Salida» para que las distancias sean exactas.</p>`;else if(ti&&(ti.k==='other'||ti.k==='old'||ti.k==='mirror')&&ti.k!=='own'&&ti.name!==teeName(r))s+=`<p class="hint">${ti.k==='mirror'?'Salida del hoyo '+(n-9)+', que mide lo mismo.':ti.k==='other'?'Salida de las barras '+esc(ti.name)+': las tuyas aún no están marcadas.':'Salida marcada sin barras.'}</p>`}
@@ -115,8 +117,11 @@ function hgInfoMedir(r,n,g,me){const st=hgState(r,n,g,me);if(!st)return null;con
 function hgInfoObs(r){const c=courseOf(r),H=hgHaz(c),w=H.filter(h=>h.t==='w').length,o=H.filter(h=>h.t==='o').length,b=H.length-w-o,d=MAP.hzDraw,sel=MAP.hzSel&&H.find(h=>h.id===MAP.hzSel);
   if(d)return `<p>${d.t==='o'?'Toca la línea de las estacas blancas punto a punto, de un extremo al otro':'Toca el borde '+(d.t==='w'?'del agua':'del búnker')+' punto a punto, dando la vuelta'} (${d.pts.length} ${d.pts.length===1?'punto':'puntos'}).</p>
     <div class="mrow"><button class="btn sm pri" data-a="mapHzEnd"${d.pts.length<hzMin(d.t)?' disabled':''}>Terminar</button><button class="btn sm" data-a="mapHzUndo"${d.pts.length?'':' disabled'}>Quitar el último punto</button><button class="btn sm" data-a="mapHzCancel">Cancelar</button></div>`;
-  if(sel)return `<p><b>${HZ_N[sel.t]}</b>${sel.nm?' ('+esc(sel.nm)+')':''} ${sel.src==='osm'?'de OpenStreetMap':sel.src==='cl'?'de la propuesta (foto aérea): compruébalo':sel.t==='o'?'dibujado a mano':'dibujado a mano'}.</p>
-    <div class="mrow">${sel.t==='o'?'':`<button class="btn sm" data-a="mapHzType">${sel.t==='w'?'Es un búnker':'Es agua'}</button>`}<button class="btn sm danger" data-a="mapHzDel">Quitar</button><button class="btn sm" data-a="mapHzSelOff">Listo</button></div>`;
+  if(sel){const n=MAP.n,hs=sel.hs&&sel.hs.length?sel.hs:null;
+    const sc=sel.t!=='o'?'':`<p>${hs?`<b>Fuera de límites interno</b>: solo cuenta jugando ${hs.length>1?'los hoyos':'el hoyo'} <b>${hs.join(', ')}</b>. En los demás hoyos se ve en gris y no avisa.`:'Cuenta como fuera de límites en <b>todos los hoyos</b>. Si es un fuera de límites interno (solo para un hoyo), dilo aquí:'}</p>
+    <div class="mrow">${!hs?`<button class="btn sm" data-a="mapHzHs" data-v="only">Solo para el hoyo ${n}</button>`:hs.includes(n)?(hs.length>1?`<button class="btn sm" data-a="mapHzHs" data-v="rem">Quitar el hoyo ${n}</button>`:''):`<button class="btn sm" data-a="mapHzHs" data-v="add">Añadir el hoyo ${n}</button>`}${hs?`<button class="btn sm" data-a="mapHzHs" data-v="all">Para todos los hoyos</button>`:''}</div>`;
+    return `<p><b>${HZ_N[sel.t]}</b>${sel.nm?' ('+esc(sel.nm)+')':''} ${sel.src==='osm'?'de OpenStreetMap':sel.src==='cl'?'de la propuesta (foto aérea): compruébalo':'dibujado a mano'}.</p>${sc}
+    <div class="mrow">${sel.t==='o'?'':`<button class="btn sm" data-a="mapHzType">${sel.t==='w'?'Es un búnker':'Es agua'}</button>`}<button class="btn sm danger" data-a="mapHzDel">Quitar</button><button class="btn sm" data-a="mapHzSelOff">Listo</button></div>`}
   const oc=H.filter(h=>h.t==='o'&&h.src==='cl').length;
   return `${typeof trzBox==='function'?trzBox(c):''}${oc?`<div class="hgbox"><p>Hay ${oc} ${oc===1?'línea':'líneas'} de fuera de límites de la propuesta: son poco fiables. Quítalas y usa el límite del campo de OpenStreetMap o dibuja las tuyas.</p><div class="mrow"><button class="btn sm" data-a="mapHzClOb">Quitar las de la propuesta</button></div></div>`:''}<p>${H.length?`En este campo: <b>${w}</b> ${w===1?'zona':'zonas'} de agua, <b>${b}</b> ${b===1?'búnker':'búnkeres'} y <b>${o}</b> ${o===1?'línea':'líneas'} de fuera de límites.`:'Este campo aún no tiene agua, búnkeres ni fuera de límites.'}</p>
     <div class="mrow"><button class="btn sm pri" data-a="mapHzGet"${MAP.hzBusy?' disabled':''}>${MAP.hzBusy?'Descargando…':H.some(h=>h.src==='osm')?'Volver a descargar':'Descargar de OpenStreetMap'}</button><button class="btn sm" data-a="mapHzNew" data-v="w">Dibujar agua</button><button class="btn sm" data-a="mapHzNew" data-v="b">Dibujar búnker</button><button class="btn sm" data-a="mapHzNew" data-v="o">Dibujar fuera de límites</button></div>
@@ -134,6 +139,10 @@ function hgAct(a,dt){const r=mapR(),c=courseOf(r);
   case 'mapHzCancel':MAP.hzDraw=null;mapPaint();return;
   case 'mapHzEnd':{const d=MAP.hzDraw;if(!c||!d||d.pts.length<hzMin(d.t))return;c.haz=hgHaz(c).concat([{id:'m'+Date.now().toString(36),t:d.t,p:d.pts,src:'man'}]);hgSave(c);MAP.hzDraw=null;toast(d.t==='w'?'Agua guardada':d.t==='o'?'Fuera de límites guardado':'Búnker guardado');mapPaint();return}
   case 'mapHzSelOff':MAP.hzSel=null;mapPaint();return;
+  case 'mapHzHs':{if(!c)return;const h=hgHaz(c).find(x=>x.id===MAP.hzSel);if(!h||h.t!=='o')return;const n=+MAP.n;let hs=(h.hs||[]).slice();
+    const v=dt.v;if(v==='only')hs=[n];else if(v==='add')hs=[...new Set(hs.concat(n))].sort((a,b)=>a-b);else if(v==='rem')hs=hs.filter(x=>x!==n);else hs=[];
+    c.haz=hgHaz(c).map(x=>x.id===h.id?Object.assign({},x,{hs:hs.length?hs:undefined}):x);if(!hs.length)c.haz.forEach(x=>{if(x.id===h.id)delete x.hs});
+    hgSave(c);toast(hs.length?`Fuera de límites solo para ${hs.length>1?'los hoyos':'el hoyo'} ${hs.join(', ')}`:'Fuera de límites para todos los hoyos');mapPaint();return}
   case 'mapHzClOb':{if(!c)return;const n0=hgHaz(c).length;c.haz=hgHaz(c).filter(h=>!(h.t==='o'&&h.src==='cl'));hgSave(c);MAP.hzSel=null;toast(`Quitadas ${n0-c.haz.length} líneas de la propuesta`);mapPaint();return}
   case 'mapHzTrz':case 'mapHzTrzOk':case 'mapHzTrzNo':case 'mapHzTrzUndo':if(typeof trzAct==='function')trzAct(a,c);return;
   case 'mapHzType':{const h=c&&hgHaz(c).find(x=>x.id===MAP.hzSel);if(!h)return;h.t=h.t==='w'?'b':'w';hgSave(c);mapPaint();return}
