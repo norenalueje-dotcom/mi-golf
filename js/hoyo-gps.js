@@ -74,9 +74,24 @@ async function hgDownload(){const r=mapR(),c=courseOf(r);if(!c)return;const bb=h
 function hgDrawHaz(r){const c=courseOf(r);for(const h of hgHaz(c)){const sel=MAP.mode==='obs'&&MAP.hzSel===h.id,w=h.t==='w';
     if(h.t==='o'){if(h.p&&h.p.length>1){const on=hzFor(h,MAP.n);L.polyline(h.p,{color:'#000',weight:sel?7:5,opacity:on?.35:.15,interactive:false}).addTo(MAP.lay);L.polyline(h.p,{color:sel?'#ff5b4f':on?'#fff':'#9aa',weight:sel?4:3,opacity:on?1:.55,dashArray:on?'7 6':'2 7',interactive:false}).addTo(MAP.lay)}continue}
     L.polygon(h.p,{color:sel?'#ff5b4f':w?'#5cc8ff':'#f5e6b8',weight:sel?3:w?2:1.5,fillColor:w?'#5cc8ff':'#f5e6b8',fillOpacity:sel?.35:w?.16:.2,interactive:false}).addTo(MAP.lay)}
+  {const h=MAP.mode==='obs'&&!MAP.hzDraw&&MAP.hzSel&&hgHaz(c).find(x=>x.id===MAP.hzSel);if(h&&h.p)hgVtx(c,h)}
   const d=MAP.hzDraw;if(MAP.mode==='obs'&&d&&d.pts.length){const col=d.t==='w'?'#5cc8ff':d.t==='o'?'#ffffff':'#f5e6b8';
     L.polyline(d.pts.length>2&&d.t!=='o'?d.pts.concat([d.pts[0]]):d.pts,{color:col,weight:3,dashArray:'5 5',interactive:false}).addTo(MAP.lay);
     d.pts.forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:2,fillColor:col,fillOpacity:1,interactive:false}).addTo(MAP.lay))}}
+/* Editar un obstáculo seleccionado: arrastra sus puntos; los puntos pequeños de en medio añaden uno nuevo al arrastrarlos;
+   tocar un punto lo quita. Si era de OpenStreetMap pasa a ser tuyo (y el original no vuelve al descargar). */
+function hgEdit(c,id,fn){let nid=id;c.haz=hgHaz(c).map(x=>{if(x.id!==id)return x;const y=Object.assign({},x,{p:x.p.map(q=>q.slice())});fn(y.p);
+    if(y.src==='osm'){c.hazOff=(c.hazOff||[]).concat([x.id]);y.src='man';y.id=nid='m'+Date.now().toString(36)}return y});hgSave(c);MAP.hzSel=nid}
+function hgVtx(c,h){const open=h.t==='o',P=h.p,N=P.length,r6=v=>[+v.lat.toFixed(6),+v.lng.toFixed(6)];
+  const ic=(cls,sz)=>L.divIcon({className:'hzv '+cls,html:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+  P.forEach((p,i)=>{const m=L.marker(p,{icon:ic('',18),draggable:true,keyboard:false,autoPan:true}).addTo(MAP.lay);
+    m.on('dragstart',()=>{MAP.dragging=true});
+    m.on('dragend',e=>{MAP.dragging=false;const v=r6(e.target.getLatLng());hgEdit(c,h.id,q=>{q[i]=v});mapPaint()});
+    m.on('click',()=>{if(N<=hzMin(h.t)+(open?0:1)){toast('No se pueden quitar más puntos');return}hgEdit(c,h.id,q=>{q.splice(i,1)});toast('Punto quitado');mapPaint()})});
+  for(let i=0;i<N-(open?1:0);i++){const a=P[i],b=P[(i+1)%N],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    const m=L.marker(mid,{icon:ic('mid',12),draggable:true,keyboard:false,autoPan:true}).addTo(MAP.lay);
+    m.on('dragstart',()=>{MAP.dragging=true});
+    m.on('dragend',e=>{MAP.dragging=false;const v=r6(e.target.getLatLng());hgEdit(c,h.id,q=>{q.splice(i+1,0,v)});mapPaint()})}}
 /* Arcos de 100, 150, 200 y 250 (en tus unidades) desde el origen, solo los que quedan antes de la bandera */
 function hgArcs(O,F){const K=uK(),b=brg(O,F),D=hav(O,F);
   for(const v of [100,150,200,250]){const R=v/K;if(R<40||R>D-15)continue;const pts=[];for(let a=-28;a<=28;a+=4){const t=(b+a)*Math.PI/180;pts.push(fromXY(O,Math.sin(t)*R,Math.cos(t)*R))}
@@ -121,7 +136,8 @@ function hgInfoObs(r){const c=courseOf(r),H=hgHaz(c),w=H.filter(h=>h.t==='w').le
     const sc=sel.t!=='o'?'':`<p>${hs?`<b>Fuera de límites interno</b>: solo cuenta jugando ${hs.length>1?'los hoyos':'el hoyo'} <b>${hs.join(', ')}</b>. En los demás hoyos se ve en gris y no avisa.`:'Cuenta como fuera de límites en <b>todos los hoyos</b>. Si es un fuera de límites interno (solo para un hoyo), dilo aquí:'}</p>
     <div class="mrow">${!hs?`<button class="btn sm" data-a="mapHzHs" data-v="only">Solo para el hoyo ${n}</button>`:hs.includes(n)?(hs.length>1?`<button class="btn sm" data-a="mapHzHs" data-v="rem">Quitar el hoyo ${n}</button>`:''):`<button class="btn sm" data-a="mapHzHs" data-v="add">Añadir el hoyo ${n}</button>`}${hs?`<button class="btn sm" data-a="mapHzHs" data-v="all">Para todos los hoyos</button>`:''}</div>`;
     return `<p><b>${HZ_N[sel.t]}</b>${sel.nm?' ('+esc(sel.nm)+')':''} ${sel.src==='osm'?'de OpenStreetMap':sel.src==='cl'?'de la propuesta (foto aérea): compruébalo':'dibujado a mano'}.</p>${sc}
-    <div class="mrow">${sel.t==='o'?'':`<button class="btn sm" data-a="mapHzType">${sel.t==='w'?'Es un búnker':'Es agua'}</button>`}<button class="btn sm danger" data-a="mapHzDel">Quitar</button><button class="btn sm" data-a="mapHzSelOff">Listo</button></div>`}
+    <div class="mrow">${sel.t==='o'?'':`<button class="btn sm" data-a="mapHzType">${sel.t==='w'?'Es un búnker':'Es agua'}</button>`}<button class="btn sm danger" data-a="mapHzDel">Quitar</button><button class="btn sm" data-a="mapHzSelOff">Listo</button></div>
+    <p class="hint">Para ajustarlo, arrastra sus puntos blancos. Los puntos pequeños de en medio añaden un punto al arrastrarlos; tocar un punto blanco lo quita.</p>`}
   const oc=H.filter(h=>h.t==='o'&&h.src==='cl').length;
   return `${typeof trzBox==='function'?trzBox(c):''}${oc?`<div class="hgbox"><p>Hay ${oc} ${oc===1?'línea':'líneas'} de fuera de límites de la propuesta: son poco fiables. Quítalas y usa el límite del campo de OpenStreetMap o dibuja las tuyas.</p><div class="mrow"><button class="btn sm" data-a="mapHzClOb">Quitar las de la propuesta</button></div></div>`:''}<p>${H.length?`En este campo: <b>${w}</b> ${w===1?'zona':'zonas'} de agua, <b>${b}</b> ${b===1?'búnker':'búnkeres'} y <b>${o}</b> ${o===1?'línea':'líneas'} de fuera de límites.`:'Este campo aún no tiene agua, búnkeres ni fuera de límites.'}</p>
     <div class="mrow"><button class="btn sm pri" data-a="mapHzGet"${MAP.hzBusy?' disabled':''}>${MAP.hzBusy?'Descargando…':H.some(h=>h.src==='osm')?'Volver a descargar':'Descargar de OpenStreetMap'}</button><button class="btn sm" data-a="mapHzNew" data-v="w">Dibujar agua</button><button class="btn sm" data-a="mapHzNew" data-v="b">Dibujar búnker</button><button class="btn sm" data-a="mapHzNew" data-v="o">Dibujar fuera de límites</button></div>
