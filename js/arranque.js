@@ -2,7 +2,10 @@
 'use strict';
 loadCache();render();
 async function startSync(){const st=await window.storeReady;if(!st){setSync('local');return}
-  const ses=await st.auth.session();if(!ses){S.login={email:'',msg:''};render();return}
+  const ses=await st.auth.session();
+  if(!ses){S.login={email:'',msg:st.auth.linkError?'El enlace para cambiar la contraseña ha caducado o ya se usó. Pide otro con «¿Has olvidado la contraseña?».':''};if(st.auth.linkError)st.auth.linkError=false;render();return}
+  /* Vienes del enlace del correo de recuperar contraseña: primero se elige la nueva */
+  if(st.auth.recovery){S.login={mode:'new',msg:''};render();return}
   /* Cuenta pendiente o bloqueada: no entra hasta que la administradora la aprueba */
   let me=null;try{me=st.profile?await st.profile():null}catch(e){me=null}S.me=me;
   if(me&&!me.is_admin&&(me.status==='pending'||me.status==='blocked')){S.gate=me.status==='blocked'?'blocked':'pending';render();return}

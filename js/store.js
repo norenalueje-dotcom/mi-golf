@@ -6,6 +6,9 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const SB_URL = 'https://sowwqbnvxnrhxppfyfpi.supabase.co';
 const SB_KEY = 'sb_publishable_xRmc6P8pQwjhr453Tzlb-w_ot0CT3v6';
+// Enlace de «he olvidado la contraseña»: se mira antes de que Supabase lea y limpie la dirección
+const RECOVERY_LINK = /type=recovery/.test(location.hash);
+const LINK_ERROR = /error_code=otp_expired|error=access_denied/.test(location.hash + location.search);
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'golf-auth' } });
 
 const split = path => { const p = String(path).split('/'); return { col: p.slice(0, -1).join('/'), id: p[p.length - 1] }; };
@@ -112,7 +115,11 @@ const GolfStore = {
     async session() { const { data } = await sb.auth.getSession(); return data.session || null; },
     async signIn(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; return data.session; },
     async signOut() { await sb.auth.signOut(); },
-    async signUp(email, password, name) { const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name } } }); if (error) throw error; return data; }
+    async signUp(email, password, name) { const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name } } }); if (error) throw error; return data; },
+    // Recuperar la contraseña: manda el correo con un enlace que vuelve a esta misma página
+    async reset(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
+    async setPassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; },
+    recovery: RECOVERY_LINK, linkError: LINK_ERROR, doneRecovery() { this.recovery = false; }
   },
   // Mi golf con varias cuentas: perfil (pendiente / aprobada / bloqueada), administración y catálogo común de campos
   async profile() {

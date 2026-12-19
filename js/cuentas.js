@@ -38,6 +38,30 @@ async function doSignup(){const L=S.login,v=id=>((document.getElementById(id)||{
     L.mode='in';L.msg='Cuenta creada y pendiente de aprobar. Antes, confirma tu email con el correo que te hemos enviado; después entra aquí con tu email y contraseña.';render()}
   catch(e){L.busy=false;const m=(e&&e.message)||'';L.msg=/not allowed|disabled/i.test(m)?'Ahora mismo no se pueden crear cuentas. Pídele a Norena que lo active.':/already|registered/i.test(m)?'Ya hay una cuenta con ese email. Entra con ella.':/password/i.test(m)?'Esa contraseña no vale: prueba una más larga.':'No se ha podido crear la cuenta. Revisa la conexión y prueba otra vez.';render()}}
 
+/* ---------- Recuperar la contraseña ----------
+   1) «¿Has olvidado la contraseña?» manda un correo con un enlace a esta misma página.
+   2) Al abrir el enlace, la app pide la contraseña nueva y la guarda. Aprobar o bloquear cuentas no cambia. */
+function vForgot(){const L=S.login;return `<section class="card login"><h1>Recuperar la contraseña</h1>
+  ${L.sent?`<p>Si hay una cuenta con <b>${esc(L.email)}</b>, te hemos mandado un correo con un enlace para elegir una contraseña nueva.</p>
+   <p class="lbl">Mira también en correo no deseado. El enlace sirve una vez y caduca en una hora.</p>`
+  :`<p class="lbl">Escribe el email de tu cuenta y te mandaremos un enlace para elegir una contraseña nueva.</p>
+  <label class="fld"><span>Email</span><input class="in left" type="email" id="fgEmail" autocomplete="username" value="${esc(L.email||'')}"></label>
+  ${L.msg?`<p class="err" role="alert">${esc(L.msg)}</p>`:''}<button class="btn pri big" data-a="pwReset"${L.busy?' disabled':''}>${L.busy?'Enviando…':'Enviarme el enlace'}</button>`}
+  <button class="link" data-a="loginMode" data-v="in">Volver a entrar</button></section>`}
+function vNewPw(){const L=S.login;return `<section class="card login"><h1>Contraseña nueva</h1><p class="lbl">Elige la contraseña nueva para tu cuenta (mínimo 8 caracteres).</p>
+  <label class="fld"><span>Contraseña nueva</span><input class="in left" type="password" id="npPw" autocomplete="new-password"></label>
+  <label class="fld"><span>Repítela</span><input class="in left" type="password" id="npPw2" autocomplete="new-password"></label>
+  ${L.msg?`<p class="err" role="alert">${esc(L.msg)}</p>`:''}<button class="btn pri big" data-a="pwNew"${L.busy?' disabled':''}>${L.busy?'Guardando…':'Guardar contraseña'}</button></section>`}
+async function doReset(){const L=S.login,em=((document.getElementById('fgEmail')||{}).value||'').trim();L.email=em;
+  if(!/^\S+@\S+\.\S+$/.test(em)){L.msg='Escribe el email de tu cuenta.';render();return}L.busy=true;L.msg='';render();
+  try{const st=await window.storeReady;await st.auth.reset(em);L.busy=false;L.sent=true;render()}
+  catch(e){L.busy=false;const m=(e&&e.message)||'';L.msg=/security purposes|seconds|rate|limit/i.test(m)?'Ya se ha pedido hace poco. Espera un minuto y vuelve a probar.':'No se ha podido enviar. Revisa la conexión y prueba otra vez.';render()}}
+async function doNewPw(){const L=S.login,a=(document.getElementById('npPw')||{}).value||'',b=(document.getElementById('npPw2')||{}).value||'';
+  if(a.length<8){L.msg='La contraseña tiene que tener al menos 8 caracteres.';render();return}if(a!==b){L.msg='Las dos contraseñas no coinciden.';render();return}
+  L.busy=true;L.msg='';render();
+  try{const st=await window.storeReady;await st.auth.setPassword(a);st.auth.doneRecovery();S.login=null;toast('Contraseña cambiada');startSync()}
+  catch(e){L.busy=false;const m=(e&&e.message)||'';L.msg=/different|same/i.test(m)?'Tiene que ser distinta de la anterior.':/session|expired|jwt/i.test(m)?'El enlace ha caducado. Pide otro desde «¿Has olvidado la contraseña?».':/weak|password/i.test(m)?'Esa contraseña no vale: prueba una más larga.':'No se ha podido guardar. Prueba otra vez.';render()}}
+
 /* ---------- Panel de la administradora ---------- */
 async function loadUsers(){const st=window.GolfStore;if(!isAdmin()||!st)return;try{S.users=await st.admin.list();S.usersErr=''}catch(e){S.usersErr='No se han podido cargar las cuentas.'}softRender()}
 function usersCard(){if(!isAdmin())return '';const U=S.users;if(!U){loadUsers();return `<section class="card"><h2>Cuentas</h2><p class="mut">Cargando…</p></section>`}
@@ -60,6 +84,8 @@ function peekBar(){return S.peek?`<section class="card peek"><div><b>Viendo los 
 function cuentasAct(a,d){switch(a){
   case 'loginMode':S.login={mode:d.v,email:(S.login||{}).email||'',msg:''};render();return true;
   case 'signup':doSignup();return true;
+  case 'pwReset':doReset();return true;
+  case 'pwNew':doNewPw();return true;
   case 'gateCheck':S.gateMsg='';startSync().then(()=>{if(S.gate){S.gateMsg='Sigue pendiente de aprobar (comprobado a las '+new Date().toTimeString().slice(0,5)+').';render()}});return true;
   case 'gateOut':window.storeReady.then(st=>st.auth.signOut()).finally(()=>{['golf:cache','golf:del','golf:gurl','golf:ui','golf:gps'].forEach(k=>localStorage.removeItem(k));location.reload()});return true;
   case 'uReload':S.users=null;render();return true;
@@ -67,4 +93,4 @@ function cuentasAct(a,d){switch(a){
   case 'uPeek':peekUser(d.id);return true;
   case 'peekOff':S.peek=null;S.view='mas';render();window.scrollTo(0,0);return true}
   return false}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(/^(loginMode|signup|gate|uReload|uSet|uPeek|peekOff)/.test(b.dataset.a))cuentasAct(b.dataset.a,b.dataset)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(/^(loginMode|signup|pwReset|pwNew|gate|uReload|uSet|uPeek|peekOff)/.test(b.dataset.a))cuentasAct(b.dataset.a,b.dataset)});

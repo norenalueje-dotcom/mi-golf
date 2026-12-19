@@ -214,7 +214,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='profHi'){const v=parseHi(t.value);if(t.value.trim()&&v==null){toast('Escribe el hándicap con números, por ejemplo 8,4');return}S.prof.hi=v;S.nr.hi='';S.bagAt=Date.now();queueSave('settings','main',60);toast('Hándicap guardado');return}
   const c=t.dataset.c;if(c){const[o,k]=c.split('.');S[o][k]=t.value;render();return}
   if(t.dataset.f)autofill(t)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='puttIn'){e.preventDefault();act('puttAdd',{})}if(e.key==='Enter'&&(e.target.id==='lgPw'||e.target.id==='lgEmail')){e.preventDefault();act('login',{})}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='puttIn'){e.preventDefault();act('puttAdd',{})}if(e.key==='Enter'&&(e.target.id==='lgPw'||e.target.id==='lgEmail')){e.preventDefault();act('login',{})}if(e.key==='Enter'&&e.target.id==='fgEmail'){e.preventDefault();cuentasAct('pwReset',{})}if(e.key==='Enter'&&(e.target.id==='npPw2')){e.preventDefault();cuentasAct('pwNew',{})}});
 document.addEventListener('focusout',()=>{setTimeout(()=>{const a=document.activeElement;if(S.pendingRender&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){S.pendingRender=false;render()}},60)});
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('prevc'))S.prevClosed=!e.target.open},true);
 window.addEventListener('error',e=>toast('Error en la página: '+(e.message||'desconocido')));
