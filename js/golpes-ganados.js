@@ -44,6 +44,8 @@ function holeSG(h,info,ctx){ctx=ctx||{k:1};const kk=ctx.k||1;const par=info.par|
     if(total!=null&&Math.abs(total-sum)>=.5){const t0=seq[0],off=!t0.putt&&par>=4&&t0.s&&t0.s.miss&&!/^(O|F)$/.test(t0.s.miss);
       let k=off?0:-1;if(k<0)for(let i=seq.length-1;i>=0;i--)if(!seq[i].putt){k=i;break}if(k<0)k=0;seq[k].sg+=total-sum;seq[k].est=true;seq[k].fix=Math.round(sum-total)}
     else total=sum}
+  /* Golpes que no cuentan para estadísticas: suman al resultado, pero se quitan de golpes ganados (del total y de su área) */
+  seq.forEach(x=>{if(x.s&&x.s.ns){if(x.sg!=null&&total!=null)total-=x.sg;x.sg=null;x.ns=true}});
   if(ctx.ref){let adj=0;seq.forEach(x=>{if(x.sg!=null){const v=ctx.ref(x);x.sg-=v;adj+=v}});if(total!=null)total-=adj}
   return{seq,total}}
 /* Referencias: Tour PGA (tabla publicada), pro femenina (misma tabla con distancias × 0,86, relación de distancia de drive LPGA/PGA 2025)
@@ -115,7 +117,7 @@ function analyze(rs,ctx){
       if(d>=2)A.kill.db++;if(par===5&&d>=1)A.kill.p5++;
       const np=h.putts.length;if(np>=3){A.kill.three++;A.pt.three++}A.pt.n+=np;
       const sh=h.shots.filter(hasData),last=sh[sh.length-1],gir=np>0&&sh.length+pens(h)<=par-2&&!(last&&last.miss&&last.miss!=='O');A.app.gN++;if(gir){A.app.gY++;A.app.gP+=np}else{A.scr.n++;if(d<=0)A.scr.y++}rP+=np;rGN++;if(gir)rG++;if(par>=4&&sh[0]&&sh[0].miss){rFN++;if(sh[0].miss==='O')rF++}
-      if(typeof shotLenX==='function')h.shots.forEach((x,i)=>{if(!x.club||x.nd||lieAt(h.shots,i)==='recovery')return;const L=shotLenX(h,i);if(!L||L.m<5||(L.est&&L.err>6))return;(A.real[x.club]||(A.real[x.club]={dist:[]})).dist.push(L.m)});
+      if(typeof shotLenX==='function')h.shots.forEach((x,i)=>{if(!x.club||x.nd||x.ns||lieAt(h.shots,i)==='recovery')return;const L=shotLenX(h,i);if(!L||L.m<5||(L.est&&L.err>6))return;(A.real[x.club]||(A.real[x.club]={dist:[]})).dist.push(L.m)});
       const H=holeSG(h,info,ctx);if(H.total!=null){A.sgTot+=H.total;A.sgTotH++;rTot+=H.total;rTotH++}
       let atgN=0,firstATG=-1,stroke=0;
       H.seq.forEach((x,k)=>{stroke+=1+x.pen;A.shotsN++;if(x.sg!=null){A.shotsOk++;A.sg[x.cat]+=x.sg;A.sgN[x.cat]++;rs_[x.cat]+=x.sg}
@@ -199,7 +201,7 @@ const sg2=v=>v==null||!Number.isFinite(v)?'–':(v>0?'+':'')+v.toFixed(2).replac
 function holeTable(r,ctx){if(ctx&&ctx.ref&&ctx.ref.setRound)ctx.ref.setRound(r);const out=holeTable0(r,ctx);if(ctx&&ctx.ref&&ctx.ref.setRound)ctx.ref.setRound(null);return out}
 function holeTable0(r,ctx){const rows=[];const t={drive:0,app:0,atg:0,putt:0,tot:0};
   for(const n of r.list){const h=r.holes[n];if(!h||!holePlayed(h))continue;const info=r.info[n-1]||{par:4},H=holeSG(h,info,ctx),c={drive:0,app:0,atg:0,putt:0};let miss=0;
-    H.seq.forEach(x=>{if(x.sg==null){miss++;return}c[x.cat]+=x.sg});CATS.forEach(([k])=>t[k]+=c[k]);if(H.total!=null)t.tot+=H.total;
+    H.seq.forEach(x=>{if(x.ns)return;if(x.sg==null){miss++;return}c[x.cat]+=x.sg});CATS.forEach(([k])=>t[k]+=c[k]);if(H.total!=null)t.tot+=H.total;
     rows.push(`<tr><th>${n}</th><td>${info.par}</td><td><i class="sc ${scCls(score(h)-info.par)}">${score(h)}</i></td>${CATS.map(([k])=>`<td class="${sgCls(c[k],2)}">${Math.abs(c[k])<.005?'·':sg2(c[k])}</td>`).join('')}<td class="${sgCls(H.total,2)}"><b>${H.total==null?'–':sg2(H.total)}</b>${miss?'<small>*</small>':''}</td></tr>`)}
   if(!rows.length)return '';
   return `<section class="card"><h2>Hoyo a hoyo</h2><p class="lbl">Golpes ganados (+) o perdidos (−) en cada hoyo, por tipo de golpe.</p>
@@ -300,7 +302,7 @@ function tbSamples(rs){const out=[];
   for(const r of rs)for(const n of r.list){const h=r.holes[n];if(!holePlayed(h))continue;const info=r.info[n-1]||{par:4};
     const {seq}=holeSG(h,info,{k:K_FEM});if(!seq.length)continue;
     const tot=seq.reduce((a,x)=>a+1+x.pen,0);if(tot!==score(h))continue;if(!seq[seq.length-1].putt&&h.putts.length)continue;
-    let left=tot;seq.forEach(x=>{if(x.d!=null)out.push({lie:tbLie(x.lie),d:x.d,left,x,r,n});left-=1+x.pen})}
+    let left=tot;seq.forEach(x=>{if(x.d!=null&&!x.ns)out.push({lie:tbLie(x.lie),d:x.d,left,x,r,n});left-=1+x.pen})}
   return out}
 const TB_K=10;
 /* «Tu tabla» en golpes para embocar desde cada sitio: lo de la pro + lo que pierdes tú en el primer golpe (según su tipo y distancia)

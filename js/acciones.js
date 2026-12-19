@@ -119,6 +119,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   if(/^lm[A-Z]/.test(a)&&typeof lmAct==='function'){lmAct(a,d);return}
   if(/^wx[A-Z]/.test(a)&&typeof wxAct==='function'){wxAct(a,d);return}
   if(/^di[A-Z]/.test(a)&&typeof diAct==='function'){diAct(a,d);return}
+  if(/^js[A-Z]/.test(a)&&typeof jsAct==='function'){jsAct(a,d);return}
   if(h&&h.done===undefined&&!r.done&&!h.putts.length&&/^(club|miss|bunk|pen|lie|kind|addShot|sc|puttQ|puttAdd|gdir|sugUse)$/.test(a))h.done=false;
   switch(a){
   case 'tab':S.view=d.v;S.pinsView=false;if(d.v==='mas'){S.mas='main';S.edit=null}render();window.scrollTo(0,0);return;
@@ -167,6 +168,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'kind':{if(!s)return;s.kind=s.kind===d.v?'':d.v;if(!s.kind)delete s.kind;if(s.kind==='putt')toast('Este putt cuenta como golpe: en «Putts» apunta solo los que des desde el green');if(s.kind==='bunker')s.lie='sand';else if(s.lie==='sand'&&!s.kind)delete s.lie;touch(r);break}
   case 'holed':{if(!s)return;s.holed=!s.holed;if(s.holed){s.miss='O';h.shots.splice(i+1);h.putts=[];h.done=true;toast('¡Embocada!')}else{delete s.holed;h.done=false}touch(r);break}
   case 'puttDel':h.putts.splice(i,1);touch(r);break;
+  case 'ns':{if(!s)return;if(s.ns)delete s.ns;else s.ns=1;touch(r);break}
   case 'nd':{if(!s)return;if(s.nd===d.v)delete s.nd;else s.nd=d.v;_realT=0;touch(r);break}
   case 'theme':setTheme(d.v);render();return;
   case 'atDel':{if(!s)return;delete s.at;delete s.acc;touch(r);toast('Ubicación quitada: vuelve a marcarla con el GPS o en el mapa');break}
@@ -179,7 +181,7 @@ function act(a,d){const r=S.playId?S.rounds[S.playId]:null,h=r?ensureHole(r,S.ho
   case 'askDel':S.confirm={t:'¿Borrar esta vuelta? No se puede deshacer.',a:'delRound',id:d.id};break;
   case 'askDelCourse':{const id=S.edit&&S.edit.id,shared=typeof catHas==='function'&&catHas(id);S.confirm={t:shared?'¿Borrar este campo? Desaparece también para el resto de cuentas. Las vueltas ya jugadas se conservan.':'¿Borrar este campo? Las vueltas que ya jugaste en él se conservan.',a:'delCourse',id};break}
   case 'no':S.confirm=null;break;
-  case 'yes':{const c=S.confirm;S.confirm=null;if(!c)break;if(c.a==='logout2'){writeCache();window.storeReady.then(st=>st.auth.signOut()).finally(()=>{['golf:cache','golf:del','golf:gurl','golf:ui','golf:gps'].forEach(k=>localStorage.removeItem(k));location.reload()});return}if(c.a==='delRound'){remove('rounds',c.id);if(S.playId===c.id)S.playId=null;toast('Vuelta borrada')}else if(c.a==='cpRevert2'){revertCourse(c.id);return}else if(c.a==='lbDel2'){bkDelete(c.id);return}else if(/^lm/.test(c.a)&&typeof lmAct==='function'){lmAct(c.a,c);return}else{if(typeof catHas==='function'&&catHas(c.id)&&canEditCat(c.id)&&window.GolfStore&&window.GolfStore.catalog){window.GolfStore.catalog.del(c.id).catch(()=>{});S.catOwn.delete(c.id);S.catData.delete(c.id)}remove('courses',c.id);S.edit=null;S.mas='main';toast('Campo borrado')}break}
+  case 'yes':{const c=S.confirm;S.confirm=null;if(!c)break;if(c.a==='exitApp'){render();if(window.migolfExit)window.migolfExit();return}if(c.a==='logout2'){writeCache();window.storeReady.then(st=>st.auth.signOut()).finally(()=>{['golf:cache','golf:del','golf:gurl','golf:ui','golf:gps'].forEach(k=>localStorage.removeItem(k));location.reload()});return}if(c.a==='delRound'){remove('rounds',c.id);if(S.playId===c.id)S.playId=null;toast('Vuelta borrada')}else if(c.a==='cpRevert2'){revertCourse(c.id);return}else if(c.a==='lbDel2'){bkDelete(c.id);return}else if(/^lm/.test(c.a)&&typeof lmAct==='function'){lmAct(c.a,c);return}else{if(typeof catHas==='function'&&catHas(c.id)&&canEditCat(c.id)&&window.GolfStore&&window.GolfStore.catalog){window.GolfStore.catalog.del(c.id).catch(()=>{});S.catOwn.delete(c.id);S.catData.delete(c.id)}remove('courses',c.id);S.edit=null;S.mas='main';toast('Campo borrado')}break}
   case 'hojaMode':S.hoja.mode=d.v;break;case 'hojaHole':S.hoja.hole=+d.n;break;
   case 'stN':S.st.n=d.v;break;case 'stBase':S.st.base=d.v;break;case 'stTab':if(d.v==='juego')S.st.tab=S.st.jt||'drv';else{S.st.tab=d.v;if(isJ(d.v))S.st.jt=d.v}render();window.scrollTo(0,0);requestAnimationFrame(()=>{const b=document.querySelector('.stabs [aria-pressed=true]');if(b)b.scrollIntoView({block:'nearest',inline:'center'})});return;case 'stTbLie':S.st.tbLie=d.v;break;case 'stTr':S.st.tr=d.v;break;case 'stEnt':S.st.ent=d.v;break;case 'dpB':S.st.dpB=d.v;break;case 'stRefN':S.st.refN=d.v;break;case 'stEv':S.st.ev=d.v;break;case 'stRound':S.st.round=d.v;S.st.tab='res';render();window.scrollTo(0,0);return;case 'stType':S.st.type=d.v;break;
   case 'newCourse':S.view='mas';S.mas='edit';S.edit=newCourseState();render();window.scrollTo(0,0);return;

@@ -24,8 +24,8 @@ function render0(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';langMo
   else html=S.mas==='edit'&&S.edit?vEdit():S.mas==='osm'?vOsm():S.mas==='gk'?vGk():S.mas==='rfeg'?vRfeg():S.mas==='book'?vBook():vMas();
   app.innerHTML=html;langMount();
   modal.hidden=!S.confirm;
-  modal.innerHTML=S.confirm?`<div class="mbox" role="dialog" aria-modal="true"><p>${esc(S.confirm.t)}</p><div class="hnav"><button class="btn" data-a="no">Cancelar</button><button class="btn danger" data-a="yes">${esc(S.confirm.ok||'Borrar')}</button></div></div>`:'';
-  if(Math.abs(window.scrollY-keepY)>1)window.scrollTo(0,keepY);centerChip();if(typeof gpsAfter==='function')gpsAfter();
+  modal.innerHTML=S.confirm?`<div class="mbox" role="dialog" aria-modal="true"><p>${esc(S.confirm.t)}</p><div class="hnav"><button class="btn" data-a="no">${esc(S.confirm.no||'Cancelar')}</button><button class="btn danger" data-a="yes">${esc(S.confirm.ok||'Borrar')}</button></div></div>`:'';
+  if(Math.abs(window.scrollY-keepY)>1)window.scrollTo(0,keepY);centerChip();if(typeof gpsAfter==='function')gpsAfter();if(typeof jsAfterRender==='function')jsAfterRender();
 }
 function centerChip(){const strip=app.querySelector('.holes'),on=strip&&strip.querySelector('.hc.on');if(!on)return;const a=strip.getBoundingClientRect(),b=on.getBoundingClientRect();strip.scrollLeft+=(b.left+b.width/2)-(a.left+a.width/2)}
 
@@ -77,13 +77,14 @@ function holeChip(r,k){const h=r.holes[k];const done=holeDone(r,k),s=holePlayed(
 const totBar=t=>t.n?`<b>${esc(fmtPar(t.vs))}</b><small>${t.on?(t.od===0?'= obj.':(t.od>0?'+':'')+t.od+' obj.'):t.score+' golpes'}</small><small>${t.n} h</small>`:'<b>–</b><small>0 h</small>';
 const totTxt=t=>t.n?`<b>${t.score}</b><small>${esc(fmtPar(t.vs))}${t.pts!=null?' · '+t.pts+' pts':''} · ${t.n} h</small>${t.on?`<small class="objd ${t.od<=0?'pos':'neg'}">${t.od===0?'en tu objetivo':(t.od>0?'+':'')+t.od+' vs objetivo'}</small>`:''}`:'<small>0 hoyos</small>';
 
-function vHole(r){
+function vHole(r){if(typeof playSimple==='function'&&playSimple())return vHoleS(r);
   if(!r.list.includes(S.hole))S.hole=r.list[0];
   const n=S.hole,info=r.info[n-1]||{par:4},h=ensureHole(r,n),comp=r.type==='competicion',idx=r.list.indexOf(n),prev=r.list[idx-1],next=r.list[idx+1],sm=strokesMap(r),st=sm?sm[n]:null;
   return `<header class="hh">
    <div class="hh-top"><button class="btn ghost sm" data-a="leave">‹ Vueltas</button><div class="hh-meta"><b>${esc(rName(r))}</b><small>${esc(fdate(r.date))} · ${r.name?esc(r.course)+' · ':''}${esc(r.tee)}${r.hj!=null?' · HJ '+esc(fmtHj(r.hj)):''}${comp?' · <span class="tag comp">Competición</span>':''}</small></div><div class="row tight">${themeBtn()}${r.simple?'':'<button class="btn sm" data-a="pins">Plan</button>'}</div></div>
    <div class="holes">${r.list.map(k=>holeChip(r,k)).join('')}</div>
    ${syncLine()}</header>
+  <p class="jsback"><button class="link" data-a="jsMode" data-v="sencilla">‹ Volver a la pantalla sencilla</button></p>
   <div class="hb"><button class="hb-g" data-a="${r.simple?'simpleOff':'pins'}" aria-label="${r.simple?'Pasar a modo completo para apuntar la bandera':'Abrir el plan: banderas y objetivos'}"><svg id="hbGreen" class="green" viewBox="0 -6 120 154" aria-hidden="true">${greenSvg(h.pin,true)}</svg><small id="hbPin">${r.simple?'modo simple':esc(pinTxt(h.pin)||'sin bandera')}</small></button>
    <div class="hb-t"><p class="hb-1"><b class="hn">Hoyo ${n}</b> Par <b>${esc(info.par)}</b>${info.m?` · ${esc(info.m)} m`:''}${info.hcp?` · Hcp ${esc(info.hcp)}`:''}</p>${(()=>{const nm=(((S.courses[r.courseId]||{}).holes||[])[n-1]||{}).name;return nm?`<p class="hb-nm notr">${esc(nm)}</p>`:''})()}
     <p class="hb-2">${h.obj!=null?`Objetivo <b class="ob">${esc(h.obj)}</b>`:''}${st>0?` · <span class="rec">recibes ${st}</span>`:st<0?` · <span class="rec">das ${-st}</span>`:''}${windTxt(h.wind)?` · viento ${esc(windTxt(h.wind))}`:''}</p>
@@ -150,7 +151,7 @@ function cardShot(s,i,info,comp,h){const tee=i===0,long=tee&&info.par>=4,short=n
   const rr=S.rounds[S.playId];const di=(k,lab)=>`<label class="mini"><input class="in" inputmode="decimal" data-f="shot.${i}.${k}" value="${esc(uIn(s[k]))}" placeholder="–"><span${k==='es'||k==='bs'?` id="sl-${i}-${k}"`:''}>${k==='es'||k==='bs'?sugHtml(rr,S.hole,s,i,k):lab}</span></label>`;
   /* El centro de la rosa: en la salida de par 4/5 o con madera es «Calle»; si no, «Green». Debajo se puede cambiar. */
   const ctrF=!long&&isWood(s.club)&&!short;
-  return `<section class="card shot${short?' short':''}"><div class="shot-h"><h2>${tee?'Salida':short?'Juego corto':'Golpe '+(i+1)}${short&&!tee?`<small class="lbl"> · golpe ${i+1}</small>`:''}${s.club?`<span class="val">${esc(clubLab(s.club))}</span>`:''}</h2>${i>0?`<button class="x" data-a="delShot" data-i="${i}" aria-label="Quitar golpe">×</button>`:''}</div>
+  return `<section class="card shot${short?' short':''}"><div class="shot-h"><h2>${tee?'Salida':short?'Juego corto':'Golpe '+(i+1)}${s.ns?'<small class="tag nsx">no cuenta</small>':''}${short&&!tee?`<small class="lbl"> · golpe ${i+1}</small>`:''}${s.club?`<span class="val">${esc(clubLab(s.club))}</span>`:''}</h2>${i>0?`<button class="x" data-a="delShot" data-i="${i}" aria-label="Quitar golpe">×</button>`:''}</div>
   ${s.at?`<p class="shot-gps">📍 Ubicación guardada <button class="link inl" data-a="atDel" data-i="${i}">Quitar</button>${(()=>{const L=shotLenX(h,i);return L?` · recorrió <b>${L.est?'≈ ':''}${Math.round(L.m)} m</b>${L.est?(L.err>1?` (± ${Math.round(L.err)} m: no sé si quedó larga, corta o a un lado)`:' (con el primer putt)'):''}`:''})()}</p>`:''}
   ${short?`<div class="kinds" role="group" aria-label="Tipo de golpe">${KINDS.map(([v,l])=>`<button class="ck" data-a="kind" data-i="${i}" data-v="${v}" aria-pressed="${s.kind===v}">${l}</button>`).join('')}</div>`:''}
   ${short?`<div class="dist"><div class="drow one"><span class="dl">A bandera</span>${di('b','metros')}</div></div>`
@@ -161,9 +162,10 @@ function cardShot(s,i,info,comp,h){const tee=i===0,long=tee&&info.par>=4,short=n
   <p class="cap">Dónde quedó <span class="capv">${esc(resultLab(s,long))}</span></p>
   <div class="missbox"><div class="rosewrap">${rose('miss',s.miss==='F'?'O':s.miss,'miss',i,long||ctrF?'Calle':'Green',ctrF?'F':'O')}</div>
    <div class="extras">${long?'':`<button class="ck" data-a="miss" data-i="${i}" data-v="F" aria-pressed="${s.miss==='F'}">Calle</button><button class="ck" data-a="miss" data-i="${i}" data-v="O" aria-pressed="${s.miss==='O'}">Green</button>`}<button class="ck" data-a="bunk" data-i="${i}" aria-pressed="${!!s.bunker}">Búnker</button>${short||i>0?`<button class="ck" data-a="holed" data-i="${i}" aria-pressed="${!!s.holed}">Embocada</button>`:''}</div></div>
-  <details class="more"${s.pen||s.nd?' open':''}><summary>Penalidad y más opciones${s.pen?` <span class="capv">${esc(s.penT==='ob'?'Out / perdida':PEN_T[s.penT]||'')}</span>`:''}${s.nd?` <span class="capv">${s.nd==='half'?'Golpe a medias':'Mal golpe'}</span>`:''}</summary>
+  <details class="more"${s.pen||s.nd||s.ns?' open':''}><summary>Penalidad y más opciones${s.pen?` <span class="capv">${esc(s.penT==='ob'?'Out / perdida':PEN_T[s.penT]||'')}</span>`:''}${s.nd?` <span class="capv">${s.nd==='half'?'Golpe a medias':'Mal golpe'}</span>`:''}</summary>
     <p class="cap">Penalidad (suma 1 golpe)</p><div class="pens">${Object.entries(PEN_T).map(([v,l])=>`<button class="ck pen" data-a="pen" data-i="${i}" data-v="${v}" aria-pressed="${!!s.pen&&(s.penT||'')===v}">${v==='ob'?'Out / perdida':l}</button>`).join('')}</div>
     ${s.pen&&s.penT==='ob'?'<p class="note sm">+1 golpe. Golpe y distancia: el siguiente golpe sale del mismo sitio (ya te lo he añadido). Marca en la rosa hacia dónde se fue.</p>':''}
+    <p class="cap">Estadísticas</p><div class="row tight"><button class="ck" data-a="ns" data-i="${i}" aria-pressed="${!!s.ns}">No contar este golpe en las estadísticas</button></div>${s.ns?'<p class="note sm">Suma al resultado del hoyo, pero no entra en golpes ganados, «Qué entrenar» ni las distancias de tus palos.</p>':''}
     ${s.kind==='putt'?'':`<p class="cap">No contar para el palo</p><div class="row tight"><button class="ck" data-a="nd" data-i="${i}" data-v="half" aria-pressed="${s.nd==='half'}">Golpe a medias</button><button class="ck" data-a="nd" data-i="${i}" data-v="bad" aria-pressed="${s.nd==='bad'}">Mal golpe</button></div>${s.nd?'<p class="hint">No cuenta en la distancia ni en la dispersión de este palo. Sí cuenta en el resultado y en los golpes ganados.</p>':''}`}
   </details>
   ${!long&&s.miss==='O'&&!s.holed?gdirBox(s,i):''}
@@ -260,5 +262,5 @@ function vPins(r){const P=S.pinMsg||{};const set=r.list.filter(n=>r.holes[n]&&r.
      <div class="seg s3">${[['I','I'],['C','C'],['D','D']].map(([v,l])=>`<button data-a="pinSide" data-n="${n}" data-v="${v}" aria-pressed="${p.s===v}" aria-label="${{I:'Izquierda',C:'Centro',D:'Derecha'}[v]}">${l}</button>`).join('')}</div></div></div>`}).join('')}</div></section>
   <div class="hnav"><button class="btn pri" data-a="pinsBack">Listo</button></div>`}
 function roundSGLine(r){const c={drive:0,app:0,atg:0,putt:0};let tot=0,th=0,ok=0,nn=0;const base=S.st.base||'me',ctx=sgCtx(base);
-  for(const n of r.list){const h=r.holes[n];if(!holePlayed(h))continue;const H=holeSG(h,r.info[n-1]||{par:4},ctx);if(H.total!=null){tot+=H.total;th++}H.seq.forEach(x=>{nn++;if(x.sg!=null){ok++;c[x.cat]+=x.sg}})}
+  for(const n of r.list){const h=r.holes[n];if(!holePlayed(h))continue;const H=holeSG(h,r.info[n-1]||{par:4},ctx);if(H.total!=null){tot+=H.total;th++}H.seq.forEach(x=>{if(x.ns)return;nn++;if(x.sg!=null){ok++;c[x.cat]+=x.sg}})}
   if(!th)return '';return `<div class="sgline"><span>Golpes ganados ${esc(BASE_L[base])} <b class="${sgCls(tot)}">${sgn(tot)}</b></span>${CATS.map(([k,l])=>`<span>${l} <b class="${sgCls(c[k])}">${sgn(c[k])}</b></span>`).join('')}</div>`}
