@@ -6,7 +6,7 @@ function loadCache(){const c=LS.get('golf:cache');
     for(const id in c.rounds||{}){const x=normRound(c.rounds[id]);if(x)S.rounds[id]=x}
     for(const id in c.lm||{}){const x=typeof normLm==='function'?normLm(c.lm[id]):null;if(x)S.lm[id]=x}
     if(Array.isArray(c.bag)&&c.bag.length){S.bag=c.bag.map(String);S.bagAt=c.bagAt||0}if(c.prof&&typeof c.prof==='object')S.prof=Object.assign(S.prof,c.prof)}
-  const u=LS.get('golf:ui');if(u){if(['jugar','hoja','stats','mas'].includes(u.view))S.view=u.view;if(u.playId)S.playId=u.playId;if(u.hole)S.hole=+u.hole||1;
+  const u=LS.get('golf:ui');if(u){/* Al abrir la app se empieza siempre en Inicio; la vuelta y el hoyo abiertos se recuerdan */S.view='inicio';if(u.playId)S.playId=u.playId;if(u.hole)S.hole=+u.hole||1;
     if(u.hoja)Object.assign(S.hoja,u.hoja);if(u.st)Object.assign(S.st,u.st);
     if(u.nr){S.nr.course=u.nr.course||'';S.nr.tee=u.nr.tee||'';S.nr.type=u.nr.type==='competicion'?'competicion':'entreno';S.nr.simple=!!u.nr.simple}}}
 let cacheT=0;

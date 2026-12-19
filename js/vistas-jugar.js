@@ -3,7 +3,7 @@
 /* ---------- views ---------- */
 const seg=(a,opts,cur)=>opts.map(([v,l])=>`<button data-a="${a}" data-v="${esc(v)}" aria-pressed="${String(cur)===String(v)}">${esc(l)}</button>`).join('');
 const syncLine=()=>`<p class="sync" id="sync">${esc(syncTxt())}</p>`;
-const TABS=[['jugar','Jugar'],['stats','Estadísticas'],['mas','Más']];
+const TABS=[['inicio','Inicio'],['jugar','Jugar'],['stats','Estadísticas'],['mas','Más']];
 
 function langBar(){return `<div class="langbar notr"><button class="link sm" data-a="profLang" data-v="es" aria-pressed="${LANG==='es'}">Español</button> · <button class="link sm" data-a="profLang" data-v="en" aria-pressed="${LANG==='en'}">English</button></div>`}
 function vLogin(){const L=S.login;if(L.mode==='up')return vSignup();if(L.mode==='forgot')return vForgot();if(L.mode==='new')return vNewPw();return `<section class="card login"><h1>Mi golf</h1><p class="lbl">Entra con tu cuenta para ver y guardar tus vueltas en el móvil y en el ordenador.</p>
@@ -17,7 +17,8 @@ function render(){try{render0()}catch(e){console.error(e);showFail(e)}}
 function render0(){if(S.login){app.innerHTML=vLogin();tabsEl.innerHTML='';langMount();return}if(S.gate){app.innerHTML=vGate();tabsEl.innerHTML='';langMount();return}if(S.peek&&S.view!=='stats')S.peek=null;saveUi();const keepY=window.scrollY;
   tabsEl.innerHTML=TABS.map(([v,l])=>`<button data-a="tab" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${l}</button>`).join('');
   let html;
-  if(S.view==='jugar'){const r=S.playId&&S.rounds[S.playId];if(!r)S.playId=null;html=r?(S.pinsView?vPins(r):vHole(r)):vStart()}
+  if(S.view==='inicio')html=vHome();
+  else if(S.view==='jugar'){const r=S.playId&&S.rounds[S.playId];if(!r)S.playId=null;html=r?(S.pinsView?vPins(r):vHole(r)):vStart()}
   else if(S.view==='hoja'){S.view='jugar';html=vStart()}
   else if(S.view==='stats')html=vStats();
   else html=S.mas==='edit'&&S.edit?vEdit():S.mas==='osm'?vOsm():S.mas==='gk'?vGk():S.mas==='rfeg'?vRfeg():S.mas==='book'?vBook():vMas();
