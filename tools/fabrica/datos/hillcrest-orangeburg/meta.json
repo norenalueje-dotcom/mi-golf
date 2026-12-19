@@ -6,7 +6,7 @@
    33.5365,
    -80.8345
   ],
-  "foto": "usgs",
+  "foto": "esri",
   "nombre": "Hillcrest Golf Course (Orangeburg, SC)"
  },
  "fotos": [
@@ -187,6 +187,6 @@
    "h": 1400
   }
  ],
- "osm_elements": 6662,
- "at": "2026-12-19T10:39:08Z"
+ "osm_elements": 3354,
+ "at": "2026-12-19T10:50:50Z"
 }
