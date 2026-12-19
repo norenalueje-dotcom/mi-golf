@@ -13,6 +13,16 @@ async function publishCatalog(){const st=window.GolfStore;if(!st||!st.catalog||!
 const catClean=c=>JSON.parse(JSON.stringify(c,(k,v)=>k==='_dirty'||k==='_cat'?undefined:v));
 const isAdmin=()=>!!(S.me&&S.me.is_admin);
 
+/* ---------- Campo de contraseña con ojo: tocarlo enseña u oculta lo escrito (en todos los campos de la pantalla) ---------- */
+const EYE_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const EYE_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="2"/></svg>';
+const pwEyeL=()=>S.pwShow?'Ocultar contraseña':'Mostrar contraseña';
+function pwIn(id,ac){return `<span class="pwwrap"><input class="in left" type="${S.pwShow?'text':'password'}" id="${id}" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="pweye" data-pweye="1" aria-label="${pwEyeL()}" aria-pressed="${S.pwShow?'true':'false'}">${S.pwShow?EYE_OFF:EYE_ON}</button></span>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pweye]');if(!b)return;e.preventDefault();S.pwShow=!S.pwShow;
+  document.querySelectorAll('.pwwrap input').forEach(i=>{i.type=S.pwShow?'text':'password'});
+  document.querySelectorAll('[data-pweye]').forEach(x=>{x.innerHTML=S.pwShow?EYE_OFF:EYE_ON;x.setAttribute('aria-label',pwEyeL());x.setAttribute('aria-pressed',S.pwShow?'true':'false')});
+  const inp=b.parentNode.querySelector('input');if(inp){inp.focus();const n=inp.value.length;try{inp.setSelectionRange(n,n)}catch(_){}}});
+
 /* ---------- Registro y espera de aprobación ---------- */
 function vGate(){const g=S.gate,me=S.me||{};
   if(g==='blocked')return `<section class="card login"><h1>Mi golf</h1><p>Esta cuenta está bloqueada. Si crees que es un error, habla con Norena.</p><button class="btn" data-a="gateOut">Cerrar sesión</button></section>`;
@@ -26,7 +36,7 @@ let gateT=0;function gatePoll(){if(gateT)return;gateT=setInterval(()=>{if(S.gate
 function vSignup(){const L=S.login;return `<section class="card login"><h1>Crear cuenta</h1><p class="lbl">Para apuntar tus vueltas y ver tus estadísticas. Norena aprueba cada cuenta nueva.</p>
   <label class="fld"><span>Nombre</span><input class="in left" id="suName" autocomplete="name" maxlength="60" value="${esc(L.name||'')}"></label>
   <label class="fld"><span>Email</span><input class="in left" type="email" id="suEmail" autocomplete="username" value="${esc(L.email||'')}"></label>
-  <label class="fld"><span>Contraseña (mínimo 8)</span><input class="in left" type="password" id="suPw" autocomplete="new-password"></label>
+  <label class="fld"><span>Contraseña (mínimo 8)</span>${pwIn('suPw','new-password')}</label>
   <p class="note sm">Tus vueltas son privadas: solo las ves tú y Norena, que administra la app y puede consultarlas para ayudarte. Puedes pedirle que borre tu cuenta cuando quieras.</p>
   ${L.msg?`<p class="err" role="alert">${esc(L.msg)}</p>`:''}<button class="btn pri big" data-a="signup"${L.busy?' disabled':''}>${L.busy?'Creando…':'Crear cuenta'}</button>
   <button class="link" data-a="loginMode" data-v="in">Ya tengo cuenta: entrar</button></section>`}
@@ -49,8 +59,8 @@ function vForgot(){const L=S.login;return `<section class="card login"><h1>Recup
   ${L.msg?`<p class="err" role="alert">${esc(L.msg)}</p>`:''}<button class="btn pri big" data-a="pwReset"${L.busy?' disabled':''}>${L.busy?'Enviando…':'Enviarme el enlace'}</button>`}
   <button class="link" data-a="loginMode" data-v="in">Volver a entrar</button></section>`}
 function vNewPw(){const L=S.login;return `<section class="card login"><h1>Contraseña nueva</h1><p class="lbl">Elige la contraseña nueva para tu cuenta (mínimo 8 caracteres).</p>
-  <label class="fld"><span>Contraseña nueva</span><input class="in left" type="password" id="npPw" autocomplete="new-password"></label>
-  <label class="fld"><span>Repítela</span><input class="in left" type="password" id="npPw2" autocomplete="new-password"></label>
+  <label class="fld"><span>Contraseña nueva</span>${pwIn('npPw','new-password')}</label>
+  <label class="fld"><span>Repítela</span>${pwIn('npPw2','new-password')}</label>
   ${L.msg?`<p class="err" role="alert">${esc(L.msg)}</p>`:''}<button class="btn pri big" data-a="pwNew"${L.busy?' disabled':''}>${L.busy?'Guardando…':'Guardar contraseña'}</button></section>`}
 async function doReset(){const L=S.login,em=((document.getElementById('fgEmail')||{}).value||'').trim();L.email=em;
   if(!/^\S+@\S+\.\S+$/.test(em)){L.msg='Escribe el email de tu cuenta.';render();return}L.busy=true;L.msg='';render();

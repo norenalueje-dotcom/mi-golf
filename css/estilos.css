@@ -564,3 +564,5 @@ details.flt[open]{display:grid;gap:10px;padding-bottom:12px}
 .gpsb .teeq{flex:1 1 100%;width:100%;margin:0 0 6px}
 
 .hzv{display:grid!important;place-items:center;background:transparent}.hzv i{display:block;width:16px;height:16px;background:#fff;border:2px solid #ff5b4f;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.7)}.hzv.mid i{width:10px;height:10px;background:rgba(255,255,255,.6);border-width:1.5px}.hzv.act i{width:22px;height:22px;background:#ff5b4f;border-color:#fff}
+
+.pwwrap{position:relative;display:block}.pwwrap .in{width:100%;padding-right:52px}.pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--mut);cursor:pointer;border-radius:10px}.pweye svg{width:24px;height:24px}.pweye:active{background:rgba(127,127,127,.15)}
