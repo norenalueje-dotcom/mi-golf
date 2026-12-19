@@ -1,5 +1,5 @@
 """Baja, para cada petición sin datos, lo dibujado en OpenStreetMap (golf, agua, límite del campo) y la foto aérea.
-Petición: {"bbox":[sur,oeste,norte,este], "foto":"usgs"|"pnoa"}. Salida: datos/<campo>/osm.json, foto_*.png y meta.json."""
+Petición: {"bbox":[sur,oeste,norte,este], "foto":"usgs"|"esri"|"pnoa"} (esri = la misma foto que el mapa de la app). Salida: datos/<campo>/osm.json, foto_*.png y meta.json."""
 import json, os, time, urllib.request, urllib.parse, glob
 R = os.path.dirname(os.path.abspath(__file__))
 UA = {'User-Agent': 'mi-golf-fabrica/1.0 (github.com/norenalueje-dotcom/mi-golf)'}
@@ -28,7 +28,10 @@ def foto(bb, src, d):
             ts, tn = n - (j + 1) * (n - s) / ny, n - j * (n - s) / ny
             tw, te = w + i * (e - w) / nx, w + (i + 1) * (e - w) / nx
             W, H = 1400, 1400
-            if src == 'usgs':
+            if src == 'esri':
+                u = ('https://server.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/export?' +
+                     urllib.parse.urlencode({'bbox': f'{tw},{ts},{te},{tn}', 'bboxSR': 4326, 'imageSR': 4326, 'size': f'{W},{H}', 'format': 'png', 'f': 'image'}))
+            elif src == 'usgs':
                 u = ('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?' +
                      urllib.parse.urlencode({'bbox': f'{tw},{ts},{te},{tn}', 'bboxSR': 4326, 'imageSR': 4326, 'size': f'{W},{H}', 'format': 'png', 'f': 'image'}))
             else:
@@ -46,5 +49,6 @@ for p in sorted(glob.glob(os.path.join(R, 'peticiones', '*.json'))):
     if os.path.exists(os.path.join(d, 'meta.json')) and json.load(open(os.path.join(d, 'meta.json'))).get('req') == req: continue
     os.makedirs(d, exist_ok=True); print('campo', name)
     o = osm(req['bbox']); json.dump(o, open(os.path.join(d, 'osm.json'), 'w'), separators=(',', ':'))
+    for f in glob.glob(os.path.join(d, 'foto_*.png')): os.remove(f)
     t = foto(req['bbox'], req.get('foto', 'usgs'), d)
     json.dump({'req': req, 'fotos': t, 'osm_elements': len(o.get('elements', [])), 'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}, open(os.path.join(d, 'meta.json'), 'w'), indent=1)
