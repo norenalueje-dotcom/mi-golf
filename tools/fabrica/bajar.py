@@ -27,7 +27,8 @@ def foto(bb, src, d):
         for i in range(nx):
             ts, tn = n - (j + 1) * (n - s) / ny, n - j * (n - s) / ny
             tw, te = w + i * (e - w) / nx, w + (i + 1) * (e - w) / nx
-            W, H = 1400, 1400
+            # ArcGIS (esri/usgs) da píxeles cuadrados en grados: el alto se ajusta al rectángulo para que la foto no quede desplazada
+            W = 1400; H = 1400 if src == 'pnoa' else max(1, round(W * (tn - ts) / (te - tw)))
             if src == 'esri':
                 u = ('https://server.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/export?' +
                      urllib.parse.urlencode({'bbox': f'{tw},{ts},{te},{tn}', 'bboxSR': 4326, 'imageSR': 4326, 'size': f'{W},{H}', 'format': 'png', 'f': 'image'}))
