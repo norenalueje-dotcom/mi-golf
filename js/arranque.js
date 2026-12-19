@@ -3,6 +3,9 @@
 loadCache();render();
 async function startSync(){const st=await window.storeReady;if(!st){setSync('local');return}
   const ses=await st.auth.session();
+  /* Sin respuesta del servidor (sin cobertura o bloqueo de la operadora) pero con sesión guardada en el móvil:
+     no se pide entrar otra vez; se sigue con lo guardado y se reintenta en un rato */
+  if(!ses&&hasSavedSession()){const c=LS.get('golf:cache');if(c&&c.uid)S.uid=c.uid;setSync('local');clearTimeout(startSync.t);startSync.t=setTimeout(startSync,30000);return}
   if(!ses){S.login={email:'',msg:st.auth.linkError?'El enlace para cambiar la contraseña ha caducado o ya se usó. Pide otro con «¿Has olvidado la contraseña?».':''};if(st.auth.linkError)st.auth.linkError=false;render();return}
   /* Vienes del enlace del correo de recuperar contraseña: primero se elige la nueva */
   if(st.auth.recovery){S.login={mode:'new',msg:''};render();return}
@@ -15,4 +18,6 @@ async function startSync(){const st=await window.storeReady;if(!st){setSync('loc
   if(db)return;if(wasGate)render();
   db=await st.migolf();if(!db){setSync('local');return}setSync('cargando');subscribe();loadCatalog();if(isAdmin())loadUsers()
   loadBooks()}
+function hasSavedSession(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false}
+window.addEventListener('online',()=>{if(!db)startSync()});
 startSync();
