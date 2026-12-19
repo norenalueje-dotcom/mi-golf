@@ -67,6 +67,19 @@ function shotLen(h,i){const s=h.shots[i];if(!s||!s.at||s.pen)return null;const n
 function shotLenX(h,i){const L=shotLen(h,i);if(L!=null)return{m:L,est:false};const s=h.shots[i];
   if(!s||!s.at||s.pen||i!==h.shots.length-1||h.gAt||s.b==null)return null;const p=h.putts[0];if(typeof p!=='number')return null;
   const dir=s.miss==='O'?(s.gdir==='C'?'E':s.gdir):s.miss,c={N:1,S:-1,NE:.7071,NW:.7071,SE:-.7071,SW:-.7071,E:0,W:0}[dir];const m=c==null?s.b:Math.sqrt(Math.max(0,s.b*s.b+p*p+2*s.b*p*c));return{m,est:true,err:c==null?p:1}}
+/* Último golpe sin «Bola en green» marcada: dónde quedó, aproximado, según lo que dijiste.
+   Desde la bandera (o el centro del green), hacia donde dijiste (largo, corto, izquierda, derecha; en green, respecto a la bandera)
+   y a la distancia del primer putt. Sin primer putt: en green, en la bandera; fuera, justo pasado el borde del green. */
+const EST_DIR={N:[1,0],S:[-1,0],E:[0,1],W:[0,-1],NE:[.7071,.7071],NW:[.7071,-.7071],SE:[-.7071,.7071],SW:[-.7071,-.7071]};
+function estEnd(r,n,i){const h=r&&r.holes[n],s=h&&h.shots[i];if(!s||!s.at||s.pen||i!==h.shots.length-1||h.gAt)return null;
+  if(!s.holed&&(!s.miss||s.miss==='F'))return null;
+  const g=greenPts(r,n);if(!g||!g.c)return null;const T=pinLL(r,n,s.at)||g.c;
+  if(s.holed)return T;
+  const v=toXY(s.at,T),L=Math.hypot(v[0],v[1]);if(L<3)return T;const u=[v[0]/L,v[1]/L],rt=[u[1],-u[0]];
+  const on=s.miss==='O',dir=on?(s.gdir&&s.gdir!=='C'?s.gdir:null):s.miss,k=dir&&EST_DIR[dir];if(!k)return T;
+  const p=h.putts[0];let d;if(typeof p==='number'&&p>0)d=p;
+  else if(on)d=4;else{const dm=typeof gDimsR==="function"?gDimsR(r,n):null;const half=dm?(Math.abs(k[0])>Math.abs(k[1])?dm.d:dm.w)/2:12;d=half+5}
+  return fromXY(T,(u[0]*k[0]+rt[0]*k[1])*d,(u[1]*k[0]+rt[1]*k[1])*d)}
 /* Out: por dónde se fue, aproximado. Desde donde pegaste, en la dirección del hoyo girada según el fallo, a la distancia típica del palo. */
 const CLUB_M={Dr:200,M3:180,M5:170,M7:160,H3:165,H4:160,H5:150,'4':150,'5':145,'6':140,'7':130,'8':120,'9':110,PW:100,'48':90,'50':85,'52':80,'54':70,'56':65,'58':55,'60':50};
 /* Distancia típica del palo hoy: tu mediana equalizada (o la de la tabla) llevada a las condiciones de ahora */
@@ -291,7 +304,7 @@ function mapPaint(){if(MAP.dragging)return;const r=mapR();if(!r||!MAP.open)retur
   set('mapInfo',info);mapFolBtn();if(MAP.m){const el=document.getElementById('lmap'),sz=MAP.m.getSize();if(el&&Math.abs(el.clientHeight-sz.y)>4)MAP.m.invalidateSize({pan:false})}
   if(!MAP.lay||!window.L)return;MAP.lay.clearLayers();if(typeof hgDrawHaz==='function')hgDrawHaz(r);
   const dot=(ll,cls,txt,sz=26)=>L.marker(ll,{icon:L.divIcon({className:'mk '+cls,html:txt,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]}),interactive:false,keyboard:false}).addTo(MAP.lay);
-  const line=(pts,lab,cls)=>{const pl=L.polyline(pts,{color:cls==='shot'?'#ffd23f':'#fff',weight:3,opacity:.9,dashArray:cls==='solid'||cls==='shot'?null:'6 6',interactive:false}).addTo(MAP.lay);if(lab)pl.bindTooltip(lab,{permanent:true,direction:'center',className:'mt'});return pl};
+  const line=(pts,lab,cls)=>{const pl=L.polyline(pts,{color:cls==='shot'||cls==='est'?'#ffd23f':'#fff',weight:3,opacity:.9,dashArray:cls==='solid'||cls==='shot'?null:cls==='est'?'8 6':'6 6',interactive:false}).addTo(MAP.lay);if(lab)pl.bindTooltip(lab,{permanent:true,direction:'center',className:'mt'});return pl};
   if(MAP.hull&&MAP.hull.n===n&&MAP.hull.pts.length>2)L.polygon(MAP.hull.pts,{color:'#fff',weight:2,dashArray:'4 4',fillColor:'#7CFC9A',fillOpacity:.18,interactive:false}).addTo(MAP.lay);
   const canDrag=MAP.mode!=='plan'&&(MAP.mode!=='medir'||!!MAP.r);
   const ddot=(ll,cls,txt,k)=>{if(!canDrag)return dot(ll,cls,txt);const m=L.marker(ll,{icon:L.divIcon({className:'mk drag '+cls,html:txt,iconSize:[32,32],iconAnchor:[16,16]}),draggable:true,keyboard:false,autoPan:true}).addTo(MAP.lay);
@@ -313,7 +326,8 @@ function mapPaint(){if(MAP.dragging)return;const r=mapR();if(!r||!MAP.open)retur
   if(!hgOK&&MAP.mode==='medir'&&MAP.meas)dot(MAP.meas,'mk-x','+');
   /* Golpes de este hoyo con ubicación: puntos numerados y la distancia de cada uno */
   const hh=r.holes[n];if(hh){const pts=hh.shots.map((x,i)=>x.at?{ll:x.at,i}:null).filter(Boolean);
-    pts.forEach((p,k)=>{const nx=hh.shots[p.i+1],to=nx&&nx.at?nx.at:(!nx&&hh.gAt?hh.gAt:null);if(to&&!hh.shots[p.i].pen){const L=shotLen(hh,p.i),cl=clubLab(hh.shots[p.i].club);line([p.ll,to],[cl,L!=null?m0(L)+' m':''].filter(Boolean).join(' · ')||null,'shot')}dot(p.ll,'mk-s',String(p.i+1),20)});
+    pts.forEach((p,k)=>{const nx=hh.shots[p.i+1],to=nx&&nx.at?nx.at:(!nx&&hh.gAt?hh.gAt:null),es=!to&&!nx?estEnd(r,n,p.i):null;if(to&&!hh.shots[p.i].pen){const L=shotLen(hh,p.i),cl=clubLab(hh.shots[p.i].club);line([p.ll,to],[cl,L!=null?m0(L)+' m':''].filter(Boolean).join(' · ')||null,'shot')}
+      else if(es){const cl=clubLab(hh.shots[p.i].club);line([p.ll,es],[cl,'≈'+m0(hav(p.ll,es))+' m'].filter(Boolean).join(' · '),'est');dot(es,'mk-s g est','●',14)}dot(p.ll,'mk-s',String(p.i+1),20)});
     if(hh.gAt)dot(hh.gAt,'mk-s g','●',16);
     hh.shots.forEach((x,i)=>{const ob=obPoint(r,n,i);if(!ob)return;L.polyline([x.at,ob],{color:'#ff5b4f',weight:3,dashArray:'4 6',interactive:false}).addTo(MAP.lay).bindTooltip('Out'+(x.club?' · '+esc(clubLab(x.club)):''),{permanent:true,direction:'center',className:'mt'});dot(ob,'mk-ob','✕',20)})};if(MAP.mode==='plan'&&typeof planDraw==='function')planDraw(r,n)}
 

@@ -63,7 +63,7 @@ function drawMap(){const D=V.D,n=V.sel,H=D.holes[n],box=$('vmapc');if(!window.L|
   const line=(pts,lab,col,dash)=>{const pl=L.polyline(pts,{color:col,weight:3,opacity:.95,dashArray:dash?'6 6':null,interactive:false}).addTo(lay);if(lab)pl.bindTooltip(lab,{permanent:true,direction:'center',className:'mt'})};
   if(g.t)dot(g.t,'mk-t def','S');if(g.f)dot(g.f,'mk-f','E');if(g.b)dot(g.b,'mk-b','F');dot(g.c,'mk-c','C');
   if(H.pinLL)L.marker(H.pinLL,{icon:L.divIcon({className:'mk-pin',html:'<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><line x1="3" y1="31" x2="3" y2="2" stroke="#fff" stroke-width="2.5"/><path d="M3 2L22 8L3 14Z" fill="#e0302a" stroke="#fff" stroke-width="1"/></svg>',iconSize:[24,32],iconAnchor:[3,31]}),interactive:false,keyboard:false}).addTo(lay);
-  H.shots.forEach((s,i)=>{if(!s.at)return;const nx=H.shots[i+1];let to=nx&&nx.at?nx.at:(!nx?(H.gAt||(H.putts.length?(H.pinLL||g.c):null)):null);
+  H.shots.forEach((s,i)=>{if(!s.at)return;const nx=H.shots[i+1];let to=nx&&nx.at?nx.at:(!nx?(H.gAt||s.end||(H.putts.length?(H.pinLL||g.c):null)):null);
     const lab=[s.club?clubLab(s.club):'',s.len!=null?(s.est?'≈':'')+s.len+' m':''].filter(Boolean).join(' · ');
     if(s.ob){line([s.at,s.ob],'Out'+(s.club?' · '+clubLab(s.club):''),'#ff5b4f',true);dot(s.ob,'mk-ob','✕',20)}
     if(to&&!s.pen)line([s.at,to],lab||null,'#ffd23f',!nx&&!H.gAt);const m=dot(s.at,'mk-s',String(i+1),20);if(!to&&s.club)m.bindTooltip(esc(clubLab(s.club)),{permanent:true,direction:'right',offset:[12,0],className:'mt'})});
